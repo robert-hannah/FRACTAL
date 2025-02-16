@@ -1,9 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// HYPERION COMPONENT NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
@@ -18,7 +16,7 @@ use tokio::net::TcpStream;
 
 // Local
 use crate::communications::serialiser;
-use crate::topics::component_message::ComponentMessage;
+use crate::messages::component_message::ComponentMessage;
 use crate::containerisation::component_state::ComponentState;
 
 

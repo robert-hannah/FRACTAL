@@ -1,19 +1,16 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use crate::utilities::time_utils;
-
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 // Local
-use crate::topics::timescale::Timescale;
+use crate::messages::timescale::Timescale;
+use crate::utilities::time_utilities;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -46,7 +43,7 @@ impl Price {
     pub fn random() -> Self {
         let mut rng = rand::thread_rng();
         Self {
-            timestamp:  time_utils::get_current_epoch_time(), 
+            timestamp:  time_utilities::get_current_epoch_time(), 
             timescale:  Timescale::M1,
             open:       rng.gen_range(0_f32..1_000_000_f32), 
             close:      rng.gen_range(0_f32..1_000_000_f32), 
@@ -59,7 +56,7 @@ impl Price {
     pub fn populate_from_kraken_websocket(record: &serde_json::Value) -> Result<Price, String> {
         let raw_time = record.get("interval_begin")
             .and_then(|v| v.as_str())
-            .and_then(|ts| time_utils::convert_kraken_time_to_epoch_seconds(ts))
+            .and_then(|ts| time_utilities::convert_kraken_time_to_epoch_seconds(ts))
             .ok_or("Missing or invalid 'interval_begin'")?;
 
         let raw_timecale = record.get("interval")

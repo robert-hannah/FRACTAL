@@ -1,16 +1,14 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// HYPERION COMPONENT NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
 use serde_json;
 
 // Local
-use crate::topics::component_message::ComponentMessage;
+use crate::messages::component_message::ComponentMessage;
 
 
 pub fn serialise_message(msg: &ComponentMessage) -> Vec<u8> {

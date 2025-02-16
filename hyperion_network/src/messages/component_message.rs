@@ -1,20 +1,18 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// HYPERION COMPONENT NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
 use serde::{Deserialize, Serialize};
+use common::messages::price_carrier::PriceCarrier as PC;
 
 // Local
-use crate::topics::control_command::ControlCommand as CC;
-use crate::topics::communication_request::CommunicationRequest as CR;
-use crate::topics::component_status::ComponentStatus as CS;
-use crate::topics::component_heartbeat::ComponentHeartbeat as CH;
-use crate::topics::price_carrier::PriceCarrier as PC;
+use crate::messages::control_command::ControlCommand as CC;
+use crate::messages::communication_request::CommunicationRequest as CR;
+use crate::messages::component_status::ComponentStatus as CS;
+use crate::messages::component_heartbeat::ComponentHeartbeat as CH;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

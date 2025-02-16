@@ -1,9 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
@@ -14,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 // Local
-use crate::topics::price::Price;
-use crate::topics::timescale::Timescale;
+use crate::messages::price::Price;
+use crate::messages::timescale::Timescale;
 
 // Consts
 const NUM_TIMESCALES: usize = 6;

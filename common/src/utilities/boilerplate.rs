@@ -1,9 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
@@ -57,7 +55,7 @@ pub async fn write_boilerplate(version_name: &str) {
     println!("{}", center_text("Future-Ready Autonomous Crypto Trading Agent Laboratory", width));
     sleep(Duration::from_millis(delay)).await;
 
-    println!("{}", center_text("© 2024 Robert Hannah. All rights reserved.", width));
+    println!("{}", center_text("© 2025 Robert Hannah. All rights reserved.", width));
     sleep(Duration::from_millis(delay)).await;
 
     println!("");

@@ -1,9 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
@@ -11,7 +9,7 @@ use colored::*;
 use log::{Level, LevelFilter, Metadata, Record, SetLoggerError};
 
 
-// Define a simple logger that will handle logging messages with colour
+// Define a simple logger that will handle logging messages with colours
 pub struct Logger {
     pub min_log_level: LevelFilter
 }

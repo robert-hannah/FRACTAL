@@ -4,9 +4,13 @@
 /trade_controller/target/*
 /trade_engine/target/*
 /mission_control/target/*
+/reality_bridge/target/*
+/common/target/*
+/comp_a/target/*
+/comp_b/target/*
 
-/PythonPlotting/.idea/*
-/PythonPlotting/venv/*
+/fractal_dashboard/.idea/*
+/fractal_dashboard/venv/*
 
 # Remove Cargo.lock from gitignore if creating an executable, leave it for libraries
 # More information here https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html
@@ -27,8 +31,8 @@
 .DS_Store
 
 #Auto added stuff
-/hyperion_component_network/target
-/hyperion_component_network/target/debug
+/hyperion_network/target
+/hyperion_network/target/debug
 
 /trade_engine/target
 /trade_engine/target/debug
@@ -39,5 +43,17 @@
 /mission_control/target
 /mission_control/target/debug
 
-/PythonPlotting/.idea
-/PythonPlotting/venv
+/reality_bridge/target
+/reality_bridge/target/debug
+
+/common/target
+/common/target/debug
+
+/comp_a/target
+/comp_a/target/debug
+
+/comp_b/target
+/comp_b/target/debug
+
+/fractal_dashboard/.idea/*
+/fractal_dashboard/venv/*

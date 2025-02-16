@@ -123,6 +123,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "common"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "colored",
+ "log",
+ "phf",
+ "rand",
+ "serde",
+ "serde_json",
+ "termion",
+ "tokio",
+]
+
+[[package]]
 name = "core-foundation-sys"
 version = "0.8.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -208,11 +223,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d231dfb89cfffdbc30e7fc41579ed6066ad03abda9e567ccafae602b97ec5024"
 
 [[package]]
-name = "hyperion_component_network"
-version = "0.1.1"
+name = "hyperion_network"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "colored",
+ "common",
  "crossbeam",
  "log",
  "phf",

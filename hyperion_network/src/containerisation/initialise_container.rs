@@ -1,9 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT2
+// HYPERION COMPONENT NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2024 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-//   MEMBER OF HYPERION COMPONENT NETWORK
+// Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
@@ -11,6 +9,7 @@ use std::sync::atomic::{Ordering, AtomicUsize};
 use std::sync::Arc as StdArc;
 
 // Package
+use common::utilities::boilerplate::write_boilerplate;
 use colored::Colorize;
 use tokio::sync::{mpsc, Notify};
 use tokio::task;
@@ -18,7 +17,6 @@ use tokio::task;
 
 // Local
 use crate::utilities::load_animation::load_animation;
-use crate::utilities::boilerplate::write_boilerplate;
 use crate::containerisation::component_topologies::{MC_TOPOLOGY, TC_TOPOLOGY, TE_TOPOLOGY};
 use crate::containerisation::component::Component;
 use crate::containerisation::component_state::ComponentState;
