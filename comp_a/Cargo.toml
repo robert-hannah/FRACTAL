@@ -6,3 +6,8 @@ edition = "2021"
 [dependencies]
 # Submodules
 hyperion_network = { path = "../hyperion_network" }
+common = { path = "../common" }
+
+# Crates
+log = { version = "0.4.22", features = ["std"] }
+tokio = { version = "1.37.0", features = ["full"] }

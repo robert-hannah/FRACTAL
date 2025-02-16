@@ -141,6 +141,7 @@ dependencies = [
 name = "comp_b"
 version = "0.1.0"
 dependencies = [
+ "common",
  "hyperion_network",
 ]
 

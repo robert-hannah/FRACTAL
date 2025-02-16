@@ -141,7 +141,10 @@ dependencies = [
 name = "comp_a"
 version = "0.1.0"
 dependencies = [
+ "common",
  "hyperion_network",
+ "log",
+ "tokio",
 ]
 
 [[package]]

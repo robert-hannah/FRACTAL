@@ -6,3 +6,4 @@ edition = "2021"
 [dependencies]
 # Submodules
 hyperion_network = { path = "../hyperion_network" }
+common = { path = "../common" }
