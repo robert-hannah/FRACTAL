@@ -7,9 +7,6 @@
 // Standard
 use std::time::{SystemTime, UNIX_EPOCH};
 
-// Package
-use chrono::DateTime;
-
 
 pub fn get_current_epoch_time() -> u32 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
