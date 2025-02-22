@@ -10,7 +10,7 @@
 pub enum ComponentState {
     Running = 0,
     ShuttingDown = 1,
-    Closed = 2
+    Dead = 2
 }
 
 impl From<usize> for ComponentState {
@@ -18,7 +18,7 @@ impl From<usize> for ComponentState {
         match value {
             0 => ComponentState::Running,
             1 => ComponentState::ShuttingDown,
-            2 => ComponentState::Closed,
+            2 => ComponentState::Dead,
             _ => panic!("Invalid component state value"),
         }
     }

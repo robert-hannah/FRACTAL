@@ -4,9 +4,18 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+use std::fmt::Debug;
+use serde::{Deserialize, Serialize};
 
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Trade {
     pub id: u32,
     pub amount: f64,
-    // TODO
+}
+
+impl Default for Trade{
+    fn default() -> Self {
+        Self { id: 0, amount: 0.0 }
+    }
 }

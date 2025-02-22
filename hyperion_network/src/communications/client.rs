@@ -97,7 +97,7 @@ impl Client {
                         self.component_state.store(ComponentState::ShuttingDown as usize, Ordering::SeqCst);
                         self.component_state_notify.notify_one(); // Notify threads that comp state has changed
                         sleep(Duration::from_secs(5)).await;
-                        self.component_state.store(ComponentState::Closed as usize, Ordering::SeqCst);
+                        self.component_state.store(ComponentState::Dead as usize, Ordering::SeqCst);
                         break;
                     }
 

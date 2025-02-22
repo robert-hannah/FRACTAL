@@ -17,6 +17,7 @@ pub struct TradeCarrier {
 impl TradeCarrier {
     // Constructor to create a new TradeCarrier with an empty list of trades
     pub fn new() -> Self {
+        // This should be a default lol
         TradeCarrier {
             trades: Vec::new(),
         }

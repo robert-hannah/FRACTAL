@@ -1,0 +1,5 @@
+<!DOCTYPE comp_a_config SYSTEM "comp_a.dtd">
+<comp_a_config>
+    <name>CompA</name>
+    <version>0.1</version>
+</comp_a_config>

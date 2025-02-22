@@ -39,5 +39,5 @@ pub async fn listen_for_component_shutdown(component_state: StdArc<AtomicUsize>,
     component_state.store(ComponentState::ShuttingDown as usize, Ordering::SeqCst);
     component_state_notify.notify_one(); // Notify threads that comp state has changed
     sleep(Duration::from_secs(5)).await;
-    component_state.store(ComponentState::Closed as usize, Ordering::SeqCst);
+    component_state.store(ComponentState::Dead as usize, Ordering::SeqCst);
 }
