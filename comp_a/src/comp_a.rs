@@ -1,8 +1,9 @@
 
-
 // Package
-use tokio::sync::mpsc::Receiver;
+use tokio::sync::mpsc::{Sender, Receiver};
 use tokio::time::{sleep, Duration};
+
+use common::messages::trade::Trade;
 
 // Local
 use crate::interface_message::InterfaceMessage;
@@ -10,11 +11,12 @@ use crate::interface_message::InterfaceMessage;
 
 pub struct CompA {
     rx: Receiver<InterfaceMessage>,
+    tx: Sender<InterfaceMessage>
 }
 
 impl CompA {
-    pub fn new(rx: Receiver<InterfaceMessage>) -> Self {
-        CompA { rx }
+    pub fn new(rx: Receiver<InterfaceMessage>, tx: Sender<InterfaceMessage>) -> Self {
+        CompA { rx, tx }
     }
 
     pub async fn run(&mut self) {
@@ -30,6 +32,9 @@ impl CompA {
                 }
                 InterfaceMessage::TradeMsg(trade) => {
                     println!("CompA received a trade message: {:?}", trade);
+                    if let Err(e) = self.tx.send(InterfaceMessage::TradeMsg(Trade::default())).await {
+                        println!("Failed to send command: {}", e);
+                    }
                 }
             }
         }

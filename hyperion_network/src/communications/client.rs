@@ -30,9 +30,9 @@ pub struct Client {
 }
 
 impl Client {
-    pub fn new(address: String, client_rx: mpsc::Receiver<ComponentMessage>, component_state: StdArc<AtomicUsize>, component_state_notify: StdArc<Notify>) -> Self {
+    pub fn new(address: &str, client_rx: mpsc::Receiver<ComponentMessage>, component_state: StdArc<AtomicUsize>, component_state_notify: StdArc<Notify>) -> Self {
         Self {
-            address,
+            address: address.to_string(),
             component_state,
             component_state_notify,
             retries: 0,

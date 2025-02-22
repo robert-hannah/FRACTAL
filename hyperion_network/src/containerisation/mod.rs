@@ -9,3 +9,4 @@ pub mod component_shutdown;
 pub mod component_state;
 pub mod component;
 pub mod initialise_container;
+pub mod network_topology;

@@ -30,7 +30,7 @@ impl log::Log for Logger {
                 Level::Trace => "TRACE".blue(),
             };
 
-            // Print the log message with colors
+            // Print the log message with colours
             println!("{} - {}", level, record.args());
         }
     }
@@ -39,10 +39,11 @@ impl log::Log for Logger {
 }
 
 
-// Function to initializs the logger
-pub fn initialise_logger() -> Result<(), SetLoggerError> {
+// Function to initialise the logger - not part of the struct
+// Use optioin so that the log level can be set or left as default
+pub fn initialise_logger(log_level: Option<LevelFilter>) -> Result<(), SetLoggerError> {
     let logger = Logger {
-        min_log_level: LevelFilter::Debug,
+        min_log_level: log_level.unwrap_or(LevelFilter::Debug)
     };
 
     // Set the logger as the global logger

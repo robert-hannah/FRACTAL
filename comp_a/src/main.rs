@@ -1,11 +1,13 @@
 
 // Standard
 use std::io::{self, Write};
+use std::fs;
 
 // Package
 use common::utilities::logger::initialise_logger;
 use common::messages::trade::Trade;
 
+use log::LevelFilter;
 use tokio::sync::mpsc;
 use tokio::task;
 
@@ -18,10 +20,15 @@ use interface_message::InterfaceMessage;
 
 #[tokio::main]
 async fn main() {
-    initialise_logger().unwrap();
+    // Read config
 
-    let (tx, rx) = mpsc::channel(32); // Asynchronous channel with a buffer size of 32
-    let mut comp_a = CompA::new(rx);
+    // Initialise logger
+    initialise_logger(Some(LevelFilter::Debug)).unwrap();  // TODO: Put in config
+
+    // Create comms to and from component
+    let (tx_in, rx_in) = mpsc::channel(32); // Asynchronous channel with a buffer size of 
+    let (tx_out, mut rx_out) = mpsc::channel(32);
+    let mut comp_a = CompA::new(rx_in, tx_out);
 
     // Spawn the component task
     task::spawn(async move {
@@ -39,7 +46,7 @@ async fn main() {
 
         if command == "shutdown" {
             // TODO: Graceful shutdown
-            if let Err(e) = tx.send(InterfaceMessage::Stop).await {
+            if let Err(e) = tx_in.send(InterfaceMessage::Stop).await {
                 println!("Failed to send command: {}", e);
             }
             break;
@@ -59,20 +66,20 @@ async fn main() {
                 println!("mock          - Send a mock trade message");
             }
             "start" => {
-                if let Err(e) = tx.send(InterfaceMessage::Start).await {
+                if let Err(e) = tx_in.send(InterfaceMessage::Start).await {
                     println!("Failed to send command: {}", e);
                 }
             }
             "stop" => {
-                if let Err(e) = tx.send(InterfaceMessage::Stop).await {
+                if let Err(e) = tx_in.send(InterfaceMessage::Stop).await {
                     println!("Failed to send command: {}", e);
                 }
             }
             "-r comp" => {
-                if let Err(e) = tx.send(InterfaceMessage::Stop).await {
+                if let Err(e) = tx_in.send(InterfaceMessage::Stop).await {
                     println!("Failed to send command: {}", e);
                 }
-                if let Err(e) = tx.send(InterfaceMessage::Start).await {
+                if let Err(e) = tx_in.send(InterfaceMessage::Start).await {
                     println!("Failed to send command: {}", e);
                 }
             }
@@ -95,12 +102,23 @@ async fn main() {
                 // }
             }
             "mock" => {
-                if let Err(e) = tx.send(InterfaceMessage::TradeMsg(Trade::default())).await {
+                if let Err(e) = tx_in.send(InterfaceMessage::TradeMsg(Trade::default())).await {
                     println!("Failed to send command: {}", e);
                 }
             }
 
             _ => println!("Unknown command: {}", command),
+        }
+
+        // Check buffer for messages from component
+        while let Some(command) = rx_out.recv().await {
+            match command {
+                InterfaceMessage::Start => { log::warn!("Unexpected start commnand recieved from Comp A") }
+                InterfaceMessage::Stop => {log::warn!("Unexpected start commnand recieved from Comp A") }
+                InterfaceMessage::TradeMsg(trade) => {
+                    println!("Receieved a trade message from CompA: {:?}", trade);
+                }
+            }
         }
     }
 }
