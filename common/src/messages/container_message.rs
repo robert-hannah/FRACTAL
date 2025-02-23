@@ -1,16 +1,23 @@
 // -----------------------------------------------------------------------------------------------------------------
-// HYPERION COMPONENT NETWORK
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
 use serde::{Deserialize, Serialize};
+use hyperion_network::message::container_directive::ContainerDirective as CD;
+
+// Local
+use crate::messages::price_carrier::PriceCarrier as PC;
+
+// This will be the message that is sent between containers
+// Container directive is essential for hyperion to work
+// The rest are FRACTAL specific
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
-pub enum CommunicationRequest {
-    RequestCommunication    = 0,
-    CommunicationAccepted   = 200,
-    CommunicationTerminated = 400
+pub enum ContainerMessage {
+    ContainerDirectiveMsg       (CD),
+    PriceCarrierMsg             (PC)
 }

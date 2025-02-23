@@ -1,11 +1,12 @@
 
 // Standard
 use std::io::{self, Write};
-use std::fs;
 
 // Package
 use common::utilities::logger::initialise_logger;
 use common::messages::trade::Trade;
+use common::messages::container_message::ContainerMessage;
+use hyperion_network::containerisation::hyperion_container::HyperionContainer;
 
 use log::LevelFilter;
 use tokio::sync::mpsc;
@@ -20,10 +21,27 @@ use interface_message::InterfaceMessage;
 
 #[tokio::main]
 async fn main() {
+    // Create a container
+    let container: HyperionContainer<ContainerMessage> = HyperionContainerFactory::<ContainerMessage>::create(CompA).await;
+
     // Read config
 
     // Initialise logger
     initialise_logger(Some(LevelFilter::Debug)).unwrap();  // TODO: Put in config
+
+
+    // My thoughts:
+
+    // Could this all just be put in the container start up?
+    // Read all configs
+    // Build logger - so put the logger in hyperion!
+    // Instantiate the component (generic type)
+    // Comms type could be generic too right?
+    // Start component
+    
+    // Have switch statement here and call functions within component via the container? - Nah it just send via tx_in
+    // We also need a way of handling messages coming from the compoennt up to the container - Use rx_out and handle in main
+    // So main just becomes command line input handling and outbound network comms? Inbound handled by container? Could outbound also be handled by container? No because it needs specifics on where to send the message. 
 
     // Create comms to and from component
     let (tx_in, rx_in) = mpsc::channel(32); // Asynchronous channel with a buffer size of 

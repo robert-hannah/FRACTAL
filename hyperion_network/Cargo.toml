@@ -4,9 +4,6 @@ version = "0.2.0"
 edition = "2021"
 
 [dependencies]
-# Submodules
-common = { path = "../common" }
-
 # Comms
 serde = { version = "1.0", features = ["derive"] }
 crossbeam = "0.8.4"

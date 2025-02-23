@@ -11,21 +11,19 @@ use std::sync::Arc as StdArc;
 // Package
 use tokio::sync::{mpsc, Notify};
 
-// Local
-use crate::messages::component_message::ComponentMessage;
 
-pub struct Component {
+pub struct HyperionContainer<T> {
     pub status:             StdArc<AtomicUsize>, 
     pub status_notify:      StdArc<Notify>, 
-    pub server_receiver:    mpsc::Receiver<ComponentMessage>,
-    pub client_sender_1:    mpsc::Sender<ComponentMessage>
+    pub server_receiver:    mpsc::Receiver<T>,
+    pub client_sender_1:    mpsc::Sender<T>
 }
 
-impl Component {
-    pub fn create_component(status: StdArc<AtomicUsize>, 
+impl<T> HyperionContainer<T> {
+    pub fn create(status: StdArc<AtomicUsize>, 
                             status_notify: StdArc<Notify>, 
-                            server_receiver: mpsc::Receiver<ComponentMessage>, 
-                            client_sender_1: mpsc::Sender<ComponentMessage>
+                            server_receiver: mpsc::Receiver<T>, 
+                            client_sender_1: mpsc::Sender<T>
                         ) -> Self {
         Self {
             status,

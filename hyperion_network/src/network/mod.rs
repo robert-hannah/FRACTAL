@@ -4,19 +4,7 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// Package
-use serde::{Deserialize, Serialize};
-
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct ComponentStatus {
-    pub dummy: i64
-}
-
-impl Default for ComponentStatus {
-    fn default() -> Self {
-        Self {
-            dummy:  999,
-        }
-    }
-}
+pub mod client;
+pub mod network_topology;
+pub mod serialiser;
+pub mod server;

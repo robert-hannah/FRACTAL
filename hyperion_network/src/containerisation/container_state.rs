@@ -4,21 +4,25 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Package
+use serde::{Serialize, Deserialize};
 
 #[repr(usize)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ComponentState {
-    Running = 0,
-    ShuttingDown = 1,
-    Dead = 2
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+pub enum ContainerState {
+    Running             = 0,
+    MissingConnections  = 1,
+    DeadComponent       = 2,
+    ShuttingDown        = 3
 }
 
-impl From<usize> for ComponentState {
+impl From<usize> for ContainerState {
     fn from(value: usize) -> Self {
         match value {
-            0 => ComponentState::Running,
-            1 => ComponentState::ShuttingDown,
-            2 => ComponentState::Dead,
+            0 => ContainerState::Running,
+            1 => ContainerState::MissingConnections,
+            2 => ContainerState::DeadComponent,
+            3 => ContainerState::ShuttingDown,
             _ => panic!("Invalid component state value"),
         }
     }

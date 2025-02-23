@@ -140,6 +140,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "colored",
+ "hyperion_network",
  "log",
  "phf",
  "rand",
@@ -304,7 +305,6 @@ version = "0.2.0"
 dependencies = [
  "chrono",
  "colored",
- "common",
  "crossbeam",
  "log",
  "rand",

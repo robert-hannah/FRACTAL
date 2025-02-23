@@ -4,7 +4,7 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-pub mod communications;
 pub mod containerisation;
 pub mod messages;
+pub mod network;
 pub mod utilities;

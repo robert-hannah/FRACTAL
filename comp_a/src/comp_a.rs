@@ -4,6 +4,7 @@ use tokio::sync::mpsc::{Sender, Receiver};
 use tokio::time::{sleep, Duration};
 
 use common::messages::trade::Trade;
+use hyperion_network::containerisation::traits::Initialisable;
 
 // Local
 use crate::interface_message::InterfaceMessage;
@@ -12,6 +13,14 @@ use crate::interface_message::InterfaceMessage;
 pub struct CompA {
     rx: Receiver<InterfaceMessage>,
     tx: Sender<InterfaceMessage>
+}
+
+// Hyperion Network Containerisation
+impl Initialisable for CompA {
+    type Message = InterfaceMessage;
+    fn init(rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self {
+        CompA { rx, tx }
+    }
 }
 
 impl CompA {

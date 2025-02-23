@@ -16,7 +16,7 @@ use tokio::time::{sleep, Duration};
 
 // Local
 use crate::communications::serialiser;
-use crate::messages::component_message::ComponentMessage;
+use crate::messages::container_message::ComponentMessage;
 use crate::containerisation::component_state::ComponentState;
 
 

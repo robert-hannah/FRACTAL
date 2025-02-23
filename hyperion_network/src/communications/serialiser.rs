@@ -8,7 +8,7 @@
 use serde_json;
 
 // Local
-use crate::messages::component_message::ComponentMessage;
+use crate::messages::container_message::ComponentMessage;
 
 
 pub fn serialise_message(msg: &ComponentMessage) -> Vec<u8> {

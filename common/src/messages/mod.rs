@@ -4,6 +4,7 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+pub mod container_message;
 pub mod price_carrier;
 pub mod price;
 pub mod timescale;
