@@ -8,7 +8,7 @@
 use serde::{Serialize, Deserialize};
 
 #[repr(usize)]
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub enum ContainerState {
     Running             = 0,
     MissingConnections  = 1,

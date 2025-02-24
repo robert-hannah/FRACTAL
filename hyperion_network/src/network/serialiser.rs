@@ -21,9 +21,9 @@ pub fn deserialise_message<T: DeserializeOwned>(data: &[u8]) -> Result<T, serde_
 
 // Usage:
 // Serialize
-// let serialized = serialise_message(&msg).expect("Serialization failed");
+// let bytes = serialise_message(&msg).expect("Serialisation failed");
 // println!("Serialized: {:?}", serialized);
 
 // // Deserialize
-// let deserialized: ComponentMessage = deserialise_message(&serialized).expect("Deserialization failed");
+// let message: T = serialiser::deserialise_message(&buf[..n]).expect("Message deserialisation failed");
 // println!("Deserialized: {:?}", deserialized);

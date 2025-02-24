@@ -7,4 +7,5 @@
 pub mod containerisation;
 pub mod messages;
 pub mod network;
+pub mod test;
 pub mod utilities;

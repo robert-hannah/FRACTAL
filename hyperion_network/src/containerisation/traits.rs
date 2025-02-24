@@ -4,7 +4,7 @@ use tokio::sync::mpsc::{Sender, Receiver};
 
 pub trait Initialisable {
     type Message;
-    async fn init(rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self;
+    fn init(rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self;
 }
 
 // For example:

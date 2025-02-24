@@ -6,7 +6,7 @@
 
 // Package
 use serde::{Deserialize, Serialize};
-use hyperion_network::message::container_directive::ContainerDirective as CD;
+use hyperion_network::messages::container_directive::ContainerDirective as CD;
 
 // Local
 use crate::messages::price_carrier::PriceCarrier as PC;
