@@ -7,6 +7,7 @@ use common::utilities::logger::initialise_logger;
 use common::messages::trade::Trade;
 use common::messages::container_message::ContainerMessage;
 use hyperion_network::containerisation::hyperion_container::HyperionContainer;
+use hyperion_network::containerisation::hyperion_container_factory;
 
 use log::LevelFilter;
 use tokio::sync::mpsc;
@@ -22,7 +23,7 @@ use interface_message::InterfaceMessage;
 #[tokio::main]
 async fn main() {
     // Create a container
-    let container: HyperionContainer<ContainerMessage> = HyperionContainerFactory::<ContainerMessage>::create(CompA).await;
+    let container: HyperionContainer<ContainerMessage> = hyperion_container_factory::create::<ContainerMessage, CompA>().await;
 
     // Read config
 
@@ -42,6 +43,8 @@ async fn main() {
     // Have switch statement here and call functions within component via the container? - Nah it just send via tx_in
     // We also need a way of handling messages coming from the compoennt up to the container - Use rx_out and handle in main
     // So main just becomes command line input handling and outbound network comms? Inbound handled by container? Could outbound also be handled by container? No because it needs specifics on where to send the message. 
+
+    // Ok but how are generic messages received by the server going to be forwarded to the component?
 
     // Create comms to and from component
     let (tx_in, rx_in) = mpsc::channel(32); // Asynchronous channel with a buffer size of 

@@ -1,0 +1,12 @@
+<!DOCTYPE network_config SYSTEM "network.dtd">
+<network_config>
+    <server_address>127.0.0.1:8082</server_address>
+    <major_connections>
+        <connection>
+            <name>CompA</name>
+            <address>127.0.0.1:8081</address>
+        </connection>
+    </major_connections>
+    <minor_connections>
+    </minor_connections>
+</network_config>

@@ -1,0 +1,7 @@
+<!DOCTYPE config SYSTEM "comp_b.dtd">
+<config>
+    <name>CompB</name>
+    <version>0.1</version>
+    <version_title>Hermes</version_title>
+    <software_collection>FRACTAL</software_collection>
+</config>

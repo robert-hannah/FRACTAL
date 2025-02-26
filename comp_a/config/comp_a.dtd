@@ -1,3 +1,0 @@
-<!ELEMENT comp_a_config (name,version)>
-<!ELEMENT name (#PCDATA)>
-<!ELEMENT version (#PCDATA)>

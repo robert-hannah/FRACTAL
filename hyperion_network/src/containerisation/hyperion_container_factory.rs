@@ -16,7 +16,6 @@ use tokio::sync::{mpsc, Notify};
 // use tokio::task;
 use serde_xml_rs::from_str;
 
-
 // Local
 use crate::containerisation::hyperion_container::HyperionContainer;
 use crate::containerisation::container_state::ContainerState;

@@ -111,8 +111,7 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
                     match read_result {
                         Ok(n) => {
                             // Attempt to deserialise message
-                            let message: Result<T, _> = serialiser::deserialise_message(&buf[..n]);
-                            match message {
+                            match serialiser::deserialise_message(&buf[..n]) {
                                 Ok(msg) => {
                                     // Process message if all good
                                     if let Err(e) = Server::add_to_tx_with_retry(&arc_server, &msg).await {

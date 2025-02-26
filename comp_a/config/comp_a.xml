@@ -1,5 +1,7 @@
-<!DOCTYPE comp_a_config SYSTEM "comp_a.dtd">
-<comp_a_config>
+<!DOCTYPE config SYSTEM "comp_a1.dtd">
+<config>
     <name>CompA</name>
     <version>0.1</version>
-</comp_a_config>
+    <version_title>Hermes</version_title>
+    <software_collection>FRACTAL</software_collection>
+</config>

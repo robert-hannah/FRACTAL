@@ -1,0 +1,7 @@
+<!ELEMENT network_config (server_address,major_connections,minor_connections)>
+<!ELEMENT server_address (#PCDATA)>
+<!ELEMENT major_connections (connection)>
+<!ELEMENT connection (name,address)>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT address (#PCDATA)>
+<!ELEMENT minor_connections (#PCDATA)>

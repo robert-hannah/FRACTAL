@@ -3,18 +3,14 @@
     <server_address>127.0.0.1:8081</server_address>
     <major_connections>
         <connection>
-            <name>comp_b</name>
+            <name>CompB</name>
             <address>127.0.0.1:8082</address>
         </connection>
-        <connection>
+        <!-- <connection>
             <name>comp_c</name>
             <address>127.0.0.1:8083</address>
-        </connection>
+        </connection> -->
     </major_connections>
     <minor_connections>
-        <connection>
-            <name>comp_d</name>
-            <address>127.0.0.1:8084</address>
-        </connection>
     </minor_connections>
 </network_config>
