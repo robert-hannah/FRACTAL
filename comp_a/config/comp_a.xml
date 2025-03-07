@@ -1,4 +1,4 @@
-<!DOCTYPE config SYSTEM "comp_a1.dtd">
+<!DOCTYPE config SYSTEM "comp_a.dtd">
 <config>
     <name>CompA</name>
     <version>0.1</version>

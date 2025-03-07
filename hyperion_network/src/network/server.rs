@@ -94,6 +94,9 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
         while join_set.join_next().await.is_some() {}   // Ensures all client handlers die before shutdown
         log::info!("Server {} shut down gracefully.", arc_server.address);
 
+        arc_server.container_state.store(ContainerState::Closed as usize, Ordering::SeqCst);
+        arc_server.container_state_notify.notify_waiters();
+
         Ok(())
     }
 

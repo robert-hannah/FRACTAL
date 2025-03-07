@@ -13,7 +13,8 @@ pub enum ContainerState {
     Running             = 0,
     MissingConnections  = 1,
     DeadComponent       = 2,
-    ShuttingDown        = 3
+    ShuttingDown        = 3,
+    Closed              = 4
 }
 
 impl From<usize> for ContainerState {
@@ -23,6 +24,7 @@ impl From<usize> for ContainerState {
             1 => ContainerState::MissingConnections,
             2 => ContainerState::DeadComponent,
             3 => ContainerState::ShuttingDown,
+            4 => ContainerState::Closed,
             _ => panic!("Invalid component state value"),
         }
     }

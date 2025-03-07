@@ -9,7 +9,8 @@
 #![allow(unused_imports)]
 
 // Standard
-use std::sync::{atomic::AtomicUsize, Arc as StdArc};
+use std::sync::atomic::{Ordering, AtomicUsize};
+use std::sync::Arc as StdArc;
 use std::time::Instant;
 
 // Package
@@ -20,12 +21,14 @@ use tokio::time::{sleep, Duration};
 use tokio::task::JoinSet;
 use serde::{Serialize, de::DeserializeOwned};
 
+use crate::containerisation::container_state::ContainerState;
 // Local
 use crate::test::mock_container_message::ContainerMessage;
 use crate::network::server::Server;
 
 // Constants
-const _SERVER_ADDR: &str = "127.0.0.1:8081";  // Change this to match your server
+const _SERVER_ADDR: &str = "127.0.0.1:8081";
+const _SERVER_ADDR2: &str = "127.0.0.1:8082"; 
 const _CLIENT_COUNT: usize = 100;  // Number of concurrent clients
 
 
@@ -55,9 +58,9 @@ async fn _client_task(id: usize) {
 
 #[tokio::test]
 async fn test_server_high_loading() {
-    // Prepare the server (replace with actual setup)
+    // Prepare the server
     let (server_tx, rx) = mpsc::channel::<ContainerMessage>(_CLIENT_COUNT + 10);
-    let container_state = StdArc::new(AtomicUsize::new(0));
+    let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
     let container_state_notify = StdArc::new(Notify::new());
     let arc_server = Server::new(_SERVER_ADDR.to_string(), server_tx, container_state, container_state_notify);
 
@@ -94,6 +97,43 @@ async fn test_server_high_loading() {
 
 #[tokio::test]
 async fn test_server_shutdown_command() {
-    // TODO
-    assert!(true);
+    // Prepare the server
+    let (server_tx, _rx) = mpsc::channel::<ContainerMessage>(_CLIENT_COUNT + 10);
+    let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
+    let container_state_clone = container_state.clone();
+    let container_state_notify = StdArc::new(Notify::new());
+    let container_state_notify_clone = container_state_notify.clone();
+    let arc_server = Server::new(_SERVER_ADDR2.to_string(), server_tx, container_state, container_state_notify);
+    
+    // Spawn the server
+    let server_handle = tokio::spawn(async move {
+        if let Err(e) = Server::run(arc_server).await {
+            panic!("Server error: {:?}", e);  // Fails the test
+        }
+    });
+
+    // Wait for server to start (use Notify instead of sleep)
+    tokio::time::sleep(Duration::from_millis(500)).await;  // Only to give some startup time
+
+    // Send a shutdown command to the server
+    container_state_clone.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
+    container_state_notify_clone.notify_waiters();
+
+    // Wait for the server to shut down (use a loop to poll the state)
+    for _ in 0..10 {
+        if container_state_clone.load(Ordering::SeqCst) == ContainerState::Closed as usize {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+
+    // Assert that the server has shut down
+    assert_eq!(
+        container_state_clone.load(Ordering::SeqCst),
+        ContainerState::Closed as usize,
+        "Server did not transition to Stopped state"
+    );
+
+    // Ensure the server task has exited
+    assert!(server_handle.await.is_ok(), "Server task did not terminate cleanly");
 }
