@@ -38,7 +38,7 @@ pub struct Client<T> {
 impl<T> Client<T>
 where T: Clone + Serialize + Debug {
     // ========================================================================
-    //    Create new Server
+    //    Create new Client
     // ========================================================================
     pub fn new(connection_name: String, server_address: String, client_rx: mpsc::Receiver<T>, container_state: StdArc<AtomicUsize>,
                container_state_notify: StdArc<Notify>, send_retries: u8, max_send_retries: u8) -> Self {

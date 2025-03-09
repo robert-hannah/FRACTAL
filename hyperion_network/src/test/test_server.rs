@@ -21,15 +21,13 @@ use tokio::time::{sleep, Duration};
 use tokio::task::JoinSet;
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::containerisation::container_state::ContainerState;
 // Local
+use crate::containerisation::container_state::ContainerState;
 use crate::test::mock_container_message::ContainerMessage;
 use crate::network::server::Server;
 
 // Constants
-const _SERVER_ADDR: &str = "127.0.0.1:8081";
-const _SERVER_ADDR2: &str = "127.0.0.1:8082"; 
-const _CLIENT_COUNT: usize = 100;  // Number of concurrent clients
+const _WAIT_TIME: u64 = 3;
 
 
 // Simulates a client connecting and sending a message
@@ -38,7 +36,7 @@ async fn _client_task(id: usize) {
     let message = ContainerMessage::ContainerDirectiveMsg(crate::messages::container_directive::ContainerDirective::Heartbeat);
     let bytes = crate::network::serialiser::serialise_message(&message).expect("Message serialisation failed");
 
-    match TcpStream::connect(_SERVER_ADDR).await {
+    match TcpStream::connect("127.0.0.1:8081").await {
         Ok(mut stream) => {
             match stream.write_all(&bytes).await {
                 Ok(_) => {
@@ -60,10 +58,10 @@ async fn _client_task(id: usize) {
 #[tokio::test]
 async fn test_server_high_loading() {
     // Prepare the server
-    let (server_tx, rx) = mpsc::channel::<ContainerMessage>(_CLIENT_COUNT + 10);
+    let (server_tx, rx) = mpsc::channel::<ContainerMessage>(110);
     let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
     let container_state_notify = StdArc::new(Notify::new());
-    let arc_server = Server::new(_SERVER_ADDR.to_string(), server_tx, container_state, container_state_notify);
+    let arc_server = Server::new("127.0.0.1:8081".to_string(), server_tx, container_state, container_state_notify);
 
     // Spawn the server
     tokio::spawn(async move {
@@ -73,38 +71,39 @@ async fn test_server_high_loading() {
     });
 
     // Wait a moment to ensure the server is ready before clients connect
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    tokio::time::sleep(Duration::from_secs(_WAIT_TIME)).await;
 
     let mut handles = Vec::new();
     let start_time = Instant::now();
+    let client_count = 100;
 
     // Spawn client tasks
-    for i in 0.._CLIENT_COUNT {
+    for i in 0..client_count {
         handles.push(tokio::spawn(async move {
             _client_task(i).await;
         }));
     }
 
     // Wait a moment to ensure all clients have sent messages
-    tokio::time::sleep(Duration::from_secs(5)).await;
+    tokio::time::sleep(Duration::from_secs(_WAIT_TIME)).await;
 
     let duration = start_time.elapsed();
     println!("Server strain test completed in {:?}", duration);
 
     // Pass condition: ensure all clients completed successfully
-    assert_eq!(rx.len(), _CLIENT_COUNT, "Some clients failed to complete.");
+    assert_eq!(rx.len(), client_count, "Some clients failed to complete.");
 }
 
 
 #[tokio::test]
 async fn test_server_shutdown_command() {
     // Prepare the server
-    let (server_tx, _rx) = mpsc::channel::<ContainerMessage>(_CLIENT_COUNT + 10);
+    let (server_tx, _rx) = mpsc::channel::<ContainerMessage>(10);
     let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
     let container_state_clone = container_state.clone();
     let container_state_notify = StdArc::new(Notify::new());
     let container_state_notify_clone = container_state_notify.clone();
-    let arc_server = Server::new(_SERVER_ADDR2.to_string(), server_tx, container_state, container_state_notify);
+    let arc_server = Server::new("127.0.0.1:8082".to_string(), server_tx, container_state, container_state_notify);
     
     // Spawn the server
     let server_handle = tokio::spawn(async move {
@@ -114,7 +113,7 @@ async fn test_server_shutdown_command() {
     });
 
     // Wait for server to start (use Notify instead of sleep)
-    tokio::time::sleep(Duration::from_millis(500)).await;  // Only to give some startup time
+    tokio::time::sleep(Duration::from_millis(_WAIT_TIME)).await;  // Only to give some startup time
 
     // Send a shutdown command to the server
     container_state_clone.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
@@ -125,7 +124,7 @@ async fn test_server_shutdown_command() {
         if container_state_clone.load(Ordering::SeqCst) == ContainerState::Closed as usize {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        tokio::time::sleep(Duration::from_millis(_WAIT_TIME)).await;
     }
 
     // Assert that the server has shut down
@@ -142,69 +141,35 @@ async fn test_server_shutdown_command() {
 
 #[tokio::test]
 async fn test_server_does_not_blow_up_on_invaid_message_deserialisation() {
-    // // Prepare the server
-    // let (server_tx, _rx) = mpsc::channel::<ContainerMessage>(10);
-    // let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
-    // let container_state_notify = StdArc::new(Notify::new());
-    // let arc_server = Server::new(_SERVER_ADDR.to_string(), server_tx, container_state, container_state_notify);
+    // Prepare the server
+    let (server_tx, _rx) = mpsc::channel::<ContainerMessage>(10);
+    let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
+    let container_state_notify = StdArc::new(Notify::new());
+    let arc_server = Server::new("127.0.0.1:8083".to_string(), 
+                                                                server_tx, 
+                                                                container_state.clone(), 
+                                                                container_state_notify.clone());
 
-    // // Spawn the server
-    // tokio::spawn(async move {
-    //     if let Err(e) = Server::run(arc_server).await {
-    //         eprintln!("Server error: {:?}", e);
-    //     }
-    // });
+    // Spawn the server
+    tokio::spawn(async move {
+        if let Err(e) = Server::run(arc_server).await {
+            eprintln!("Server error: {:?}", e);
+        }
+    });
 
-    // // Wait for server to start
-    // tokio::time::sleep(Duration::from_millis(500)).await;
+    // Wait for server to start
+    tokio::time::sleep(Duration::from_millis(_WAIT_TIME)).await;
 
-    // // Send an invalid message
-    // let invalid_bytes = vec![0xFF, 0xFF, 0xFF, 0xFF];
-    // if let Ok(mut stream) = TcpStream::connect(_SERVER_ADDR).await {
-    //     let _ = stream.write_all(&invalid_bytes).await;
-    // }
+    // Send an invalid message
+    let invalid_bytes = vec![0xFF, 0xFF, 0xFF, 0xFF];
+    if let Ok(mut stream) = TcpStream::connect("127.0.0.1:8083").await {
+        let _ = stream.write_all(&invalid_bytes).await;
+    }
 
-    // // Give the server time to process the invalid message
-    // tokio::time::sleep(Duration::from_millis(500)).await;
+    // Give the server time to process the invalid message
+    tokio::time::sleep(Duration::from_millis(_WAIT_TIME)).await;
 
-    // // If the server did not panic or crash, the test passes
-    // assert!(true, "Server handled invalid message without crashing");
-}
-
-
-#[tokio::test]
-async fn test_server_can_handle_clients_connecting_and_disconnecting() {
-    // // Prepare the server
-    // let (server_tx, _rx) = mpsc::channel::<ContainerMessage>(10);
-    // let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
-    // let container_state_notify = StdArc::new(Notify::new());
-    // let arc_server = Server::new(_SERVER_ADDR.to_string(), server_tx, container_state, container_state_notify);
-
-    // // Spawn the server
-    // tokio::spawn(async move {
-    //     if let Err(e) = Server::run(arc_server).await {
-    //         eprintln!("Server error: {:?}", e);
-    //     }
-    // });
-
-    // // Wait for server to start
-    // tokio::time::sleep(Duration::from_millis(500)).await;
-
-    // let mut handles = Vec::new();
-
-    // for _ in 0..10 {
-    //     handles.push(tokio::spawn(async {
-    //         if let Ok(mut stream) = TcpStream::connect(_SERVER_ADDR).await {
-    //             let _ = stream.shutdown().await;
-    //         }
-    //     }));
-    // }
-
-    // // Wait for all clients to connect and disconnect
-    // for handle in handles {
-    //     let _ = handle.await;
-    // }
-
-    // // If server is still responsive, the test passes
-    // assert!(true, "Server handled client connections and disconnections successfully");
+    // If the server did not panic or crash, the test passes
+    assert!(container_state.load(Ordering::SeqCst) == ContainerState::Running as usize, "Server did not handle invalid message correctly");
+    assert!(true, "Server handled invalid message without crashing");
 }
