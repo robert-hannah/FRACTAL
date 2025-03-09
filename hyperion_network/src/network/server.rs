@@ -7,8 +7,8 @@
 // Standard
 use std::sync::{Arc as StdArc, atomic::{AtomicUsize, Ordering}};
 
-use serde::{Serialize, de::DeserializeOwned};
 // Package
+use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::{mpsc, Notify};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::io::AsyncReadExt;
@@ -29,7 +29,7 @@ pub struct Server<T> {
 }
 
 // ========================================================================
-//    A Server will receive ONLY
+//    A Server will ONLY receive messages
 // ========================================================================
 
 impl<T> Server<T>

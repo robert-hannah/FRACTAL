@@ -18,5 +18,5 @@ pub enum ContainerDirective {
     ShutdownCommand,                                // Shutdown fellow container
     RestartCommand,                                 // Restart fellow container
     ContainerStateRequest,                          // Request the state of a container
-    ContainerStateResponse  (ContainerState),      // Response to a container state request
+    ContainerStateResponse  (ContainerState),       // Response to a container state request
 }

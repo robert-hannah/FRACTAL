@@ -4,5 +4,6 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-mod test_server;
 mod mock_container_message;
+mod test_client;
+mod test_server;
