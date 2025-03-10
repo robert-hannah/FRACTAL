@@ -15,7 +15,8 @@ use tokio::sync::{mpsc, Notify};
 pub struct HyperionContainer<T> {
     pub status:             StdArc<AtomicUsize>, 
     pub status_notify:      StdArc<Notify>, 
-    pub server_receiver:    mpsc::Receiver<T>,
+    // Also component
+    pub server_receiver:    mpsc::Receiver<T>,   // I guess these should go into the component
     pub client_sender_1:    mpsc::Sender<T>
 }
 

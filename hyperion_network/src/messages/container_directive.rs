@@ -12,11 +12,16 @@ use crate::containerisation::container_state::ContainerState;
 
 // Recipient container will know which container the message is from
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ContainerDirective {
-    Heartbeat,                                      // Timestamp only relevant on arrival so probs not needed
-    ShutdownCommand,                                // Shutdown fellow container
-    RestartCommand,                                 // Restart fellow container
-    ContainerStateRequest,                          // Request the state of a container
-    ContainerStateResponse  (ContainerState),       // Response to a container state request
+    // Local
+    RetryMinorConnections,                      // Retries broken minor connections
+    RetryMajorConnections,                      // Retries broken major connections
+    RetryAllConnections,                        // Retries any broken connections
+    Shutdown,                                   // Shutdown local container
+    // Network
+    Heartbeat,                                  // Container heartbeat
+    SystemShutdown,                             // Shutdown command that is propaged through the container network
+    FriendStateRequest,                         // Request the state of a friend container
+    StateResponse           (ContainerState),   // Response to a container state request
 }

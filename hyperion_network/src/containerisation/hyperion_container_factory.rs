@@ -13,23 +13,52 @@ use std::fs;
 // use common::utilities::boilerplate::write_boilerplate;
 // use colored::Colorize;
 use tokio::sync::{mpsc, Notify};
-// use tokio::task;
+use tokio::task;
 use serde_xml_rs::from_str;
 
 // Local
 use crate::containerisation::hyperion_container::HyperionContainer;
 use crate::containerisation::container_state::ContainerState;
 use crate::network::network_topology::NetworkTopology;
-use crate::containerisation::traits::Initialisable;
+use crate::containerisation::traits::{Initialisable, Run};
 
 
-// T is HyperionContainer type template
-// U is the component struct template - must implement Initialisable trait
-pub async fn create<T, U: Initialisable>() -> HyperionContainer<T> {
+// T is HyperionContainer message type template
+// C is an StdArc instance of a populated config struct - specific to the component
+// A is the component struct template - must implement Initialisable trait
+pub async fn create<T, C, A>(config: StdArc<C>) -> HyperionContainer<T>
+where
+    A: Initialisable<Config = C, Message = T> + Run + Send + 'static,
+    T: Send + 'static,
+    C: Send + Sync + 'static,
+{
+
+    // Build component via config
+    let (comp_tx_in, comp_rx_in) = mpsc::channel::<T>(32); // Asynchronous channel with buffer sizing
+    let (comp_tx_out, mut comp_rx_out) = mpsc::channel::<T>(32);
+    let component = A::init(config, comp_rx_in, comp_tx_out);
+
+    // Spawn the component task
+    task::spawn(async move {
+        component.run().await;
+    });
+
+    // TODO: How to track component state? What if it crashes lol
+
     // Read network config
     let xml_content = fs::read_to_string("../config/network.xml").expect("Failed to read XML file");
     let network_topology: NetworkTopology = from_str(&xml_content).expect("Failed to parse XML");
     println!("{:#?}", network_topology);
+
+    // Start Server
+
+    // Boilerplate
+
+    // Major comms
+
+    // Minor comms
+
+    // Return container
 
     // Create all states and comms channels
     let component_state = StdArc::new(AtomicUsize::new(ContainerState::DeadComponent as usize));

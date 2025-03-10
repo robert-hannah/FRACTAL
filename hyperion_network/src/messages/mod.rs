@@ -4,4 +4,5 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+pub mod component_directive;
 pub mod container_directive;

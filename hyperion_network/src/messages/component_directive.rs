@@ -5,16 +5,11 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde_json;
-
-// Local
-use crate::messages::container_message::ComponentMessage;
+use serde::{Serialize, Deserialize};
 
 
-pub fn serialise_message(msg: &ComponentMessage) -> Vec<u8> {
-    serde_json::to_vec(msg).unwrap()
-}
-
-pub fn deserialise_message(data: &[u8]) -> ComponentMessage {
-    serde_json::from_slice(data).unwrap()
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum ComponentDirective {
+    SetToDormant,
+    SetToActive
 }

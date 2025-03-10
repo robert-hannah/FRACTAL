@@ -1,4 +1,4 @@
-<!DOCTYPE network_config SYSTEM "network.dtd">
+<!DOCTYPE network_config SYSTEM "network_topology.dtd">
 <network_config>
     <server_address>127.0.0.1:8081</server_address>
     <major_connections>

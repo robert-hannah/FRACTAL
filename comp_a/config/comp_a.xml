@@ -4,4 +4,8 @@
     <version>0.1</version>
     <version_title>Hermes</version_title>
     <software_collection>FRACTAL</software_collection>
+    
+    <logging>
+        <level>DEBUG</level>
+    </logging>
 </config>

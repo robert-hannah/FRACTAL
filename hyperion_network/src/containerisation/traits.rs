@@ -4,20 +4,41 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Standard
+use std::sync::Arc as StdArc;
+use std::future::Future;
+
 // Package
 use tokio::sync::mpsc::{Sender, Receiver};
 
 
 pub trait Initialisable {
     type Message;
-    fn init(rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self;
+    type Config;
+    fn init(config: StdArc<Self::Config>, rx_in: Receiver<Self::Message>, tx_out: Sender<Self::Message>) -> Self;
 }
 
 // For example:
 // Hyperion Network Containerisation
 // impl Initialisable for CompA {
-//     type Message = InterfaceMessage;
-//     fn init(rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self {
-//         CompA { rx, tx }
+//     type Message = ContainerMessage;
+//     type Config = Config;
+//     fn init(config: StdArc<Config>, rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self {
+//         // TODO: Build a Component from config
+//         CompA { config, rx, tx }
+//     }
+// }
+
+
+pub trait Run {
+    // Instead of using async fn (which Rust bans for traits as return type size is unknwon at compile time), run returns a future explicitly
+    // The returned future must be Send, meaning it can be safely moved to another thread :)
+    fn run(&self) -> impl Future<Output = ()> + Send;
+}
+
+// For exmaple:
+// impl Run for CompA {
+//     async fn run(&self) {
+//         // This is Component main thread
 //     }
 // }

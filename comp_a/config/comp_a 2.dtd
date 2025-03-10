@@ -1,0 +1,5 @@
+<!ELEMENT config (name,version,version_title,software_collection)>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT version (#PCDATA)>
+<!ELEMENT version_title (#PCDATA)>
+<!ELEMENT software_collection (#PCDATA)>

@@ -5,8 +5,9 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Deserialize, Serialize};
-use hyperion_network::messages::container_directive::ContainerDirective as CD;
+use serde::{Serialize, Deserialize};
+use hyperion_network::messages::container_directive::ContainerDirective as ContD;
+use hyperion_network::messages::component_directive::ComponentDirective as CompD;
 
 // Local
 use crate::messages::price_carrier::PriceCarrier as PC;
@@ -16,8 +17,9 @@ use crate::messages::price_carrier::PriceCarrier as PC;
 // The rest are FRACTAL specific
 
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ContainerMessage {
-    ContainerDirectiveMsg       (CD),
+    ContainerDirectiveMsg       (ContD),
+    ComponentDirectiveMsg       (CompD),
     PriceCarrierMsg             (PC)
 }

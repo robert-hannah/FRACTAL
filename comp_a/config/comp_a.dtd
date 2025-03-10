@@ -1,5 +1,7 @@
-<!ELEMENT config (name,version,version_title,software_collection)>
+<!ELEMENT config (name,version,version_title,software_collection,logging)>
 <!ELEMENT name (#PCDATA)>
 <!ELEMENT version (#PCDATA)>
 <!ELEMENT version_title (#PCDATA)>
 <!ELEMENT software_collection (#PCDATA)>
+<!ELEMENT logging (level)>
+<!ELEMENT level (#PCDATA)>

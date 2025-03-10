@@ -19,5 +19,8 @@ log = { version = "0.4.22", features = ["std"] }
 tokio = { version = "1.37.0", features = ["full"] }
 chrono = "0.4.38"
 
+# Parsing
+serde-xml-rs = "0.6.0"
+
 # Other
 rand = "0.8.5"
