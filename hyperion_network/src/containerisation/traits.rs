@@ -11,11 +11,18 @@ use std::future::Future;
 // Package
 use tokio::sync::mpsc::{Sender, Receiver};
 
+// Local
+use crate::messages::client_broker_message::ClientBrokerMessage;
+
 
 pub trait Initialisable {
     type Message;
     type Config;
-    fn init(config: StdArc<Self::Config>, rx_in: Receiver<Self::Message>, tx_out: Sender<Self::Message>) -> Self;
+
+    fn init(config: StdArc<Self::Config>, 
+        comp_in_rx: Receiver<Self::Message>,
+        comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>
+    ) -> Self;
 }
 
 // For example:
@@ -38,7 +45,11 @@ pub trait Run {
 
 // For exmaple:
 // impl Run for CompA {
-//     async fn run(&self) {
-//         // This is Component main thread
+//     fn run(&self) -> impl Future<Output = ()> + Send {
+//         async move {
+//             // This is the Component main thread
+//             println!("Running...");
+//             sleep(Duration::from_secs(1)).await;
+//         }
 //     }
 // }

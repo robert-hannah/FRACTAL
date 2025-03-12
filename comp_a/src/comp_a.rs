@@ -8,6 +8,7 @@ use tokio::sync::mpsc::{Sender, Receiver};
 use tokio::time::{sleep, Duration};
 use common::messages::container_message::ContainerMessage;
 use hyperion_network::containerisation::traits::{Initialisable, Run};
+use hyperion_network::messages::client_broker_message::ClientBrokerMessage;
 
 // Local
 use crate::config::Config;
@@ -15,17 +16,17 @@ use crate::config::Config;
 
 pub struct CompA {
     config: StdArc<Config>,
-    rx: Receiver<ContainerMessage>,
-    tx: Sender<ContainerMessage>
+    comp_in_rx: Receiver<ContainerMessage>,
+    comp_out_tx: Sender<ClientBrokerMessage<ContainerMessage>>
 }
 
 // Hyperion Network Containerisation
 impl Initialisable for CompA {
     type Message = ContainerMessage;
     type Config = Config;
-    fn init(config: StdArc<Config>, rx: Receiver<Self::Message>, tx: Sender<Self::Message>) -> Self {
+    fn init(config: StdArc<Config>, comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) -> Self {
         // TODO: Build a Component from config
-        CompA { config, rx, tx }
+        CompA { config, comp_in_rx, comp_out_tx}
     }
 }
 

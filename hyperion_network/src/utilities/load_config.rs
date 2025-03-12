@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+// HYPERION COMPONENT NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
@@ -7,7 +7,9 @@
 // Standard
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::{fs::File, io::Read, sync::Arc as StdArc};
+use std::fs::File; 
+use std::io::Read;
+use std::sync::Arc as StdArc;
 
 // Package
 use serde_xml_rs::from_str;
@@ -26,6 +28,8 @@ pub fn load_config<T: DeserializeOwned>(absolute_file_path: PathBuf) -> Result<S
 
 pub fn resolve_path(relative_path: &str) -> Result<PathBuf, std::io::Error> {
     let path = Path::new(relative_path);
+
+    println!("{:?}", path);
 
     if path.is_absolute() {
         return Ok(path.to_path_buf());

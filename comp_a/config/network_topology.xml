@@ -12,5 +12,9 @@
         </connection> -->
     </major_connections>
     <minor_connections>
+        <connection>
+            <name>CompC</name>
+            <address>127.0.0.1:8999</address>
+        </connection>
     </minor_connections>
 </network_config>

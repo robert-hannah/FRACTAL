@@ -10,6 +10,6 @@ use serde::{Serialize, Deserialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ComponentDirective {
-    SetToDormant,
-    SetToActive
+    SetToDormant,       // Stop giving component inputs
+    SetToActive         // Start/resume component inputs
 }

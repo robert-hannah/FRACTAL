@@ -4,4 +4,4 @@
 <!ELEMENT connection (name,address)>
 <!ELEMENT name (#PCDATA)>
 <!ELEMENT address (#PCDATA)>
-<!ELEMENT minor_connections (#PCDATA)>
+<!ELEMENT minor_connections (connection)>

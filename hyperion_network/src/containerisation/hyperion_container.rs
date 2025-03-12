@@ -10,27 +10,43 @@ use std::sync::Arc as StdArc;
 
 // Package
 use tokio::sync::{mpsc, Notify};
+use tokio::time::{sleep, Duration};
+
+// Local
+use crate::messages::client_broker_message::ClientBrokerMessage;
 
 
-pub struct HyperionContainer<T> {
-    pub status:             StdArc<AtomicUsize>, 
-    pub status_notify:      StdArc<Notify>, 
-    // Also component
-    pub server_receiver:    mpsc::Receiver<T>,   // I guess these should go into the component
-    pub client_sender_1:    mpsc::Sender<T>
+// A is the component type
+// T is the primary message type
+pub struct HyperionContainer<A, T> {
+    component:          A,
+    status:             StdArc<AtomicUsize>, 
+    status_notify:      StdArc<Notify>, 
+    client_broker_tx:   mpsc::Sender<ClientBrokerMessage<T>>,
+    component_in_tx:    mpsc::Sender<T>,
+    component_out_rx:   mpsc::Receiver<ClientBrokerMessage<T>>,
+    main_rx:            mpsc::Receiver<T>,
+    server_rx:          mpsc::Receiver<T>
 }
 
-impl<T> HyperionContainer<T> {
-    pub fn create(status: StdArc<AtomicUsize>, 
-                            status_notify: StdArc<Notify>, 
-                            server_receiver: mpsc::Receiver<T>, 
-                            client_sender_1: mpsc::Sender<T>
-                        ) -> Self {
+impl<A, T> HyperionContainer<A, T> {
+    pub fn create(component: A, status: StdArc<AtomicUsize>, status_notify: StdArc<Notify>, 
+        client_broker_tx: mpsc::Sender<ClientBrokerMessage<T>>, component_in_tx: mpsc::Sender<T>, 
+        component_out_rx: mpsc::Receiver<ClientBrokerMessage<T>>, main_rx: mpsc::Receiver<T>, server_rx: mpsc::Receiver<T>) -> Self {
         Self {
+            component,
             status,
             status_notify,
-            server_receiver,
-            client_sender_1,
+            client_broker_tx,
+            component_in_tx,
+            component_out_rx,
+            main_rx,
+            server_rx
         }
+    }
+
+    pub async fn run(&self) {
+        log::debug!("Hyperion Container is running!");
+        sleep(Duration::from_secs(1)).await;
     }
 }
