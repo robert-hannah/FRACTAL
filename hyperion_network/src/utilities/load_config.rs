@@ -5,8 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::fs::File; 
 use std::io::Read;
 use std::sync::Arc as StdArc;
@@ -23,20 +22,4 @@ pub fn load_config<T: DeserializeOwned>(absolute_file_path: PathBuf) -> Result<S
 
     let config: T = from_str(&contents)?;
     Ok(StdArc::new(config))
-}
-
-
-pub fn resolve_path(relative_path: &str) -> Result<PathBuf, std::io::Error> {
-    let path = Path::new(relative_path);
-
-    println!("{:?}", path);
-
-    if path.is_absolute() {
-        return Ok(path.to_path_buf());
-    }
-
-    match fs::canonicalize(path) {
-        Ok(abs_path) => Ok(abs_path),
-        Err(_) => panic!("Missing config!")
-    }
 }

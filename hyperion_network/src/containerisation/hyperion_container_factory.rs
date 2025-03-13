@@ -7,6 +7,7 @@
 // Standard
 use std::sync::atomic::AtomicUsize;
 use std::sync::Arc as StdArc;
+use std::path::PathBuf;
 use std::fs;
 
 // Package
@@ -14,8 +15,8 @@ use std::fs;
 // use colored::Colorize;
 use tokio::sync::{mpsc, Notify};
 // use tokio::task;
-use serde_xml_rs::from_str;
 use log::LevelFilter;
+use serde::de::DeserializeOwned;
 
 // Local
 use crate::containerisation::hyperion_container::HyperionContainer;
@@ -24,17 +25,25 @@ use crate::containerisation::traits::{Initialisable, Run};
 use crate::network::network_topology::NetworkTopology;
 use crate::messages::client_broker_message::ClientBrokerMessage;
 use crate::utilities::logger::initialise_logger;
+use crate::utilities::load_config;
 
 
 // A is the HyperionContainer Component template - must implement Initialisable trait
 // C is an StdArc instance of a populated config struct - specific to the component
 // T is primary Component message type
-pub async fn create<A, C, T>(config: StdArc<C>, main_rx: mpsc::Receiver<T>) -> HyperionContainer<A, T>
+pub async fn create<A, C, T>(main_rx: mpsc::Receiver<T>) -> HyperionContainer<A, T>
 where
     A: Initialisable<Config = C, Message = T> + Run + Send + 'static,
-    C: Send + Sync + 'static,
+    C: DeserializeOwned + Send + Sync + 'static,
     T: Send + 'static
 {
+    // Read Component and network configs
+    let config_path: PathBuf = fs::canonicalize("config/comp_a.xml").expect("Could not create path for component config");
+    let config: StdArc<C> = load_config::load_config::<C>(config_path).expect("Component config could not be loaded");
+
+    let network_config_path = fs::canonicalize("config/network_topology.xml").expect("Could not create path for network config");
+    let network_config: StdArc<NetworkTopology> = load_config::load_config::<NetworkTopology>(network_config_path).expect("Component config could not be loaded");
+
     // Initialise logger
     initialise_logger(Some(LevelFilter::Debug)).unwrap();  // TODO: Get from config
 
@@ -50,11 +59,7 @@ where
 
     // TODO: How to track component state? What if it crashes lol
 
-    // Read network config
-    // println!("Current working directory: {:?}", std::env::current_dir().unwrap());
-    // let xml_content = fs::read_to_string("config/network_topology.xml").expect("Failed to read XML file");
-    // let network_topology: NetworkTopology = from_str(&xml_content).expect("Failed to parse XML");
-    // println!("{:#?}", network_topology);
+
 
     // Cretae client broker on new thread
     let (client_broker_tx, _client_broker_rx) = mpsc::channel::<ClientBrokerMessage<T>>(32);

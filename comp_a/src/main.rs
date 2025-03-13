@@ -1,9 +1,6 @@
 
 // Standard
-use std::io::{self, Write};
-use std::path::{Path, PathBuf};
-use std::sync::Arc as StdArc;
-use std::fs;
+use std::io::{Write, stdin, stdout};
 
 // Package
 use common::messages::container_message::ContainerMessage;
@@ -11,7 +8,6 @@ use hyperion_network::containerisation::hyperion_container::HyperionContainer;
 use hyperion_network::containerisation::hyperion_container_factory;
 use hyperion_network::messages::container_directive::ContainerDirective as ContD;
 use hyperion_network::messages::component_directive::ComponentDirective as CompD;
-use hyperion_network::utilities::load_config;
 
 use tokio::sync::mpsc;
 use tokio::task;
@@ -25,13 +21,6 @@ use config::Config;
 
 #[tokio::main]
 async fn main() {
-    println!("Current working directory: {:?}", std::env::current_dir().unwrap());
-
-    let pb: PathBuf = fs::canonicalize("config/comp_a.xml").expect("Missing config!");
-
-    // Read Component config  # TODO: Condense to one line?
-    // let config_path_buffer: PathBuf = load_config::resolve_path("../config/comp_a.xml").expect("Config path could not be found");
-    let config: StdArc<Config> = load_config::load_config::<Config>(pb).expect("Config could not be loaded");
 
     // Build a HyperionContainer from network config to encapsulate Component
     let (main_tx, main_rx) = mpsc::channel::<ContainerMessage>(32);
@@ -49,10 +38,10 @@ async fn main() {
     loop {
         log::info!("Enter a command or press h for help.");
         print!("> ");
-        io::stdout().flush().unwrap();
+        stdout().flush().unwrap();
 
         let mut input = String::new();
-        io::stdin().read_line(&mut input).unwrap();
+        stdin().read_line(&mut input).unwrap();
         let command = input.trim();
 
         // Send/do commands asynchronously
