@@ -32,19 +32,14 @@ pub struct ClientBroker<T> {
 impl<T> ClientBroker<T> 
 where T: Clone + Serialize + Debug + Send + 'static
 {
-    pub fn init(network_topology: StdArc<NetworkTopology>, container_status: StdArc<AtomicUsize>, container_status_notify: StdArc<Notify>) -> Self
+    pub fn init(network_topology: StdArc<NetworkTopology>, container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>) -> Self
     {
+        // Gather connections
+        // This must be cloned as topolgy currently doesn't live that long
+        let connections: Vec<Connection> = network_topology.client_connections.connection.clone(); 
+
         let mut client_senders = HashMap::new();
         let mut client_threads= JoinSet::new();
-
-        // Gather all connections
-        let connections: Vec<Connection> = network_topology
-            .major_connections
-            .connection
-            .iter()
-            .chain(network_topology.minor_connections.connection.iter())
-            .cloned()  // Clone connections so we don't borrow network_topology
-            .collect();
 
         // Create clients from connections
         for conn in connections {
@@ -52,14 +47,14 @@ where T: Clone + Serialize + Debug + Send + 'static
             client_senders.insert(conn.name.clone(), client_tx);
 
             // Create and spawn the client on a new thread
-            let container_status_clone = container_status.clone();
-            let container_status_notify_clone = container_status_notify.clone();
+            let container_state_clone = container_state.clone();
+            let container_state_notify_clone = container_state_notify.clone();
             let client = Client::new(
                 conn.name.clone(),
                 conn.address.clone(),
                 client_rx,
-                container_status_clone,
-                container_status_notify_clone,
+                container_state_clone,
+                container_state_notify_clone,
                 5
             );
 

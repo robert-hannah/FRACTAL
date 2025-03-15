@@ -1,20 +1,14 @@
 <!DOCTYPE network_config SYSTEM "network_topology.dtd">
 <network_config>
     <server_address>127.0.0.1:8081</server_address>
-    <major_connections>
+    <client_connections>
         <connection>
             <name>CompB</name>
-            <address>127.0.0.1:8082</address>
+            <address>127.0.0.1:802</address>
         </connection>
         <!-- <connection>
-            <name>comp_c</name>
-            <address>127.0.0.1:8083</address>
-        </connection> -->
-    </major_connections>
-    <minor_connections>
-        <connection>
             <name>CompC</name>
             <address>127.0.0.1:8999</address>
-        </connection>
-    </minor_connections>
+        </connection> -->
+    </client_connections>
 </network_config>

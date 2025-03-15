@@ -21,7 +21,7 @@ use crate::containerisation::container_state::ContainerState;
 
 
 pub struct Client<T> {
-    connection_name: String,
+    pub connection_name: String,
     server_address: String,
     client_rx: mpsc::Receiver<T>,
     container_state: StdArc<AtomicUsize>,

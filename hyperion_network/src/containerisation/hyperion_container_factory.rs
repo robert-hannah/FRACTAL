@@ -24,6 +24,7 @@ use crate::containerisation::client_broker::ClientBroker;
 use crate::containerisation::container_state::ContainerState;
 use crate::containerisation::traits::{Initialisable, Run, LogLevel, ContainerIdentidy};
 use crate::network::network_topology::NetworkTopology;
+use crate::network::server::Server;
 use crate::messages::client_broker_message::ClientBrokerMessage;
 use crate::utilities::logger::initialise_logger;
 use crate::utilities::load_config;
@@ -36,7 +37,7 @@ pub async fn create<A, C, T>(main_rx: mpsc::Receiver<T>, config_path_str: &str, 
 where
     A: Initialisable<Config = C, Message = T> + Run + Send + 'static + Sync,
     C: Debug + Send + 'static + LogLevel + ContainerIdentidy + DeserializeOwned + Sync,
-    T: Debug + Send + 'static + Clone + Serialize
+    T: Debug + Send + 'static + Clone + Serialize + DeserializeOwned + Sync 
 {
     // Read Component and network configs
     let config_path: PathBuf = fs::canonicalize(config_path_str).expect("Could not create path for component config");
@@ -54,25 +55,31 @@ where
     }
 
     // Create container status and notify
-    let container_status = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
-    let container_status_notify = StdArc::new(Notify::new());
+    let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
+    let container_state_notify = StdArc::new(Notify::new());
 
     // Initialise component with config
     let (component_in_tx, component_in_rx) = mpsc::channel::<T>(32); // Asynchronous channel with buffer sizing
     let (component_out_tx, component_out_rx) = mpsc::channel::<ClientBrokerMessage<T>>(32);
     let component = A::init(config, component_in_rx, component_out_tx);
 
-    // Init client broker
-    let client_broker: ClientBroker<T> = ClientBroker::init(network_topology, container_status.clone(), container_status_notify.clone());
-
     // Start Server
-    let (_server_tx, server_rx) = mpsc::channel::<T>(32);
+    let (server_tx, server_rx) = mpsc::channel::<T>(32);
+    let arc_server = Server::new(network_topology.server_address.clone(), server_tx, container_state.clone(), container_state_notify.clone());
+            // Spawn the component task         TODO: How to track component state? What if component crashes?
+        // task::spawn(async move {
+        //     self.component.run().await;
+        // });
+    Server::run(arc_server).await;              // TODO: How to do this? Where to do this? Handle error response? Run before clients!
+
+    // Init client broker
+    let client_broker: ClientBroker<T> = ClientBroker::init(network_topology, container_state.clone(), container_state_notify.clone());
 
     // Using previous elements, build HyperionContainer
     HyperionContainer::<A, T>::create(
         component, 
-        container_status, 
-        container_status_notify, 
+        container_state, 
+        container_state_notify, 
         client_broker,
         component_in_tx,
         component_out_rx,

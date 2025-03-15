@@ -23,8 +23,8 @@ use crate::containerisation::traits::Run;
 // T is the primary message type
 pub struct HyperionContainer<A, T> {
     component:          A,
-    status:             StdArc<AtomicUsize>, 
-    status_notify:      StdArc<Notify>, 
+    container_state:             StdArc<AtomicUsize>, 
+    container_state_notify:      StdArc<Notify>, 
     client_broker:      ClientBroker<T>,
     component_in_tx:    mpsc::Sender<T>,
     component_out_rx:   mpsc::Receiver<ClientBrokerMessage<T>>,
@@ -36,12 +36,12 @@ impl<A, T> HyperionContainer<A, T>
 where 
 A: Run + Send + Sync + 'static
 {
-    pub fn create(component: A, status: StdArc<AtomicUsize>, status_notify: StdArc<Notify>, client_broker: ClientBroker<T>, component_in_tx: mpsc::Sender<T>, 
+    pub fn create(component: A, container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, client_broker: ClientBroker<T>, component_in_tx: mpsc::Sender<T>, 
         component_out_rx: mpsc::Receiver<ClientBrokerMessage<T>>, main_rx: mpsc::Receiver<T>, server_rx: mpsc::Receiver<T>) -> Self {
         Self {
             component,
-            status,
-            status_notify,
+            container_state,
+            container_state_notify,
             client_broker,
             component_in_tx,
             component_out_rx,

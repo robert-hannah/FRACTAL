@@ -11,17 +11,11 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct NetworkTopology {
     pub server_address: String,
-    pub major_connections: MajorConnections,
-    pub minor_connections: MinorConnections
+    pub client_connections: ClientConnections,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct MajorConnections {
-    pub connection: Vec<Connection>
-}
-
-#[derive(Debug, Deserialize)]
-pub struct MinorConnections {
+#[derive(Debug, Deserialize, Clone)]
+pub struct ClientConnections {
     pub connection: Vec<Connection>
 }
 
