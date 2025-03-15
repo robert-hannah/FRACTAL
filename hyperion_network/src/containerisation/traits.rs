@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------------------------------------------
-// HYPERION COMPONENT NETWORK
+// HYPERION CONTAINER NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
@@ -7,6 +7,7 @@
 // Standard
 use std::sync::Arc as StdArc;
 use std::future::Future;
+use std::collections::HashMap;
 
 // Package
 use tokio::sync::mpsc::{Sender, Receiver};
@@ -24,7 +25,6 @@ pub trait Initialisable {
         comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>
     ) -> Self;
 }
-
 // For example:
 // Hyperion Network Containerisation
 // impl Initialisable for CompA {
@@ -42,7 +42,6 @@ pub trait Run {
     // The returned future must be Send, meaning it can be safely moved to another thread :)
     fn run(&self) -> impl Future<Output = ()> + Send;
 }
-
 // For exmaple:
 // impl Run for CompA {
 //     fn run(&self) -> impl Future<Output = ()> + Send {
@@ -51,5 +50,32 @@ pub trait Run {
 //             println!("Running...");
 //             sleep(Duration::from_secs(1)).await;
 //         }
+//     }
+// }
+
+
+pub trait ContainerIdentidy {
+    fn container_identity(&self) -> HashMap<String, String>;
+}
+// For example:  (This is slightly inefficient because it uses hashmap but isn't too bad. Could use lazy static if being pedantic.)
+// impl ContainerIdentidy for Config {
+//     fn container_identity(&self) -> HashMap<String, String> {
+//         let mut identity = HashMap::new();
+//         identity.insert("name".to_string(), self.container_id.name.clone());
+//         identity.insert("version".to_string(), self.container_id.version.clone());
+//         identity.insert("version_title".to_string(), self.container_id.version_title.clone());
+//         identity.insert("software_collection".to_string(), self.container_id.software_collection.clone());
+//         identity
+//     }
+// }
+
+
+pub trait LogLevel {
+    fn log_level(&self) -> &str;
+}
+// For example:
+// impl LogLevel for Config {
+//     fn log_level(&self) -> &str {
+//         &self.logging.level
 //     }
 // }

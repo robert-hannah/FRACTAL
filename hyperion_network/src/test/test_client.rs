@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------------------------------------------
-// HYPERION COMPONENT NETWORK
+// HYPERION CONTAINER NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
@@ -45,7 +45,6 @@ async fn test_client_connects_to_server() {
         rx,
         state.clone(),
         notify.clone(),
-        0,
         3,
     );
 
@@ -82,7 +81,6 @@ async fn test_client_does_not_blow_up_on_connection_failure() {
         rx,
         state.clone(),
         notify.clone(),
-        0,
         2, // Small retry limit for test
     );
 
@@ -112,7 +110,6 @@ async fn test_client_retries_on_server_connection_failure() {
         rx,
         state.clone(),
         notify.clone(),
-        0,
         10, // Allow retries
     );
     
@@ -164,7 +161,6 @@ async fn test_client_is_restartable() {
         rx1,
         state.clone(),
         notify.clone(),
-        0,
         3,
     );
     
@@ -203,7 +199,6 @@ async fn test_client_is_restartable() {
         rx2,
         state.clone(),
         notify.clone(),
-        0,
         3,
     );
 
@@ -248,7 +243,6 @@ async fn test_client_sends_messages() {
         rx,
         state.clone(),
         notify.clone(),
-        0,
         3,
     );
 
@@ -295,7 +289,6 @@ async fn test_client_shuts_down_gracefully() {
         rx,
         state.clone(),
         notify.clone(),
-        0,
         3,
     );
 
@@ -335,7 +328,6 @@ async fn test_client_does_not_blow_up_on_invaid_message_serialisation() {
     //     rx,
     //     state.clone(),
     //     notify.clone(),
-    //     0,
     //     3,
     // );
     // let client_task = tokio::spawn(async move {
@@ -369,7 +361,6 @@ async fn test_client_retries_on_invaid_message_serialisation() {
     //     rx,
     //     state.clone(),
     //     notify.clone(),
-    //     0,
     //     3,
     // );
     // let client_task = tokio::spawn(async move {

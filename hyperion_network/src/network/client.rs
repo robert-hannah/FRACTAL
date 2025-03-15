@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------------------------------------------
-// HYPERION COMPONENT NETWORK
+// HYPERION CONTAINER NETWORK
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
@@ -36,19 +36,20 @@ pub struct Client<T> {
 // ========================================================================
 
 impl<T> Client<T>
-where T: Clone + Serialize + Debug {
+where T: Clone + Serialize + Debug 
+{
     // ========================================================================
     //    Create new Client
     // ========================================================================
     pub fn new(connection_name: String, server_address: String, client_rx: mpsc::Receiver<T>, container_state: StdArc<AtomicUsize>,
-               container_state_notify: StdArc<Notify>, send_retries: u8, max_send_retries: u8) -> Self {
+               container_state_notify: StdArc<Notify>, max_send_retries: u8) -> Self {
         Self {
             connection_name,
             server_address,
             client_rx,
             container_state,
             container_state_notify,
-            send_retries,
+            send_retries: 0,
             max_send_retries,
             internal_client_state: true  // Default to true, Client is operational
         }

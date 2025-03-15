@@ -24,7 +24,8 @@ async fn main() {
 
     // Build a HyperionContainer from network config to encapsulate Component
     let (main_tx, main_rx) = mpsc::channel::<ContainerMessage>(32);
-    let container: HyperionContainer<CompA, ContainerMessage> = hyperion_container_factory::create::<CompA, Config, ContainerMessage>(config, main_rx).await;
+    let container: HyperionContainer<CompA, ContainerMessage> = 
+        hyperion_container_factory::create::<CompA, Config, ContainerMessage>(main_rx, "config/comp_a.xml", "config/network_topology.xml").await;
 
     // Run container?
     // TODO: Check if container is finished? - Do join task thing?
@@ -86,6 +87,7 @@ async fn main() {
                     // TODO: this loop will need to break too! How will the container communicate when to do that?
                     println!("Failed to send command: {}", e);
                 }
+                break;
             }
             "shutdown ." => {
                 if let Err(e) = main_tx.send(ContainerMessage::ContainerDirectiveMsg(ContD::SystemShutdown)).await {
