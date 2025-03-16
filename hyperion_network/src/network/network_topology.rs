@@ -10,6 +10,7 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 pub struct NetworkTopology {
+    pub container_name: String,
     pub server_address: String,
     pub client_connections: ClientConnections,
 }

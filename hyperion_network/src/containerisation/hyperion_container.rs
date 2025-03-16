@@ -11,7 +11,7 @@ use std::sync::Arc as StdArc;
 // Package
 use tokio::sync::{mpsc, Notify};
 use tokio::time::{sleep, Duration};
-use tokio::task;
+// use tokio::task;
 
 // Local
 use crate::messages::client_broker_message::ClientBrokerMessage;
@@ -22,14 +22,14 @@ use crate::containerisation::traits::Run;
 // A is the component type
 // T is the primary message type
 pub struct HyperionContainer<A, T> {
-    component:          A,
-    container_state:             StdArc<AtomicUsize>, 
-    container_state_notify:      StdArc<Notify>, 
-    client_broker:      ClientBroker<T>,
-    component_in_tx:    mpsc::Sender<T>,
-    component_out_rx:   mpsc::Receiver<ClientBrokerMessage<T>>,
-    main_rx:            mpsc::Receiver<T>,
-    server_rx:          mpsc::Receiver<T>
+    component:              A,
+    container_state:        StdArc<AtomicUsize>, 
+    container_state_notify: StdArc<Notify>, 
+    client_broker:          ClientBroker<T>,
+    component_in_tx:        mpsc::Sender<T>,
+    component_out_rx:       mpsc::Receiver<ClientBrokerMessage<T>>,
+    main_rx:                mpsc::Receiver<T>,
+    server_rx:              mpsc::Receiver<T>
 }
 
 impl<A, T> HyperionContainer<A, T> 
@@ -53,7 +53,7 @@ A: Run + Send + Sync + 'static
     pub async fn run(&self) {
         // Spawn the component task         TODO: How to track component state? What if component crashes?
         // task::spawn(async move {
-        //     self.component.run().await;
+        //     self.component.clone().run().await;
         // });
 
         log::debug!("Hyperion Container is running!");

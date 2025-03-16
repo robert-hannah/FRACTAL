@@ -12,12 +12,12 @@ use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::{mpsc, Notify};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::io::AsyncReadExt;
-use tokio::time::{sleep, Duration};
 use tokio::task::JoinSet;
 
 // Local
 use crate::network::serialiser;
 use crate::containerisation::container_state::ContainerState;
+use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 
 #[derive(Debug, Clone)]
@@ -94,7 +94,8 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
         while join_set.join_next().await.is_some() {}   // Ensures all client handlers die before shutdown
         log::info!("Server {} shut down gracefully.", arc_server.address);
 
-        arc_server.container_state.store(ContainerState::Closed as usize, Ordering::SeqCst);
+        // Server failure will bring the container down with it
+        arc_server.container_state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
         arc_server.container_state_notify.notify_waiters();
 
         Ok(())
@@ -116,11 +117,8 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
                             // Attempt to deserialise message
                             match serialiser::deserialise_message(&buf[..n]) {
                                 Ok(msg) => {
-                                    // Process message if all good
-                                    if let Err(e) = Server::add_to_tx_with_retry(&arc_server, &msg).await {
-                                        log::error!("Failed to add message to tx after retries: {:?}", e);
-                                        break;
-                                    }
+                                    // Send message if all good
+                                    add_to_tx_with_retry(&arc_server.server_tx, &msg, "Server", "Main").await;
                                 }
                                 Err(e) => {
                                     log::error!("Failed to deserialise message: {:?}", e);
@@ -134,39 +132,6 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
                             break;
                         }
                     }
-                }
-            }
-        }
-    }
-
-
-    // ========================================================================
-    //    STATIC: Send message from Server up to Container with retries
-    // ========================================================================
-    async fn add_to_tx_with_retry(arc_server: &StdArc<Self>, message: &T) -> Result<(), mpsc::error::TrySendError<T>> {
-        let mut attempts = 0;
-        let max_attempts = 3;
-
-        loop {
-            // Attempt to push message to tx channel
-            match arc_server.server_tx.try_send(message.clone()) {
-                Ok(_) => {
-                    // log::debug!("Message forwarded to main successfully.");
-                    return Ok(());
-                }
-                // Capture all error cases
-                Err(mpsc::error::TrySendError::Full(_)) => {
-                    attempts += 1;
-                    if attempts >= max_attempts {
-                        log::error!("Failed to add message to TX channel on Server {}, channel is full after {} attempts.", arc_server.address, max_attempts);
-                        return Err(mpsc::error::TrySendError::Full(message.clone()));
-                    }
-                    // Exponential backoff before retrying
-                    sleep(Duration::from_millis(100 * 2u64.pow(attempts))).await;
-                }
-                Err(mpsc::error::TrySendError::Closed(_)) => {
-                    log::error!("TX channel is closed on {}. Cannot send message.", arc_server.address);
-                    return Err(mpsc::error::TrySendError::Closed(message.clone()));
                 }
             }
         }

@@ -12,9 +12,9 @@ use std::path::PathBuf;
 use std::fs;
 
 // Package
-// use common::utilities::boilerplate::write_boilerplate;
-// use colored::Colorize;
+use tokio::task;
 use tokio::sync::{mpsc, Notify};
+use tokio::time::{Duration, sleep};
 use log::LevelFilter;
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -23,10 +23,10 @@ use crate::containerisation::hyperion_container::HyperionContainer;
 use crate::containerisation::client_broker::ClientBroker;
 use crate::containerisation::container_state::ContainerState;
 use crate::containerisation::traits::{Initialisable, Run, LogLevel, ContainerIdentidy};
+use crate::data_management::logging_service::initialise_logger;
+use crate::messages::client_broker_message::ClientBrokerMessage;
 use crate::network::network_topology::NetworkTopology;
 use crate::network::server::Server;
-use crate::messages::client_broker_message::ClientBrokerMessage;
-use crate::utilities::logger::initialise_logger;
 use crate::utilities::load_config;
 
 
@@ -36,8 +36,8 @@ use crate::utilities::load_config;
 pub async fn create<A, C, T>(main_rx: mpsc::Receiver<T>, config_path_str: &str, network_topology_path_str: &str) -> HyperionContainer<A, T>
 where
     A: Initialisable<Config = C, Message = T> + Run + Send + 'static + Sync,
-    C: Debug + Send + 'static + LogLevel + ContainerIdentidy + DeserializeOwned + Sync,
-    T: Debug + Send + 'static + Clone + Serialize + DeserializeOwned + Sync 
+    C: Debug + Send + 'static + DeserializeOwned + Sync + LogLevel + ContainerIdentidy,
+    T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
 {
     // Read Component and network configs
     let config_path: PathBuf = fs::canonicalize(config_path_str).expect("Could not create path for component config");
@@ -47,9 +47,10 @@ where
     // println!("\n{:?}\n{:?}\n", config, network_config);
 
     // Initialise logger
-    initialise_logger(Some(LevelFilter::from_str(config.log_level()).unwrap_or(LevelFilter::Info))).unwrap();
+    let (console_tx, _console_rx) = mpsc::channel::<String>(32);
+    initialise_logger(Some(LevelFilter::from_str(config.log_level()).unwrap_or(LevelFilter::Info)), console_tx).unwrap();
 
-    // Boilerplate                      TODO: This can be better
+    // Initialise console
     for (key, value) in config.container_identity().iter() {
         log::info!("{}: {}", key, value);
     }
@@ -59,18 +60,23 @@ where
     let container_state_notify = StdArc::new(Notify::new());
 
     // Initialise component with config
-    let (component_in_tx, component_in_rx) = mpsc::channel::<T>(32); // Asynchronous channel with buffer sizing
+    // Ensure component can build without errors first before starting comms
+    let (component_in_tx, component_in_rx) = mpsc::channel::<T>(32);
     let (component_out_tx, component_out_rx) = mpsc::channel::<ClientBrokerMessage<T>>(32);
     let component = A::init(config, component_in_rx, component_out_tx);
 
-    // Start Server
+    // Build and start Server
     let (server_tx, server_rx) = mpsc::channel::<T>(32);
     let arc_server = Server::new(network_topology.server_address.clone(), server_tx, container_state.clone(), container_state_notify.clone());
-            // Spawn the component task         TODO: How to track component state? What if component crashes?
-        // task::spawn(async move {
-        //     self.component.run().await;
-        // });
-    Server::run(arc_server).await;              // TODO: How to do this? Where to do this? Handle error response? Run before clients!
+    task::spawn(async move {
+        // No need to handle return as Server will set state to shutdown if it fails
+        if let Err(e) = Server::run(arc_server).await {
+            log::error!("Server encountered an error: {:?}", e);
+        }
+    });
+
+    // Allow time for server to stabilise
+    sleep(Duration::from_secs(4)).await;
 
     // Init client broker
     let client_broker: ClientBroker<T> = ClientBroker::init(network_topology, container_state.clone(), container_state_notify.clone());

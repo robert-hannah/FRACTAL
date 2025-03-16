@@ -1,4 +1,5 @@
-<!ELEMENT network_config (server_address,client_connections)>
+<!ELEMENT network_config (container_name,server_address,client_connections)>
+<!ELEMENT container_name (#PCDATA)>
 <!ELEMENT server_address (#PCDATA)>
 <!ELEMENT client_connections (connection)>
 <!ELEMENT connection (name,address)>

@@ -57,3 +57,6 @@
 
 /fractal_dashboard/.idea/*
 /fractal_dashboard/venv/*
+
+/console_test/*
+/console_test

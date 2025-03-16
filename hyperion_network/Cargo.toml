@@ -15,6 +15,8 @@ termion = "1.5"
 log = { version = "0.4.22", features = ["std"] }
 tokio = { version = "1.37.0", features = ["full"] }
 chrono = "0.4.38"
+ratatui = "0.29"
+crossterm = "0.28.1"
 
 # Parsing
 serde-xml-rs = "0.6.0"

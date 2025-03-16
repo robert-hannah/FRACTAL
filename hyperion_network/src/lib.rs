@@ -5,6 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 pub mod containerisation;
+pub mod data_management;
 pub mod messages;
 pub mod network;
 pub mod test;

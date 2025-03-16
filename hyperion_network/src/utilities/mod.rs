@@ -6,5 +6,5 @@
 
 pub mod load_animation;
 pub mod load_config;
-pub mod logger;
 pub mod time_utilities;
+pub mod tx_sender;

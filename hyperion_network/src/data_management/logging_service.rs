@@ -6,16 +6,20 @@
 
 // Package
 use colored::*;
+use tokio::sync::mpsc;
 use log::{Level, LevelFilter, Metadata, Record, SetLoggerError};
+
+// Local
+use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 
 // Define a simple logger that will handle logging messages with colours
-pub struct Logger {
-    pub min_log_level: LevelFilter
+pub struct LoggingService {
+    pub min_log_level: LevelFilter,
+    pub console_tx: mpsc::Sender<String>
 }
 
-impl log::Log for Logger {
-    // Check against minimum log level
+impl log::Log for LoggingService {
     fn enabled(&self, metadata: &Metadata) -> bool {
         metadata.level().to_level_filter() <= self.min_log_level
     }
@@ -30,8 +34,11 @@ impl log::Log for Logger {
                 Level::Trace => "TRACE".blue(),
             };
 
-            // Print the log message with colours
-            println!("{} - {}", level, record.args());
+            // Create the log message
+            let log_message = format!("{} - {}", level, record.args());
+
+            // Send the log message to the UI (via the channel) - no wait lol
+            add_to_tx_with_retry(&self.console_tx, &log_message, "LoggingService", "Console");
         }
     }
 
@@ -39,15 +46,33 @@ impl log::Log for Logger {
 }
 
 
+// impl Logger {
+//     // Method to send status updates
+//     pub fn status_update(&self, entity_type: Type, id: &str, status: Status) {
+//         let status_update = StatusUpdate {
+//             entity_type,
+//             id: id.to_string(),
+//             status,
+//         };
+
+//         // Send status update to the UI
+//         if let Err(e) = self.tx.send(status_update.to_string()) {
+//             eprintln!("Error sending status update to UI: {}", e);
+//         }
+//     }
+// }
+
+
 // Function to initialise the logger - not part of the struct
 // Use optioin so that the log level can be set or left as default
-pub fn initialise_logger(log_level: Option<LevelFilter>) -> Result<(), SetLoggerError> {
-    let logger = Logger {
-        min_log_level: log_level.unwrap_or(LevelFilter::Debug)
+pub fn initialise_logger(log_level: Option<LevelFilter>, console_tx: mpsc::Sender<String>) -> Result<(), SetLoggerError> {
+    let logger = LoggingService {
+        min_log_level: log_level.unwrap_or(LevelFilter::Debug),
+        console_tx
     };
 
     // Set the logger as the global logger
+    log::set_max_level(logger.min_log_level);  // No need to clone, `LevelFilter` is `Copy`
     log::set_boxed_logger(Box::new(logger))?;
-    log::set_max_level(LevelFilter::Debug);
     Ok(())
 }

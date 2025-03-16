@@ -1,5 +1,6 @@
 <!DOCTYPE network_config SYSTEM "network_topology.dtd">
 <network_config>
+    <container_name>CompB</container_name>
     <server_address>127.0.0.1:8082</server_address>
     <client_connections>
         <connection>
