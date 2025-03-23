@@ -4,9 +4,8 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// pub mod container_heartbeat;
-// pub mod continer_shutdown;
 pub mod client_broker;
+pub mod component_factory;
 pub mod container_state;
 pub mod hyperion_container_factory;
 pub mod hyperion_container;

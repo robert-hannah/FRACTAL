@@ -6,17 +6,16 @@
 
 // Package
 use colored::*;
-use tokio::sync::mpsc;
 use log::{Level, LevelFilter, Metadata, Record, SetLoggerError};
 
 // Local
-use crate::utilities::tx_sender::add_to_tx_with_retry;
+// use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 
 // Define a simple logger that will handle logging messages with colours
 pub struct LoggingService {
     pub min_log_level: LevelFilter,
-    pub console_tx: mpsc::Sender<String>
+    // pub console_tx: mpsc::Sender<String>
 }
 
 impl log::Log for LoggingService {
@@ -36,9 +35,10 @@ impl log::Log for LoggingService {
 
             // Create the log message
             let log_message = format!("{} - {}", level, record.args());
+            println!("{}", log_message);
 
             // Send the log message to the UI (via the channel) - no wait lol
-            add_to_tx_with_retry(&self.console_tx, &log_message, "LoggingService", "Console");
+            // add_to_tx_with_retry(&self.console_tx, &log_message, "LoggingService", "Console");
         }
     }
 
@@ -65,10 +65,9 @@ impl log::Log for LoggingService {
 
 // Function to initialise the logger - not part of the struct
 // Use optioin so that the log level can be set or left as default
-pub fn initialise_logger(log_level: Option<LevelFilter>, console_tx: mpsc::Sender<String>) -> Result<(), SetLoggerError> {
+pub fn initialise_logger(log_level: Option<LevelFilter>) -> Result<(), SetLoggerError> {
     let logger = LoggingService {
-        min_log_level: log_level.unwrap_or(LevelFilter::Debug),
-        console_tx
+        min_log_level: log_level.unwrap_or(LevelFilter::Debug)
     };
 
     // Set the logger as the global logger

@@ -22,19 +22,16 @@ use config::Config;
 #[tokio::main]
 async fn main() {
 
-    // Build a HyperionContainer from network config to encapsulate Component
+    // Build HyperionContainer from configs, start comms and wrap Component
     let (main_tx, main_rx) = mpsc::channel::<ContainerMessage>(32);
-    let container: HyperionContainer<CompA, ContainerMessage> = 
+    let container: HyperionContainer<Config, ContainerMessage> = 
         hyperion_container_factory::create::<CompA, Config, ContainerMessage>(main_rx, "config/comp_a.xml", "config/network_topology.xml").await;
 
-    // Run container?
+    // Run container
     // TODO: Check if container is finished? - Do join task thing?
     task::spawn(async move {
         container.run().await;
     });
-    
-
-    // Create comms to and from component
 
     loop {
         log::info!("Enter a command or press h for help.");
@@ -51,9 +48,7 @@ async fn main() {
                 println!("Commands:");
                 println!("start         - Component state set to active");
                 println!("suspend       - Component state set to dormant");
-                println!("min c         - Retry any broken minor connections");
-                println!("maj c         - Retry any broken major connections");
-                println!("c .           - Retry any broken network connections");
+                println!("c .           - Delete and respawn all connections");
                 println!("shutdown      - Graceful container shutdown");
                 println!("shutdown .    - Graceful container network shutdown")
             }
@@ -64,16 +59,6 @@ async fn main() {
             }
             "suspend" => {
                 if let Err(e) = main_tx.send(ContainerMessage::ComponentDirectiveMsg(CompD::SetToDormant)).await {
-                    println!("Failed to send command: {}", e);
-                }
-            }
-            "min c" => {
-                if let Err(e) = main_tx.send(ContainerMessage::ContainerDirectiveMsg(ContD::RetryMinorConnections)).await {
-                    println!("Failed to send command: {}", e);
-                }
-            }
-            "maj c" => {
-                if let Err(e) = main_tx.send(ContainerMessage::ContainerDirectiveMsg(ContD::RetryMajorConnections)).await {
                     println!("Failed to send command: {}", e);
                 }
             }
@@ -97,17 +82,10 @@ async fn main() {
 
             _ => println!("Unknown command: {}", command),
         }
-
-        // // Check buffer for messages from component
-        // while let Some(command) = rx_out.recv().await {
-        //     match command {
-        //         ContainerMessage::ComponentDirectiveMsg(CompD::Start) => { log::warn!("Unexpected start commnand recieved from Comp A") }
-        //         ContainerMessage::ComponentDirectiveMsg(CompD::Stop) => {log::warn!("Unexpected start commnand recieved from Comp A") }
-        //         ContainerMessage::ComponentDirectiveMsg(CompD::Restart) => {log::warn!("Unexpected restart commnand recieved from Comp A") }
-        //         _ => {
-        //             log::warn!("Other message recieved back into main: {:?}", command);
-        //         }
-        //     }
-        // }
     }
+
+    // TODO: Set container state to shutdown
+    // Wait for container to close
+
+    // Exit program
 }

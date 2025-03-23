@@ -15,8 +15,6 @@ use crate::containerisation::container_state::ContainerState;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ContainerDirective {
     // Local
-    RetryMinorConnections,                      // Retries broken minor connections
-    RetryMajorConnections,                      // Retries broken major connections
     RetryAllConnections,                        // Retries any broken connections
     Shutdown,                                   // Shutdown local container
     // Network

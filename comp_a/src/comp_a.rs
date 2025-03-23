@@ -2,6 +2,7 @@
 // Standard
 use std::sync::Arc as StdArc;
 use std::future::Future;
+use std::pin::Pin;
 
 // Package
 use tokio::sync::mpsc::{Sender, Receiver};
@@ -20,7 +21,7 @@ pub struct CompA {
     comp_out_tx: Sender<ClientBrokerMessage<ContainerMessage>>
 }
 
-// Hyperion Network Containerisation
+// Hyperion Network Containerisation - Init Component
 impl Initialisable for CompA {
     type Message = ContainerMessage;
     type Config = Config;
@@ -30,12 +31,16 @@ impl Initialisable for CompA {
     }
 }
 
+// Hyperion Network Containerisation - Run Component
 impl Run for CompA {
-    fn run(&self) -> impl Future<Output = ()> + Send {
-        async move {
-            // This is the Component main thread
-            println!("Running...");
-            sleep(Duration::from_secs(1)).await;
-        }
-    }
+    fn run(&self) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        // This is not a new thread, it's just an async block which will run as part of same thread
+        // Did this as traits cannot be async but this gives us a cheeky work around to achieve the same effect
+        Box::pin(async move {
+            loop {
+                println!("Running CompA...");
+                sleep(Duration::from_secs(2)).await;
+            }
+        })
+    }  
 }

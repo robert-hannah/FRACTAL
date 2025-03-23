@@ -8,6 +8,7 @@
 use std::sync::Arc as StdArc;
 use std::future::Future;
 use std::collections::HashMap;
+use std::pin::Pin;
 
 // Package
 use tokio::sync::mpsc::{Sender, Receiver};
@@ -38,19 +39,21 @@ pub trait Initialisable {
 
 
 pub trait Run {
-    // Instead of using async fn (which Rust bans for traits as return type size is unknwon at compile time), run returns a future explicitly
-    // The returned future must be Send, meaning it can be safely moved to another thread :)
-    fn run(&self) -> impl Future<Output = ()> + Send;
+    // Instead of using async fn (which Rust bans for traits as return type size is unknown at compile time), run returns a future explicitly
+    // The returned future must be Send, meaning it can be safely moved to another thread :) Using box so we can return many types of Futures
+    // Future needs to be Pinned inside the box so its size can be known and be compatible with tokio runtime
+    fn run(&self) -> Pin<Box<dyn Future<Output = ()> + Send>>;
 }
 // For exmaple:
 // impl Run for CompA {
-//     fn run(&self) -> impl Future<Output = ()> + Send {
-//         async move {
-//             // This is the Component main thread
-//             println!("Running...");
+//     fn run(&self) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+//         // This is not a new thread, it's just an async block which will run as part of same thread
+//         // Did this as traits cannot be async but this gives us a cheeky work around to achieve the same effect
+//         Box::pin(async move {
+//             println!("Running CompA...");
 //             sleep(Duration::from_secs(1)).await;
-//         }
-//     }
+//         })
+//     }  
 // }
 
 
