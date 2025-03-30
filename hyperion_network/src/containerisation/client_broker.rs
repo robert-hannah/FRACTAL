@@ -12,12 +12,13 @@ use std::fmt::Debug;
 // Package
 use tokio::sync::{mpsc, Notify};
 use tokio::task::JoinSet;
-use serde::Serialize;
+use serde::{Serialize, de::DeserializeOwned};
 
 // Local
 use crate::messages::client_broker_message::ClientBrokerMessage;
 use crate::network::network_topology::{Connection, NetworkTopology};
 use crate::network::client::Client;
+use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 
 pub struct ClientBroker<T> {
@@ -30,7 +31,7 @@ pub struct ClientBroker<T> {
 // TODO: Actual broker part
 
 impl<T> ClientBroker<T> 
-where T: Clone + Serialize + Debug + Send + 'static
+where T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
 {
     pub fn init(network_topology: StdArc<NetworkTopology>, container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>) -> Self
     {
@@ -72,11 +73,9 @@ where T: Clone + Serialize + Debug + Send + 'static
     }
 
 
-    pub fn handle_message(&self, message: ClientBrokerMessage<T>) {
+    pub async fn handle_message(&self, message: ClientBrokerMessage<T>) {
         if let Some(sender) = self.client_senders.get(&message.target_client) {
-            if let Err(e) = sender.try_send(message.message) {
-                log::warn!("Failed to send message to {}: {:?}", message.target_client, e);
-            }
+            add_to_tx_with_retry(&sender, &message.message, "ClientBroker", &message.target_client).await;
         } else {
             log::error!("Unknown TargetClient: {}", message.target_client);
         }
@@ -94,6 +93,6 @@ where T: Clone + Serialize + Debug + Send + 'static
 
 impl<T> Drop for ClientBroker<T> {
     fn drop(&mut self) {
-        log::info!("ClientBroker is shutting down");
+        log::info!("ClientBroker has been closed");
     }
 }

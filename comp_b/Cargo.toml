@@ -15,3 +15,4 @@ serde_json = "1.0"
 # Crates
 log = { version = "0.4.22", features = ["std"] }
 tokio = { version = "1.37.0", features = ["full"] }
+async-trait = "0.1.88"

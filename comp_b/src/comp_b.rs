@@ -1,44 +1,101 @@
 
 // Standard
 use std::sync::Arc as StdArc;
-use std::future::Future;
-use std::pin::Pin;
 
 // Package
+use async_trait::async_trait;
 use tokio::sync::mpsc::{Sender, Receiver};
-use tokio::time::{sleep, Duration};
 use common::messages::container_message::ContainerMessage;
-use hyperion_network::containerisation::traits::{Initialisable, Run};
+use common::messages::trade::Trade;
 use hyperion_network::messages::client_broker_message::ClientBrokerMessage;
+use hyperion_network::messages::container_directive::ContainerDirective;
+use hyperion_network::messages::component_directive::ComponentDirective;
+use hyperion_network::containerisation::traits::{Initialisable, Run};
+use hyperion_network::containerisation::component_state::ComponentState;
+use hyperion_network::utilities::tx_sender::add_to_tx_with_retry;
 
 // Local
 use crate::config::Config;
 
 
+#[derive(Clone, Debug)]
 pub struct CompB {
-    config: StdArc<Config>,
-    comp_in_rx: Receiver<ContainerMessage>,
-    comp_out_tx: Sender<ClientBrokerMessage<ContainerMessage>>
+    component_state: ComponentState,
+    config: StdArc<Config>
 }
 
-// Hyperion Network Containerisation - Init Component
+// Hyperion Network Containerisation - Initialise Component
 impl Initialisable for CompB {
-    type Message = ContainerMessage;
-    type Config = Config;
-    fn init(config: StdArc<Config>, comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) -> Self {
-        // TODO: Build a Component from config
-        CompB { config, comp_in_rx, comp_out_tx}
+    type ConfigType = Config;
+    fn initialise(config: StdArc<Self::ConfigType>) -> Self {
+        // Will panic if there's a problem, which we want seeing we do this on startup
+        CompB::new(config.clone())
     }
 }
 
 // Hyperion Network Containerisation - Run Component
+#[async_trait]
 impl Run for CompB {
-    fn run(&self) -> Pin<Box<dyn Future<Output = ()> + Send>> {
-        // This is not a new thread, it's just an async block which will run as part of same thread
-        // Did this as traits cannot be async but this gives us a cheeky work around to achieve the same effect
-        Box::pin(async move {
-            println!("Running CompB...");
-            sleep(Duration::from_secs(1)).await;
-        })
-    }  
+    type Message = ContainerMessage;
+    async fn run(mut self, mut comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) {
+        log::debug!("CompB has started successfully");
+        loop {
+            if self.component_state == ComponentState::Dead { break; }
+            tokio::select! {
+                Some(message) = comp_in_rx.recv() => {
+                    log::trace!("CompB received message: {:?}", message);
+                    let result: ClientBrokerMessage<ContainerMessage> = self.process_incoming_message(message).await;
+                    add_to_tx_with_retry(&comp_out_tx, &result, "ComponentB main loop", "ComponentB Container").await;
+                }
+            }
+        }
+        log::info!("CompB task has closed");
+    }
+}
+
+impl CompB {
+    fn new(config: StdArc<Config>) -> Self {
+        Self { 
+            component_state: ComponentState::Active,
+            config 
+        }
+    }
+
+    async fn process_incoming_message(&mut self, message: ContainerMessage) -> ClientBrokerMessage<ContainerMessage> {
+        match message {
+            ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
+                log::info!("CompB is processing a component directive: {:?}", comp_directive);
+                match comp_directive {
+                    ComponentDirective::SetToActive => {
+                        self.component_state = ComponentState::Active;
+                        log::info!("CompB is now active");
+                    }
+                    ComponentDirective::SetToDormant => {
+                        self.component_state = ComponentState::Dormant;
+                        log::info!("CompB is now dormant");
+                    }
+                    ComponentDirective::SetToClosed => {
+                        self.component_state = ComponentState::Dead;
+                        log::info!("CompB task is closing");
+                    }
+                }
+            }
+            ContainerMessage::TradeMsg(trade) => {
+                if self.component_state == ComponentState::Active {
+                    log::info!("CompB is processing a trade message: {:?}", trade); 
+                }                
+                // Handle trade message
+            }
+            ContainerMessage::ContainerDirectiveMsg(container_directive) => {
+                // Container directives should not be sent to components
+                // Apart from shutdowns? Not sure how else to do this, needs more thought
+                if container_directive == ContainerDirective::Shutdown || container_directive == ContainerDirective::SystemShutdown {
+                    self.component_state = ComponentState::Dead;
+                }
+                log::warn!("CompB received an unexpected container directive: {:?}", container_directive);
+            }
+        }
+
+        ClientBrokerMessage::new("CompB", ContainerMessage::TradeMsg(Trade::default()))
+    }
 }

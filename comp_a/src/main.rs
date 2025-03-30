@@ -1,18 +1,21 @@
-
 // Standard
-use std::io::{Write, stdin, stdout};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc as StdArc;
 
 // Package
 use common::messages::container_message::ContainerMessage;
+use hyperion_network::messages::container_directive::ContainerDirective;
+use hyperion_network::messages::component_directive::ComponentDirective;
+use hyperion_network::containerisation::container_state::ContainerState;
 use hyperion_network::containerisation::hyperion_container::HyperionContainer;
 use hyperion_network::containerisation::hyperion_container_factory;
-use hyperion_network::messages::container_directive::ContainerDirective as ContD;
-use hyperion_network::messages::component_directive::ComponentDirective as CompD;
+use hyperion_network::utilities::tx_sender::add_to_tx_with_retry;
 
-use tokio::sync::mpsc;
+use tokio::io::{AsyncBufReadExt, BufReader, stdin};
+use tokio::sync::{mpsc, Notify};
+use tokio::time::{sleep, Duration};
 use tokio::task;
 
-// Local
 mod comp_a;
 mod config;
 use comp_a::CompA;
@@ -21,71 +24,67 @@ use config::Config;
 
 #[tokio::main]
 async fn main() {
+    // Create container status and notify
+    let container_state: StdArc<AtomicUsize> = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
+    let container_state_notify: StdArc<Notify> = StdArc::new(Notify::new());
 
-    // Build HyperionContainer from configs, start comms and wrap Component
+    // Build HyperionContainer from configs, start comms, and wrap Component
     let (main_tx, main_rx) = mpsc::channel::<ContainerMessage>(32);
-    let container: HyperionContainer<Config, ContainerMessage> = 
-        hyperion_container_factory::create::<CompA, Config, ContainerMessage>(main_rx, "config/comp_a.xml", "config/network_topology.xml").await;
+    let mut container: HyperionContainer<CompA, ContainerMessage> = 
+        hyperion_container_factory::create::<CompA, Config, ContainerMessage>(
+            "config/comp_a.xml", 
+            "config/network_topology.xml", 
+            container_state.clone(), 
+            container_state_notify.clone(), 
+            main_rx
+        ).await;
 
-    // Run container
-    // TODO: Check if container is finished? - Do join task thing?
+    // Run container and nested component
     task::spawn(async move {
         container.run().await;
     });
 
+    // Command line interface start
+    let mut reader = BufReader::new(stdin()).lines(); // Buffered async reader
+    log::info!("Enter a command or press h for help.");
     loop {
-        log::info!("Enter a command or press h for help.");
-        print!("> ");
-        stdout().flush().unwrap();
-
-        let mut input = String::new();
-        stdin().read_line(&mut input).unwrap();
-        let command = input.trim();
-
-        // Send/do commands asynchronously
-        match command {
-            "h" => {
-                println!("Commands:");
-                println!("start         - Component state set to active");
-                println!("suspend       - Component state set to dormant");
-                println!("c .           - Delete and respawn all connections");
-                println!("shutdown      - Graceful container shutdown");
-                println!("shutdown .    - Graceful container network shutdown")
-            }
-            "start" => {
-                if let Err(e) = main_tx.send(ContainerMessage::ComponentDirectiveMsg(CompD::SetToActive)).await {
-                    println!("Failed to send command: {}", e);
+        tokio::select! {
+            Ok(Some(command)) = reader.next_line() => {  // Non-blocking input reading
+                let command = command.trim();
+                match command {
+                    "h" => {
+                        println!("Commands:");
+                        println!("start         - Component state set to active");
+                        println!("suspend       - Component state set to dormant");
+                        println!("c .           - Delete and respawn all connections");
+                        println!("s             - Graceful container shutdown");
+                        println!("s .           - Graceful container network shutdown");
+                    }
+                    "start" => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToActive), "Command line", "Container main").await;
+                    }
+                    "suspend" => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToDormant), "Command line", "Container main").await;
+                    }
+                    "c ." => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::RetryAllConnections), "Command line", "Container main").await;
+                    }
+                    "s" => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::Shutdown), "Command line", "Container main").await;
+                    }
+                    _ => println!("Unknown command: {}", command),
                 }
             }
-            "suspend" => {
-                if let Err(e) = main_tx.send(ContainerMessage::ComponentDirectiveMsg(CompD::SetToDormant)).await {
-                    println!("Failed to send command: {}", e);
+            _ = container_state_notify.notified() => {
+                if container_state.load(Ordering::SeqCst) == ContainerState::Closed as usize {
+                    break;
                 }
             }
-            "c ." => {
-                if let Err(e) = main_tx.send(ContainerMessage::ContainerDirectiveMsg(ContD::RetryAllConnections)).await {
-                    println!("Failed to send command: {}", e);
-                }
-            }
-            "shutdown" => {
-                if let Err(e) = main_tx.send(ContainerMessage::ContainerDirectiveMsg(ContD::Shutdown)).await {
-                    // TODO: this loop will need to break too! How will the container communicate when to do that?
-                    println!("Failed to send command: {}", e);
-                }
-                break;
-            }
-            "shutdown ." => {
-                if let Err(e) = main_tx.send(ContainerMessage::ContainerDirectiveMsg(ContD::SystemShutdown)).await {
-                    println!("Failed to send command: {}", e);
-                }
-            }
-
-            _ => println!("Unknown command: {}", command),
         }
     }
 
-    // TODO: Set container state to shutdown
-    // Wait for container to close
-
-    // Exit program
+    drop(reader);
+    log::info!("Hyperion Container closed gracefully");
+    sleep(Duration::from_millis(500)).await;
+    std::process::exit(0);
 }

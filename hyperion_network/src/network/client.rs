@@ -70,7 +70,7 @@ where T: Clone + Serialize + Debug
 
             match TcpStream::connect(self.server_address.to_string()).await {
                 Ok(mut stream) => {
-                    log::trace!("{} Client connected on {}", self.connection_name, self.server_address);
+                    log::info!("{} Client connected on {}", self.connection_name, self.server_address);
                     self.send_retries = 0; // Reset retry counter after successful connection
 
                     loop {
@@ -97,7 +97,7 @@ where T: Clone + Serialize + Debug
                                         self.send_retries += 1;
 
                                         if self.send_retries >= self.max_send_retries {
-                                            log::error!("{} Client: {} failed to send message after {} retries. Closing client...", self.connection_name, self.server_address, self.max_send_retries);
+                                            log::warn!("{} Client: {} failed to send message after {} retries. Closing client...", self.connection_name, self.server_address, self.max_send_retries);
                                             self.internal_client_state = false;
 
                                             // Close the stream
@@ -129,11 +129,11 @@ where T: Clone + Serialize + Debug
                 }
                 Err(e) => {
                     // Connection to Server failed - retry
-                    log::error!("{} Client: {} failed to connect: {:?}", self.connection_name, self.server_address, e);
+                    log::warn!("{} Client: {} failed to connect: {:?}", self.connection_name, self.server_address, e);
                     self.send_retries += 1;
 
                     if self.send_retries >= self.max_send_retries {
-                        log::error!("Client {} failed to connect to Server after {} retries", self.server_address, self.max_send_retries);
+                        log::warn!("Client {} failed to connect to Server after {} retries", self.server_address, self.max_send_retries);
                         self.internal_client_state = false;
                         break;
                     }

@@ -6,20 +6,32 @@
 
 // Package
 use serde::{Serialize, Deserialize};
-use hyperion_network::messages::container_directive::ContainerDirective as ContD;
-use hyperion_network::messages::component_directive::ComponentDirective as CompD;
+use hyperion_network::messages::container_directive::ContainerDirective;
+use hyperion_network::messages::component_directive::ComponentDirective;
+use hyperion_network::containerisation::traits::HyperionContainerDirectiveMessage;
 
 // Local
-use crate::messages::price_carrier::PriceCarrier as PC;
+use crate::messages::trade::Trade;
 
 // This will be the message that is sent between containers
-// Container directive is essential for hyperion to work
+// Container and componnet directives are essential for the Hyperion Network
 // The rest are FRACTAL specific
 
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ContainerMessage {
-    ContainerDirectiveMsg       (ContD),
-    ComponentDirectiveMsg       (CompD),
-    PriceCarrierMsg             (PC)
+    ContainerDirectiveMsg       (ContainerDirective),
+    ComponentDirectiveMsg       (ComponentDirective),
+    TradeMsg                    (Trade)
+}
+
+impl HyperionContainerDirectiveMessage for ContainerMessage {
+    // Gets ContainerDirective if is instance
+    fn get_container_directive_message(&self) -> Option<&ContainerDirective> {
+        if let ContainerMessage::ContainerDirectiveMsg(directive) = self {
+            Some(directive)
+        } else {
+            None
+        }
+    }
 }

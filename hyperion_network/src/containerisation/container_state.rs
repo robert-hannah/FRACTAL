@@ -7,14 +7,15 @@
 // Package
 use serde::{Serialize, Deserialize};
 
+
 #[repr(usize)]
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub enum ContainerState {
-    Running             = 0,
-    MissingConnections  = 1,
-    DeadComponent       = 2,
-    ShuttingDown        = 3,
-    Closed              = 4
+    Running             = 0,  // Container is running       
+    MissingConnections  = 1,  // Container has missing connections which can be restarted
+    DeadComponent       = 2,  // Component is dead but can be restarted
+    ShuttingDown        = 3,  // Container is closing
+    Closed              = 4   // Container is closed and cannot be restarted
 }
 
 impl From<usize> for ContainerState {
@@ -25,7 +26,7 @@ impl From<usize> for ContainerState {
             2 => ContainerState::DeadComponent,
             3 => ContainerState::ShuttingDown,
             4 => ContainerState::Closed,
-            _ => panic!("Invalid component state value"),
+            _ => panic!("Invalid component state value")
         }
     }
 }

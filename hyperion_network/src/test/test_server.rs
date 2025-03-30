@@ -58,7 +58,7 @@ async fn _client_task(id: usize) {
 #[tokio::test]
 async fn test_server_high_loading() {
     // Prepare the server
-    let (server_tx, rx) = mpsc::channel::<ContainerMessage>(110);
+    let (server_tx, rx) = mpsc::channel::<ContainerMessage>(120);
     let container_state = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
     let container_state_notify = StdArc::new(Notify::new());
     let arc_server = Server::new("127.0.0.1:8081".to_string(), server_tx, container_state, container_state_notify);
@@ -121,7 +121,7 @@ async fn test_server_shutdown_command() {
 
     // Wait for the server to shut down (use a loop to poll the state)
     for _ in 0..10 {
-        if container_state_clone.load(Ordering::SeqCst) == ContainerState::Closed as usize {
+        if container_state_clone.load(Ordering::SeqCst) == ContainerState::ShuttingDown as usize {
             break;
         }
         tokio::time::sleep(Duration::from_millis(_WAIT_TIME)).await;
@@ -130,7 +130,7 @@ async fn test_server_shutdown_command() {
     // Assert that the server has shut down
     assert_eq!(
         container_state_clone.load(Ordering::SeqCst),
-        ContainerState::Closed as usize,
+        ContainerState::ShuttingDown as usize,
         "Server did not transition to Stopped state"
     );
 

@@ -21,24 +21,22 @@ use serde::{Serialize, de::DeserializeOwned};
 // Local
 use crate::containerisation::hyperion_container::HyperionContainer;
 use crate::containerisation::client_broker::ClientBroker;
-use crate::containerisation::container_state::ContainerState;
-use crate::containerisation::traits::{Initialisable, Run, LogLevel, ContainerIdentidy};
+use crate::containerisation::traits::{Initialisable, Run, HyperionContainerDirectiveMessage, LogLevel, ContainerIdentidy};
 use crate::data_management::logging_service::initialise_logger;
-// use crate::data_management::console::Console;
-use crate::messages::client_broker_message::ClientBrokerMessage;
 use crate::network::network_topology::NetworkTopology;
 use crate::network::server::Server;
 use crate::utilities::load_config;
 
 
-// A is the HyperionContainer Component template - must implement Initialisable trait
+// A is the HyperionContainer Component template - must implement Initialisable and Run traits
 // C is an StdArc instance of a populated config struct - specific to the component
 // T is primary Component message type
-pub async fn create<A, C, T>(main_rx: mpsc::Receiver<T>, config_path_str: &str, network_topology_path_str: &str) -> HyperionContainer<C, T>
+pub async fn create<A, C, T>(config_path_str: &str, network_topology_path_str: &str, container_state: StdArc<AtomicUsize>, 
+                             container_state_notify: StdArc<Notify>, main_rx: mpsc::Receiver<T>) -> HyperionContainer<A, T>
 where
-    A: Initialisable<Config = C, Message = T> + Run + Send + 'static + Sync,
+    A: Initialisable<ConfigType = C> + Run<Message = T> + Send + 'static + Sync + Clone,
     C: Debug + Send + 'static + DeserializeOwned + Sync + LogLevel + ContainerIdentidy,
-    T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
+    T: HyperionContainerDirectiveMessage + Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
 {
     // Read Component and network configs
     let config_path: PathBuf = fs::canonicalize(config_path_str).expect("Could not create path for component config");
@@ -50,12 +48,7 @@ where
     // Initialise logger
     initialise_logger(Some(LevelFilter::from_str(component_config.log_level()).unwrap_or(LevelFilter::Info))).unwrap();
 
-    // Create container status and notify
-    let container_state: StdArc<AtomicUsize> = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
-    let container_state_notify: StdArc<Notify> = StdArc::new(Notify::new());
-
-    // Initialise console
-    // Temporary startup printout
+    // Initialise console - temporary startup printout
     for (key, value) in component_config.container_identity().iter() {
         log::info!("{}: {}", key, value);
     }
@@ -66,10 +59,10 @@ where
     //     }
     // });
 
-    // Initialise component - Ensure component can build without errors first before starting comms
-    let (component_in_tx, component_in_rx) = mpsc::channel::<T>(32);
-    let (component_out_tx, component_out_rx) = mpsc::channel::<ClientBrokerMessage<T>>(32);
-    let component: A = A::init(component_config.clone(), component_in_rx, component_out_tx);
+    log::info!("Building Hyperion Container for {}...", component_config.container_identity().get("name").unwrap_or(&"Unknown".to_string()));
+
+    // Initialise component - Ensure the component can build without errors before starting comms
+    let component_archetype = A::initialise(component_config.clone());
 
     // Initialise and run Server
     let (server_tx, server_rx) = mpsc::channel::<T>(32);
@@ -95,17 +88,12 @@ where
     // Allow time for client(s) to stabilise
     sleep(Duration::from_secs(2)).await;
 
-    // Run Component
-    task::spawn(component.run());
-
     // Using previous elements, build HyperionContainer
-    HyperionContainer::<C, T>::create(
-        component_config, 
+    HyperionContainer::<A, T>::create(
+        component_archetype,
         container_state, 
         container_state_notify, 
         client_broker,
-        component_in_tx,
-        component_out_rx,
         main_rx,
         server_rx
     )

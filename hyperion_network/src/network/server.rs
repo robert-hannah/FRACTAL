@@ -5,7 +5,8 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::sync::{Arc as StdArc, atomic::{AtomicUsize, Ordering}};
+use std::sync::Arc as StdArc; 
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use serde::{Serialize, de::DeserializeOwned};
@@ -118,6 +119,7 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
                             match serialiser::deserialise_message(&buf[..n]) {
                                 Ok(msg) => {
                                     // Send message if all good
+                                    // println!("Server sending message!");
                                     add_to_tx_with_retry(&arc_server.server_tx, &msg, "Server", "Main").await;
                                 }
                                 Err(e) => {

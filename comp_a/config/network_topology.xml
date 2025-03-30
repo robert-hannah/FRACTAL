@@ -5,7 +5,7 @@
     <client_connections>
         <connection>
             <name>CompB</name>
-            <address>127.0.0.1:802</address>
+            <address>127.0.0.1:8082</address>
         </connection>
         <!-- <connection>
             <name>CompC</name>

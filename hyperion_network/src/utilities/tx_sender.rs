@@ -20,6 +20,7 @@ where
         match tx.try_send(message.clone()) {
             Ok(_) => {
                 // log::debug!("Message forwarded to main successfully.");
+                break;
             }
             Err(mpsc::error::TrySendError::Full(_)) => {
                 attempts += 1;

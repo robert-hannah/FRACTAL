@@ -8,8 +8,17 @@
 use serde::{Serialize, Deserialize};
 
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ClientBrokerMessage<T> {
     pub target_client: String,
     pub message: T,
+}
+
+impl<T> ClientBrokerMessage<T> {
+    pub fn new(target_client: &str, message: T) -> Self {
+        Self { 
+            target_client: target_client.to_string(), 
+            message 
+        }
+    }
 }

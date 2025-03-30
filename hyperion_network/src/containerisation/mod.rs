@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 pub mod client_broker;
-pub mod component_factory;
+pub mod component_state;
 pub mod container_state;
 pub mod hyperion_container_factory;
 pub mod hyperion_container;

@@ -5,27 +5,31 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::sync::atomic::AtomicUsize;
-use std::sync::Arc as StdArc;
 use std::fmt::Debug;
+use std::sync::Arc as StdArc; 
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use tokio::sync::{mpsc, Notify};
-use tokio::time::{sleep, Duration};
-// use tokio::task;
-use serde::de::DeserializeOwned;
+use tokio::time::{Duration, sleep};
+use tokio::task;
+use serde::{Serialize, de::DeserializeOwned};
 
 // Local
 use crate::messages::client_broker_message::ClientBrokerMessage;
 use crate::containerisation::client_broker::ClientBroker;
-use crate::containerisation::traits::{LogLevel, ContainerIdentidy};
+use crate::containerisation::traits::{Run, HyperionContainerDirectiveMessage};
+use crate::messages::container_directive::ContainerDirective;
+use crate::containerisation::container_state::ContainerState;
+use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 
-// C is the config needed to build the Component
+// A is the HyperionContainer Component template - must implement Initialisable and Run traits
 // T is the primary message type
-pub struct HyperionContainer<C, T> 
+pub struct HyperionContainer<A, T> 
 {
-    component_config:       StdArc<C>,
+    component_archetype:    A,    // Can be used to restart the component task
+    component_handle:       task::JoinHandle<()>,
     container_state:        StdArc<AtomicUsize>, 
     container_state_notify: StdArc<Notify>, 
     client_broker:          ClientBroker<T>,
@@ -35,16 +39,23 @@ pub struct HyperionContainer<C, T>
     server_rx:              mpsc::Receiver<T>
 }
 
-impl<C, T> HyperionContainer<C, T> 
+// TODO: Implementations need separated out as not all implement all template types
+impl<A, T> HyperionContainer<A, T> 
 where 
-C: Debug + Send + 'static + DeserializeOwned + Sync + LogLevel + ContainerIdentidy,
-T: Send + 'static
+    A: Run<Message = T> + Send + 'static + Sync + Clone,
+    T: HyperionContainerDirectiveMessage + Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
 {
-    pub fn create(component_config: StdArc<C>, container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, client_broker: ClientBroker<T>, 
-        component_in_tx: mpsc::Sender<T>, component_out_rx: mpsc::Receiver<ClientBrokerMessage<T>>, main_rx: mpsc::Receiver<T>, server_rx: mpsc::Receiver<T>) 
+    pub fn create(component_archetype: A, container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, 
+                client_broker: ClientBroker<T>,  main_rx: mpsc::Receiver<T>, server_rx: mpsc::Receiver<T>) 
         -> Self {
+            log::info!("Starting Hyperion Container...");
+            let (component_in_tx, component_in_rx) = mpsc::channel::<T>(32);
+            let (component_out_tx, component_out_rx) = mpsc::channel::<ClientBrokerMessage<T>>(32);
+            let component_handle: task::JoinHandle<()> = 
+                HyperionContainer::start_component(component_archetype.clone(), component_in_rx, component_out_tx);
         Self {
-            component_config,  // To allow for Container to restart Component if needed
+            component_archetype,
+            component_handle,
             container_state,
             container_state_notify,
             client_broker,
@@ -55,30 +66,80 @@ T: Send + 'static
         }
     }
 
-    pub async fn run(&self) {
-        log::info!("Starting Hyperion Container...");
+    fn start_component(component_archetype: A, component_in_rx: mpsc::Receiver<T>, component_out_tx: mpsc::Sender<ClientBrokerMessage<T>>) 
+            -> task::JoinHandle<()>{
+        let component = component_archetype.clone(); 
+        let component_task: task::JoinHandle<()> = {
+            task::spawn(async move {
+                component.run(component_in_rx, component_out_tx).await;
+            })
+        };
+        component_task
+    }
 
-        // let join_handle = self.start_component();
-
+    pub async fn run(&mut self) {
+        // HyperionContainer main loop
         log::debug!("Hyperion Container is running!");
-
-        // Simulate container running other tasks (e.g., message handling)
         loop {
-            sleep(Duration::from_secs(5)).await;
-            log::debug!("Hyperion Container heartbeat");
+            // Check if Container is dying
+            let state = self.container_state.load(Ordering::SeqCst);
+            if state == ContainerState::ShuttingDown as usize || state == ContainerState::DeadComponent as usize {
+                log::info!("Container is shutting down...");
+                self.container_state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
+                self.container_state_notify.notify_waiters();
+
+                // Allow time for comms to stop etc before stoppping main.rs
+                sleep(Duration::from_secs(3)).await;
+                self.container_state.store(ContainerState::Closed as usize, Ordering::SeqCst);
+                self.container_state_notify.notify_waiters();
+                break;
+            }
+
+            // Check Component task handle
+            if self.component_handle.is_finished() {
+                log::warn!("Component task has finished unexpectedly.");
+                self.container_state.store(ContainerState::DeadComponent as usize, Ordering::SeqCst);
+                self.container_state_notify.notify_waiters();
+            }   
+
+            // Process incoming and outgoing messages
+            tokio::select! {
+                Some(message) = self.main_rx.recv() => {                // Messages from command line
+                    log::trace!("Container received message form console: {:?}", message);
+                    self.process_incoming_message(message).await;
+                }
+                Some(message) = self.server_rx.recv() => {              // Messages from Server
+                    log::trace!("Container received message form server: {:?}", message);
+                    self.process_incoming_message(message).await;
+                }
+                Some(message) = self.component_out_rx.recv() => {       // Messages from Component
+                    log::trace!("Container received message form Component: {:?}", message);
+                    self.client_broker.handle_message(message).await;
+                }
+            }
         }
     }
 
-    // pub fn start_component(&self) -> task::JoinHandle<()>{
-    //     // Spawn the component's run() method as a separate Tokio task
-    //     let component_task: task::JoinHandle<()> = {
-    //         let component_copy = self.component.clone(); 
-    //         task::spawn(async move {
-    //             log::info!("Component task started.");
-    //             component_copy.run().await;
-    //             log::warn!("Component task finished unexpectedly.");
-    //         })
-    //     };
-    //     component_task
-    // }
+    async fn process_incoming_message(&self, message: T) 
+    where
+        T: HyperionContainerDirectiveMessage + Debug + Clone + Send + 'static
+    {
+        if let Some(container_directive) = message.get_container_directive_message() {
+            match container_directive {
+                ContainerDirective::Shutdown => {
+                    self.container_state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
+                    self.container_state_notify.notify_waiters();
+                    // Notify component to end too
+                    add_to_tx_with_retry(&self.component_in_tx, &message, "Container main loop", "Component main loop").await;
+                }
+                _ => {
+                    log::warn!("Container received unmapped directive: {:?}", container_directive);
+                }
+            }
+        } else {
+            // Send to component without inspection (ComponentDirective or non-generic message)
+            log::trace!("Forwarding non-framework message: {:?}", message);
+            add_to_tx_with_retry(&self.component_in_tx, &message, "Container main loop", "Component main loop").await;
+        }
+    }
 }

@@ -11,7 +11,7 @@ use std::fmt::Debug;
 use serde::{Deserialize, Serialize};
 
 
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Trade {
     pub id: u32,
     pub amount: f64,

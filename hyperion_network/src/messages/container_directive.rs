@@ -10,16 +10,13 @@ use serde::{Serialize, Deserialize};
 // Local
 use crate::containerisation::container_state::ContainerState;
 
-// Recipient container will know which container the message is from
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum ContainerDirective {
-    // Local
-    RetryAllConnections,                        // Retries any broken connections
     Shutdown,                                   // Shutdown local container
-    // Network
-    Heartbeat,                                  // Container heartbeat
     SystemShutdown,                             // Shutdown command that is propaged through the container network
+    RetryAllConnections,                        // Retries any broken connections
+    Heartbeat,                                  // Container heartbeat
     FriendStateRequest,                         // Request the state of a friend container
     StateResponse           (ContainerState),   // Response to a container state request
 }
