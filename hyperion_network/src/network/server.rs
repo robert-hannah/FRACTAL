@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::{mpsc, Notify};
 use tokio::net::{TcpListener, TcpStream};
+// use tokio::time::{timeout, Duration};
 use tokio::io::AsyncReadExt;
 use tokio::task::JoinSet;
 
@@ -63,12 +64,13 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
             tokio::select! {     // Loop fires on incoming messages from listener or shutdown signal
                 result = listener.accept() => {
                     match result {
-                        Ok((mut stream, _)) => {
+                        Ok((stream, addr)) => {
+                            log::info!("Accepted connection from {}", addr);
                             // Clones an Arc pointer, increasing the reference count instead of doing a deep copy of the class
                             // Doing this as String and Sender are expensive to clone and StdArc::clone is far more atomic
                             let handler = StdArc::clone(&arc_server);
                             join_set.spawn(async move {
-                                Server::handle_stream_notification(&handler, &mut stream).await;
+                                Server::handle_stream_notification(&handler, stream).await;  // Spawns a new handler for each client connection
                             });
                         },
                         
@@ -101,25 +103,29 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
 
         Ok(())
     }
-
+    
 
     // ========================================================================
     //    STATIC: Deserialise incoming messages from clients
     // ========================================================================
-    async fn handle_stream_notification(arc_server: &StdArc<Self>, stream: &mut TcpStream) {
-        let mut buf = [0; 1024];
+    async fn handle_stream_notification(arc_server: &StdArc<Self>, mut stream: TcpStream) {
+        let mut buf = [0; 4096];  // This buffer can be increassed/reduced depending on use case (currently 4KB)
         
         loop {
             tokio::select! {
-                // Attempt to read from the stream
+                // Attempt to read from steam (All results must be wrapped in Ok(), other than incactivity err)
+                // timeout_read_result = timeout(Duration::from(30), stream.read(&mut buf)) => {  // Timeout connection after x seconds
+                // This is also problematic because a client doesn't seem to know that it's been disconnected so no error is thrown 
+                // client end when a message is sent along it to the server which won't be listening for it
                 read_result = stream.read(&mut buf) => {
                     match read_result {
+                        Ok(0) => {
+                            log::info!("Client disconnected gracefully.");
+                            break;
+                        },
                         Ok(n) => {
-                            // Attempt to deserialise message
                             match serialiser::deserialise_message(&buf[..n]) {
                                 Ok(msg) => {
-                                    // Send message if all good
-                                    // println!("Server sending message!");
                                     add_to_tx_with_retry(&arc_server.server_tx, &msg, "Server", "Main").await;
                                 }
                                 Err(e) => {
@@ -127,12 +133,16 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
                                     continue;
                                 }
                             }
-                        }
-
+                        },
                         Err(e) => {
                             log::error!("Failed to read from socket; err = {:?}", e);
                             break;
                         }
+                        // Err(_) => {
+                        //     log::warn!("Client connection timed out due to inactivity.");
+                        //     break;
+                        // }
+                        
                     }
                 }
             }

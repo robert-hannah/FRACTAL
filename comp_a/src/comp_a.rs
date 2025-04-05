@@ -5,8 +5,8 @@ use std::sync::Arc as StdArc;
 // Package
 use async_trait::async_trait;
 use tokio::sync::mpsc::{Sender, Receiver};
+use tokio::time::{Duration, sleep};
 use common::messages::container_message::ContainerMessage;
-use common::messages::trade::Trade;
 use hyperion_network::messages::client_broker_message::ClientBrokerMessage;
 use hyperion_network::messages::container_directive::ContainerDirective;
 use hyperion_network::messages::component_directive::ComponentDirective;
@@ -44,8 +44,9 @@ impl Run for CompA {
             tokio::select! {
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("CompA received message: {:?}", message);
-                    let result: ClientBrokerMessage<ContainerMessage> = self.process_incoming_message(message).await;
-                    add_to_tx_with_retry(&comp_out_tx, &result, "ComponentA main loop", "ComponentA Container").await;
+                    if let Some(result) = self.process_incoming_message(message).await {
+                        add_to_tx_with_retry(&comp_out_tx, &result, "ComponentA main loop", "ComponentA Container").await;
+                    }
                 }
             }
         }
@@ -61,7 +62,7 @@ impl CompA {
         }
     }
 
-    async fn process_incoming_message(&mut self, message: ContainerMessage) -> ClientBrokerMessage<ContainerMessage> {
+    async fn process_incoming_message(&mut self, message: ContainerMessage) -> Option<ClientBrokerMessage<ContainerMessage>> {
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
                 log::info!("CompA is processing a component directive: {:?}", comp_directive);
@@ -80,22 +81,27 @@ impl CompA {
                     }
                 }
             }
-            ContainerMessage::TradeMsg(trade) => {
+            ContainerMessage::TradeMsg(mut trade) => {
                 if self.component_state == ComponentState::Active {
-                    log::info!("CompA is processing a trade message: {:?}", trade); 
+                    log::debug!("CompA is processing a trade message: {:?}", trade); 
+                    let n = trade.value;
+                    trade.value = trade.value + trade.id as f64;
+                    trade.id = n as u32;
+                    sleep(Duration::from_secs(1)).await;
+                    return Some(ClientBrokerMessage::new("CompB", ContainerMessage::TradeMsg(trade)));
                 }                
-                // Handle trade message
             }
             ContainerMessage::ContainerDirectiveMsg(container_directive) => {
                 // Container directives should not be sent to components
                 // Apart from shutdowns? Not sure how else to do this, needs more thought
+                // TODO: This should just read container state rather than receiving a ContainerDirective
                 if container_directive == ContainerDirective::Shutdown || container_directive == ContainerDirective::SystemShutdown {
                     self.component_state = ComponentState::Dead;
                 }
                 log::warn!("CompA received an unexpected container directive: {:?}", container_directive);
             }
         }
-
-        ClientBrokerMessage::new("CompB", ContainerMessage::TradeMsg(Trade::default()))
+        // Do nothing
+        None
     }
 }

@@ -26,6 +26,7 @@ use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 // A is the HyperionContainer Component template - must implement Initialisable and Run traits
 // T is the primary message type
+#[allow(dead_code)]
 pub struct HyperionContainer<A, T> 
 {
     component_archetype:    A,    // Can be used to restart the component task

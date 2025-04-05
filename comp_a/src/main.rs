@@ -4,6 +4,7 @@ use std::sync::Arc as StdArc;
 
 // Package
 use common::messages::container_message::ContainerMessage;
+use common::messages::trade::Trade;
 use hyperion_network::messages::container_directive::ContainerDirective;
 use hyperion_network::messages::component_directive::ComponentDirective;
 use hyperion_network::containerisation::container_state::ContainerState;
@@ -59,6 +60,7 @@ async fn main() {
                         println!("c .           - Delete and respawn all connections");
                         println!("s             - Graceful container shutdown");
                         println!("s .           - Graceful container network shutdown");
+                        println!("t             - Send a test Trade message")
                     }
                     "start" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToActive), "Command line", "Container main").await;
@@ -71,6 +73,9 @@ async fn main() {
                     }
                     "s" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::Shutdown), "Command line", "Container main").await;
+                    }
+                    "t" => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::TradeMsg(Trade::default()), "Command line", "Container main").await;
                     }
                     _ => println!("Unknown command: {}", command),
                 }

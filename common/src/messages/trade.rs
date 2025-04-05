@@ -14,11 +14,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Trade {
     pub id: u32,
-    pub amount: f64,
+    pub value: f64,
 }
 
 impl Default for Trade{
     fn default() -> Self {
-        Self { id: 0, amount: 0.0 }
+        Self { id: 0, value: 1.0 }
     }
 }
