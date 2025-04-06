@@ -1,0 +1,13 @@
+[package]
+name = "trade_engine"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hyperion_framework = { path = "../hyperion_framework" }
+fractal_common  = { path = "../fractal_common" }
+
+async-trait     = { workspace = true }
+log             = { workspace = true }
+serde           = { workspace = true }
+tokio           = { workspace = true }

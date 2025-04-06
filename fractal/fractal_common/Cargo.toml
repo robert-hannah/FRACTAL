@@ -1,0 +1,11 @@
+[package]
+name            = "fractal_common"
+version         = "0.2.0"
+edition         = "2024"
+
+[dependencies]
+hyperion_framework = { path = "../hyperion_framework" }
+
+chrono          = { workspace = true }
+log             = { workspace = true }
+serde           = { workspace = true }

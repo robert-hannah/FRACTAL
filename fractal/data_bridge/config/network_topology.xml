@@ -1,0 +1,15 @@
+<!DOCTYPE network_config SYSTEM "network_topology.dtd">
+<network_config>
+    <container_name>DataBridge</container_name>
+    <server_address>127.0.0.1:50504</server_address>
+    <client_connections>
+        <connection>
+            <name>TradeEngine</name>
+            <address>127.0.0.1:50502</address>
+        </connection>
+        <connection>
+            <name>TradeController</name>
+            <address>127.0.0.1:50503</address>
+        </connection>
+    </client_connections>
+</network_config>
