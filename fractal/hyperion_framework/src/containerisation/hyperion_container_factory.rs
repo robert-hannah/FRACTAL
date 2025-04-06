@@ -62,7 +62,7 @@ where
     log::info!("Building Hyperion Container for {}...", component_config.container_identity().get("name").unwrap_or(&"Unknown".to_string()));
 
     // Initialise component - Ensure the component can build without errors before starting comms
-    let component_archetype = A::initialise(component_config.clone());
+    let component_archetype = A::initialise(container_state.clone(), container_state_notify.clone(), component_config.clone());
 
     // Initialise and run Server
     let (server_tx, server_rx) = mpsc::channel::<T>(32);

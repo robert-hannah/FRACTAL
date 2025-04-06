@@ -6,11 +6,13 @@
 
 // Standard
 use std::sync::Arc as StdArc;
+use std::sync::atomic::AtomicUsize;
 use std::collections::HashMap;
 
 // Package
 use async_trait::async_trait;
 use tokio::sync::mpsc::{Sender, Receiver};
+use tokio::sync::Notify;
 
 // Local
 use crate::messages::client_broker_message::ClientBrokerMessage;
@@ -19,15 +21,15 @@ use crate::messages::container_directive::ContainerDirective;
 
 pub trait Initialisable {
     type ConfigType;
-    fn initialise(config: StdArc<Self::ConfigType>) -> Self;
+    fn initialise(container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, config: StdArc<Self::ConfigType>) -> Self;
 }
 // For example:
 // Hyperion Network Containerisation - Initialise Component
-// impl Initialise for CompA {
+// impl Initialisable for Component {
 //     type ConfigType = Config;
-//     fn initialise(config: StdArc<Self::ConfigType>) -> Self {
+//     fn initialise(container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, config: StdArc<Self::ConfigType>) -> Self {
 //         // Will panic if there's a problem, which we want seeing we do this on startup
-//         CompA::new(config.clone())
+//         Component::new(container_state, container_state_notify, config)
 //     }
 // }
 
@@ -49,21 +51,31 @@ pub trait Run {
 // For exmaple:
 // Hyperion Network Containerisation - Run Component
 // #[async_trait]
-// impl Run for CompA {
+// impl Run for Component {
 //     type Message = ContainerMessage;
 //     async fn run(mut self, mut comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) {
-//         log::debug!("CompA has started successfully");
+//         log::debug!("{} has started successfully", self.config.container_id.name);
 //         loop {
 //             if self.component_state == ComponentState::Dead { break; }
 //             tokio::select! {
 //                 Some(message) = comp_in_rx.recv() => {
-//                     log::trace!("CompA received message: {:?}", message);
-//                     let result: ClientBrokerMessage<ContainerMessage> = self.process_incoming_message(message).await;
-//                     add_to_tx_with_retry(&comp_out_tx, &result, "ComponentA main loop", "ComponentA Container").await;
+//                     log::trace!("{} received message: {:?}", self.config.container_id.name, message);
+//                     if let Some(result) = self.process_incoming_message(message).await {
+//                         let from_location = format!("{} main loop", self.config.container_id.name);
+//                         let to_location = format!("{} Container", self.config.container_id.name);
+//                         add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+//                     }
+//                 }
+//                 _ = self.container_state_notify.notified() => {
+//                     // Check if container is shutting down
+//                     if self.container_state.load(Ordering::SeqCst) == ContainerState::ShuttingDown as usize {
+//                         self.component_state = ComponentState::Dormant;
+//                         break;
+//                     }
 //                 }
 //             }
 //         }
-//         log::info!("CompA task has closed");
+//         log::info!("{} task has closed", self.config.container_id.name);
 //     }
 // }
 

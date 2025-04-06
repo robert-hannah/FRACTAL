@@ -63,9 +63,9 @@ async fn main() {
                         println!("Commands:");
                         println!("start         - Component state set to active");
                         println!("suspend       - Component state set to dormant");
-                        println!("c .           - Delete and respawn all connections");
+                        println!("c.            - Delete and respawn all connections");
                         println!("s             - Graceful container shutdown");
-                        println!("s .           - Graceful container network shutdown");
+                        println!("s.            - Graceful container network shutdown");
                     }
                     "start" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToActive), "Command line", "Container main").await;
@@ -73,11 +73,14 @@ async fn main() {
                     "suspend" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToDormant), "Command line", "Container main").await;
                     }
-                    "c ." => {
+                    "c." => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::RetryAllConnections), "Command line", "Container main").await;
                     }
                     "s" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::Shutdown), "Command line", "Container main").await;
+                    }
+                    "s." => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown), "Command line", "Container main").await;
                     }
                     _ => println!("Unknown command: {}", command),
                 }

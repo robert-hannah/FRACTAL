@@ -101,7 +101,7 @@ where
                 log::warn!("Component task has finished unexpectedly.");
                 self.container_state.store(ContainerState::DeadComponent as usize, Ordering::SeqCst);
                 self.container_state_notify.notify_waiters();
-            }   
+            }
 
             // Process incoming and outgoing messages
             tokio::select! {
@@ -121,17 +121,27 @@ where
         }
     }
 
-    async fn process_incoming_message(&self, message: T) 
+    async fn process_incoming_message(&mut self, message: T) 
     where
         T: HyperionContainerDirectiveMessage + Debug + Clone + Send + 'static
     {
         if let Some(container_directive) = message.get_container_directive_message() {
             match container_directive {
                 ContainerDirective::Shutdown => {
+                    log::debug!("Container received shutdown directive");
+                    // Set shutdown state
                     self.container_state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
                     self.container_state_notify.notify_waiters();
-                    // Notify component to end too
-                    add_to_tx_with_retry(&self.component_in_tx, &message, "Container main loop", "Component main loop").await;
+                }
+                ContainerDirective::SystemShutdown => {
+                    log::debug!("Container received system shutdown directive");
+                    // Forward shutdown message
+                    self.client_broker.forward_shutdown(message.clone()).await;
+                    // Set shutdown state
+                    self.container_state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
+                    self.container_state_notify.notify_waiters();
+                    // Wait for clients to finish
+                    self.client_broker.shutdown().await;
                 }
                 _ => {
                     log::warn!("Container received unmapped directive: {:?}", container_directive);

@@ -11,6 +11,7 @@ use std::fmt::Debug;
 
 // Package
 use tokio::sync::{mpsc, Notify};
+use tokio::time::{Duration, sleep};
 use tokio::task::JoinSet;
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -22,6 +23,7 @@ use crate::utilities::tx_sender::add_to_tx_with_retry;
 
 
 pub struct ClientBroker<T> {
+    messaging_active:           bool,
     // network_topology:           StdArc<NetworkTopology>,        // TODO: Use this to restart connections?
     client_senders:             HashMap<String, mpsc::Sender<T>>,  // TODO: Make this not a hash map
     client_threads:             JoinSet<()>
@@ -67,6 +69,7 @@ where T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize
         }
 
         Self {
+            messaging_active: true,
             client_senders,
             client_threads
         }
@@ -74,16 +77,33 @@ where T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize
 
 
     pub async fn handle_message(&self, message: ClientBrokerMessage<T>) {
-        if let Some(sender) = self.client_senders.get(&message.target_client) {
-            add_to_tx_with_retry(&sender, &message.message, "ClientBroker", &message.target_client).await;
+        if self.messaging_active {
+            if let Some(sender) = self.client_senders.get(&message.target_client) {
+                add_to_tx_with_retry(&sender, &message.message, "ClientBroker", &message.target_client).await;
+            } else {
+                log::error!("Unknown TargetClient: {}", message.target_client);
+            }
         } else {
-            log::error!("Unknown TargetClient: {}", message.target_client);
+            log::trace!("Message to {} blocked by inacitve ClientBroker", message.target_client);
         }
     }
 
 
+    pub async fn forward_shutdown(&mut self, message: T) {
+        // Send shutdown command across all clients
+        for (name, sender) in &self.client_senders {
+            if let Err(e) = sender.send(message.clone()).await {
+                log::error!("Failed to send shutdown message to {}: {:?}", name, e);
+            }
+        }
+        sleep(Duration::from_millis(500)).await;
+        self.messaging_active = false;
+    }
+
+    
     pub async fn shutdown(&mut self) {
-        // Gracefully shut down clients
+        // Wait for clients to finish
+        // ContainerState must be set to shutdown before this is called
         while self.client_threads.join_next().await.is_some() {}   
         self.client_senders.clear(); // Drop all senders explicitly
         log::info!("ClientBroker has closed all Clients");
