@@ -10,6 +10,7 @@ use std::sync::Arc as StdArc;
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 use hyperion_framework::messages::container_directive::ContainerDirective;
 use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::containerisation::container_state::ContainerState;
@@ -66,6 +67,7 @@ async fn main() {
                         println!("c.            - Delete and respawn all connections");
                         println!("s             - Graceful container shutdown");
                         println!("s.            - Graceful container network shutdown");
+                        println!("p             - Send a PriceSeriesRegistry message");
                     }
                     "start" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToActive), "Command line", "Container main").await;
@@ -81,6 +83,9 @@ async fn main() {
                     }
                     "s." => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown), "Command line", "Container main").await;
+                    }
+                    "p" => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::PriceSeriesRegistryMsg(PriceSeriesRegistry::random()), "Command line", "Container main").await;
                     }
                     _ => println!("Unknown command: {}", command),
                 }

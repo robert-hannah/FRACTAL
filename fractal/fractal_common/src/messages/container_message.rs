@@ -5,13 +5,14 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Serialize, Deserialize};
 use hyperion_framework::messages::container_directive::ContainerDirective;
 use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::containerisation::traits::HyperionContainerDirectiveMessage;
 
+use serde::{Serialize, Deserialize};
+
 // Local
-use crate::messages::trade::Trade;
+use crate::messages::price_series_registry::PriceSeriesRegistry;
 
 // This will be the message that is sent between containers
 // Container and componnet directives are essential for the Hyperion Network
@@ -22,7 +23,7 @@ use crate::messages::trade::Trade;
 pub enum ContainerMessage {
     ContainerDirectiveMsg       (ContainerDirective),
     ComponentDirectiveMsg       (ComponentDirective),
-    TradeMsg                    (Trade)
+    PriceSeriesRegistryMsg      (PriceSeriesRegistry)
 }
 
 impl HyperionContainerDirectiveMessage for ContainerMessage {

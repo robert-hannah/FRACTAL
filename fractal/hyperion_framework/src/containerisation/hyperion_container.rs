@@ -80,7 +80,7 @@ where
 
     pub async fn run(&mut self) {
         // HyperionContainer main loop
-        log::debug!("Hyperion Container is running!");
+        log::info!("Hyperion Container is running!");
         loop {
             // Check if Container is dying
             let state = self.container_state.load(Ordering::SeqCst);
@@ -128,13 +128,13 @@ where
         if let Some(container_directive) = message.get_container_directive_message() {
             match container_directive {
                 ContainerDirective::Shutdown => {
-                    log::debug!("Container received shutdown directive");
+                    log::info!("Container received shutdown directive");
                     // Set shutdown state
                     self.container_state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
                     self.container_state_notify.notify_waiters();
                 }
                 ContainerDirective::SystemShutdown => {
-                    log::debug!("Container received system shutdown directive");
+                    log::info!("Container received system shutdown directive");
                     // Forward shutdown message
                     self.client_broker.forward_shutdown(message.clone()).await;
                     // Set shutdown state

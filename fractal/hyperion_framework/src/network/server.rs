@@ -109,7 +109,7 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
     //    STATIC: Deserialise incoming messages from clients
     // ========================================================================
     async fn handle_stream_notification(arc_server: &StdArc<Self>, mut stream: TcpStream) {
-        let mut buf = [0; 4096];  // This buffer can be increassed/reduced depending on use case (currently 4KB)
+        let mut buf = [0u8; 65_536];  // This buffer can be increased/reduced depending on use case (currently 64KB)
         
         loop {
             tokio::select! {

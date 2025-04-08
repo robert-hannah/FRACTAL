@@ -145,6 +145,7 @@ dependencies = [
  "chrono",
  "hyperion_framework",
  "log",
+ "rand",
  "serde",
 ]
 

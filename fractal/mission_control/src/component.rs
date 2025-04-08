@@ -47,7 +47,7 @@ impl Initialisable for Component {
 impl Run for Component {
     type Message = ContainerMessage;
     async fn run(mut self, mut comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) {
-        log::debug!("{} has started successfully", self.config.container_id.name);
+        log::info!("{} has started successfully", self.config.container_id.name);
         loop {
             if self.component_state == ComponentState::Dead { break; }
             tokio::select! {
@@ -100,7 +100,7 @@ impl Component {
             // Component specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active  {
-                    log::trace!("{} is processing a message: {:?}", self.config.container_id.name, message); 
+                    log::debug!("{} has received an unmapped message: {:?}", self.config.container_id.name, message); 
                 }
             }
         }

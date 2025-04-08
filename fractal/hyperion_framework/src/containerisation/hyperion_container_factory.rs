@@ -50,7 +50,7 @@ where
 
     // Initialise console - temporary startup printout
     for (key, value) in component_config.container_identity().iter() {
-        log::info!("{}: {}", key, value);
+        log::debug!("{}: {}", key, value);
     }
     // let mut console = Console::new(network_topology.clone(), container_state.clone(), container_state_notify.clone(), console_rx);
     // task::spawn(async move {

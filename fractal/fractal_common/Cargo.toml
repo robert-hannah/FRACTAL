@@ -8,4 +8,5 @@ hyperion_framework = { path = "../hyperion_framework" }
 
 chrono          = { workspace = true }
 log             = { workspace = true }
+rand            = { workspace = true }
 serde           = { workspace = true }
