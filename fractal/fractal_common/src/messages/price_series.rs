@@ -18,11 +18,11 @@ const SERIES_LENGTH: usize = 32;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PriceSeries {
-    pub series_length: usize,
-    pub timescale: Timescale,
-    pub start_time: u64,
-    pub end_time: u64,
-    pub prices: [Price; SERIES_LENGTH],
+    pub series_length:      usize,
+    pub timescale:          Timescale,
+    pub start_time:         u64,
+    pub end_time:           u64,
+    pub prices:             [Price; SERIES_LENGTH],
 }
 
 impl PriceSeries {

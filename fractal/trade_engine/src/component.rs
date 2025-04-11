@@ -19,6 +19,7 @@ use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 
 use async_trait::async_trait;
 use tokio::sync::mpsc::{Sender, Receiver};
+use tokio::time::{sleep, Duration};
 use tokio::sync::Notify;
 
 // Local
@@ -98,7 +99,9 @@ impl Component {
                 }
             }
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                log::debug!("{} is processing a price series registry: {:?}", self.config.container_id.name, price_series_registry);
+                log::debug!("{} has received a PriceSeriesRegistry", self.config.container_id.name);
+                log::debug!("{} is doing work with PriceSeries", self.config.container_id.name);
+                sleep(Duration::from_secs(1)).await;
                 return Some(ClientBrokerMessage::new("MissionControl", ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
             }
             // Component specific message handlers go here!

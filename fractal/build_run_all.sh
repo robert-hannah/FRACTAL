@@ -2,6 +2,9 @@
 
 # Array of package names (as defined in each Cargo.toml)
 packages=("mission_control" "data_bridge" "trade_engine" "trade_controller")
+# Matching display names for meta info (same order as packages)
+display_names=("MissionControl" "DataBridge" "TradeEngine" "TradeController")
+
 
 # Absolute path to workspace root
 workspace_root="$(pwd)"
@@ -31,23 +34,84 @@ height=471
 
 for i in "${!packages[@]}"; do
   package="${packages[$i]}"
+  name="${display_names[$i]}"
+
   pos_x=$((start_x + (offset_x * (i % 2))))
   pos_y=$((start_y + (i / 2) * offset_y))
 
   # Set the title based on the package
-  window_title="  FRACTAL - $package  "
+  window_title="  FRACTAL - $name  "
 
-  osascript <<EOF
-tell application "Terminal"
+  # Create a temporary script for each package
+  tmp_script="/tmp/fractal_launch_$package.sh"
+
+  cat > "$tmp_script" <<EOL
+#!/bin/bash
+cd "$workspace_root"
+clear
+
+# Ensure terminal has resized
+sleep 0.2
+cols=\$(tput cols)
+
+# ASCII logo
+ascii_lines=(
+  '       ______ ____   ___    ______ ______ ___     __  '
+  '      / ____// __ \ /   |  / ____//_  __//   |   / /  '
+  '     / /_   / /_/ // /| | / /      / /  / /| |  / /   '
+  '    / __/  / _, _// ___ |/ /___   / /  / ___ | / /___ '
+  '   /_/    /_/ |_|/_/  |_|\____/  /_/  /_/  |_|/_____/ '
+)
+
+# Meta info
+meta_lines=(
+  ""
+  "Future Ready Autonomous Crypto Trading Agent Laboratory"
+  "$name - v0.1 - GENESIS"
+  ""
+)
+
+# Print ASCII art centered
+for line in "\${ascii_lines[@]}"; do
+  pad=\$(( (cols - \${#line}) / 2 ))
+  printf "%*s%s\\n" \$pad "" "\$line"
+  sleep 0.2
+done
+
+echo
+
+# Full-width separator
+printf '=%.0s' \$(seq 1 \$cols); echo
+
+# Print meta lines centered
+for line in "\${meta_lines[@]}"; do
+  pad=\$(( (cols - \${#line}) / 2 ))
+  printf "%*s%s\\n" \$pad "" "\$line"
+  sleep 0.2
+done
+
+# Bottom separator
+printf '=%.0s' \$(seq 1 \$cols); echo
+echo
+
+sleep 1
+cargo run --release -p "$package"
+EOL
+
+  chmod +x "$tmp_script"
+
+  # Use AppleScript to open a new terminal window and run the script
+  osascript -e "
+tell application \"Terminal\"
   activate
-  do script "cd \"$workspace_root\" && cargo run --release -p $package"
+  do script \"$tmp_script\"
   delay 0.2
   set bounds of front window to {$pos_x, $pos_y, $((pos_x + width)), $((pos_y + height))}
-  set custom title of front window to "$window_title"
-end tell
-EOF
+  set custom title of front window to \"$window_title\"
+end tell"
 
   echo "🚀 Launched $package in a new Terminal window."
+
 done
 
 echo "🎉 All modules launched!"

@@ -98,7 +98,7 @@ impl Component {
                 }
             }
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                log::debug!("{} is processing a price series registry: {:?}", self.config.container_id.name, price_series_registry);
+                log::debug!("{} has created a PriceSeriesRegistry", self.config.container_id.name);
                 return Some(ClientBrokerMessage::new("TradeEngine", ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
             }
             // Component specific message handlers go here!
