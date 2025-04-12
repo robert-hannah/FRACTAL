@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, Deserialize};
 
 // Local
 use crate::messages::price::Price;
@@ -23,6 +23,21 @@ pub struct PriceSeries {
     pub start_time:         u64,
     pub end_time:           u64,
     pub prices:             [Price; SERIES_LENGTH],
+}
+
+impl Default for PriceSeries {
+    fn default() -> Self {
+        // Generate an array of SERIES_LENGTH default prices
+        let prices: [Price; SERIES_LENGTH] = [Price::default(); SERIES_LENGTH];
+
+        Self {
+            series_length: SERIES_LENGTH,
+            timescale: Timescale::M1,  // Default to M1
+            start_time: time_utilities::get_current_epoch_time_ms(), 
+            end_time: time_utilities::get_current_epoch_time_ms(), 
+            prices
+        }
+    }
 }
 
 impl PriceSeries {

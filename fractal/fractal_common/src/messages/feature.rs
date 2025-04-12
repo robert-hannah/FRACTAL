@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, Deserialize};
 
 // Local
 use crate::messages::feature_type::FeatureType;
@@ -15,4 +15,13 @@ use crate::messages::feature_type::FeatureType;
 pub struct Feature {
     pub feature_type:   FeatureType,
     pub value:          f64,
+}
+
+impl Default for Feature {
+    fn default() -> Self {
+        Self {
+            feature_type: FeatureType::MACD,
+            value: 0.0
+        }
+    }
 }

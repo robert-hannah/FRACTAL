@@ -24,6 +24,8 @@ use tokio::sync::Notify;
 
 // Local
 use crate::config::Config;
+use crate::trade_engine::context::Context;
+use crate::trade_engine::agent_trading_pit::AgentTradingPit;
 
 
 #[derive(Clone, Debug)]
@@ -31,7 +33,9 @@ pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
-    config: StdArc<Config>
+    config: StdArc<Config>,
+    context: Context,
+    agent_trading_pit: AgentTradingPit
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -79,7 +83,9 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config 
+            config,
+            context: Context::new(),
+            agent_trading_pit: AgentTradingPit::default()
         }
     }
 
@@ -100,9 +106,21 @@ impl Component {
             }
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
                 log::debug!("{} has received a PriceSeriesRegistry", self.config.container_id.name);
-                log::debug!("{} is doing work with PriceSeries", self.config.container_id.name);
-                sleep(Duration::from_secs(1)).await;
-                return Some(ClientBrokerMessage::new("MissionControl", ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
+                self.context.set_latest_prices(price_series_registry);
+                if self.context.validity_check() {
+                    // Run ATP
+                    self.agent_trading_pit.run(self.context.clone()).await;
+                    sleep(Duration::from_secs(1)).await; // Simulate some processing time
+                }
+            }
+            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
+                log::debug!("{} has received a FeatureSetRegistry", self.config.container_id.name);
+                self.context.set_latest_features(feature_set_registry);
+                if self.context.validity_check() {
+                    // Run ATP
+                    self.agent_trading_pit.run(self.context.clone()).await;
+                    sleep(Duration::from_secs(1)).await; // Simulate some processing time
+                }
             }
             // Component specific message handlers go here!
             _ => {

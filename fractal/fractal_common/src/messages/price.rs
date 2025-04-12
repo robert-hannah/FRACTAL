@@ -6,7 +6,7 @@
 
 // Package
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, Deserialize};
 
 // Local
 use crate::utilities::time_utilities;
@@ -20,6 +20,19 @@ pub struct Price {
     pub high:       f32,
     pub low:        f32,
     pub volume:     f32
+}
+
+impl Default for Price {
+    fn default() -> Self {
+        Self {
+            timestamp:  0, 
+            open:       0.0, 
+            close:      0.0, 
+            high:       0.0, 
+            low:        0.0, 
+            volume:     0.0
+        }
+    }
 }
 
 impl Price {

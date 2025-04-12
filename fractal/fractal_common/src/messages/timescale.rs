@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, Deserialize};
 
 // Consts
 const SECS: [u16; 6] = [60, 300, 900, 1800, 3600, 14400];

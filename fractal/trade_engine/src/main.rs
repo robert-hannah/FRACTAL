@@ -25,6 +25,7 @@ use tokio::task;
 // Local
 mod component;
 mod config;
+mod trade_engine;
 use component::Component;
 use config::Config;
 

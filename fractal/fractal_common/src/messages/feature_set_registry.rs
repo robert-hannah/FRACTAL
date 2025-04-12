@@ -5,10 +5,9 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, Deserialize};
 
 // Local
-use crate::messages::feature_type::FeatureType;
 use crate::messages::feature_set::FeatureSet;
 use crate::messages::timescale::Timescale;
 use crate::messages::ticker::Ticker;
@@ -19,9 +18,21 @@ const MAX_FEATURE_SERIES: usize = Timescale::COUNT;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct FeatureSetRegistry {
-    pub feature_type:           FeatureType,
     pub ticker:                 Ticker,
     pub is_valid:               bool,             // Are all series complete
     pub time_of_validity_ms:    u64,   // Time of creation
     pub data:                   [FeatureSet; MAX_FEATURE_SERIES]
+}
+
+impl Default for FeatureSetRegistry {
+    fn default() -> Self {
+        // Generate an array of FeatureSet
+        let data: [FeatureSet; MAX_FEATURE_SERIES] = [FeatureSet::default(); MAX_FEATURE_SERIES];
+        Self {
+            ticker: Ticker::BTCUSD,
+            is_valid: false,
+            time_of_validity_ms: 0,
+            data
+        }
+    }
 }

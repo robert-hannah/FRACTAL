@@ -13,6 +13,7 @@ use serde::{Serialize, Deserialize};
 
 // Local
 use crate::messages::price_series_registry::PriceSeriesRegistry;
+use crate::messages::feature_set_registry::FeatureSetRegistry;
 
 // This will be the message that is sent between containers
 // Container and componnet directives are essential for the Hyperion Network
@@ -23,7 +24,9 @@ use crate::messages::price_series_registry::PriceSeriesRegistry;
 pub enum ContainerMessage {
     ContainerDirectiveMsg       (ContainerDirective),
     ComponentDirectiveMsg       (ComponentDirective),
-    PriceSeriesRegistryMsg      (PriceSeriesRegistry)
+    PriceSeriesRegistryMsg      (PriceSeriesRegistry),
+    FeatureSetRegistryMsg       (FeatureSetRegistry),
+    // Add more messages as needed
 }
 
 impl HyperionContainerDirectiveMessage for ContainerMessage {

@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, Deserialize};
 
 // Local
 use crate::messages::feature_type::FeatureType;
@@ -20,4 +20,15 @@ const FEATURE_COUNT: usize = FeatureType::COUNT;
 pub struct FeatureSet {
     pub timescale:  Timescale,
     pub features:   [Feature; FEATURE_COUNT]
+}
+
+impl Default for FeatureSet {
+    fn default() -> Self {
+        // Generate an array of Feature
+        let features: [Feature; FEATURE_COUNT] = [Feature::default(); FEATURE_COUNT];
+        Self {
+            timescale: Timescale::M1,
+            features
+        }
+    }
 }
