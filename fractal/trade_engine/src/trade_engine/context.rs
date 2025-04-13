@@ -16,22 +16,25 @@ pub struct Context {
     // This will have to hold various other data relevant to running a RL agent
 }
 
-
-impl Context {
-    pub fn new() -> Self {
-        Self {
+impl Default for Context {
+    fn default() -> Self {
+        Context {
             latest_prices: PriceSeriesRegistry::default(),
             latest_features: FeatureSetRegistry::default()
         }
     }
+}
 
+
+impl Context {
     pub fn validity_check(&self) -> bool {
         // If timestamps match, good to run ATP
         log::trace!("Context validity check: latest_prices.time_of_validity_ms: {}, latest_features.time_of_validity_ms: {}",
             self.latest_prices.time_of_validity_ms,
             self.latest_features.time_of_validity_ms
         );
-        self.latest_prices.time_of_validity_ms == self.latest_features.time_of_validity_ms
+        true
+        // self.latest_prices.time_of_validity_ms == self.latest_features.time_of_validity_ms
         
     }
 

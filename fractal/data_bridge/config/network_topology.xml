@@ -1,4 +1,4 @@
-<!DOCTYPE network_config SYSTEM "network_topology.dtd">
+<?xml version="1.0" encoding="UTF-8"?>
 <network_config>
     <container_name>DataBridge</container_name>
     <server_address>127.0.0.1:50504</server_address>

@@ -1,8 +1,0 @@
-<!ELEMENT config (container_id,logging)>
-<!ELEMENT container_id (name,version,version_title,software_collection)>
-<!ELEMENT name (#PCDATA)>
-<!ELEMENT version (#PCDATA)>
-<!ELEMENT version_title (#PCDATA)>
-<!ELEMENT software_collection (#PCDATA)>
-<!ELEMENT logging (level)>
-<!ELEMENT level (#PCDATA)>

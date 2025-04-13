@@ -47,15 +47,15 @@ impl Initialisable for Component {
 impl Run for Component {
     type Message = ContainerMessage;
     async fn run(mut self, mut comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) {
-        log::info!("{} has started successfully", self.config.container_id.name);
+        log::info!("{} has started successfully", self.config.container.name);
         loop {
             if self.component_state == ComponentState::Dead { break; }
             tokio::select! {
                 Some(message) = comp_in_rx.recv() => {
-                    log::trace!("{} received message: {:?}", self.config.container_id.name, message);
+                    log::trace!("{} received message: {:?}", self.config.container.name, message);
                     if let Some(result) = self.process_incoming_message(message).await {
-                        let from_location = format!("{} main loop", self.config.container_id.name);
-                        let to_location = format!("{} Container", self.config.container_id.name);
+                        let from_location = format!("{} main loop", self.config.container.name);
+                        let to_location = format!("{} Container", self.config.container.name);
                         add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
                     }
                 }
@@ -68,7 +68,7 @@ impl Run for Component {
                 }
             }
         }
-        log::info!("{} task has closed", self.config.container_id.name);
+        log::info!("{} task has closed", self.config.container.name);
     }
 }
 
@@ -85,22 +85,22 @@ impl Component {
     async fn process_incoming_message(&mut self, message: ContainerMessage) -> Option<ClientBrokerMessage<ContainerMessage>> {
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
-                log::trace!("{} is processing a component directive: {:?}", self.config.container_id.name, comp_directive);
+                log::trace!("{} is processing a component directive: {:?}", self.config.container.name, comp_directive);
                 match comp_directive {
                     ComponentDirective::SetToActive => {
                         self.component_state = ComponentState::Active;
-                        log::info!("{} is now active", self.config.container_id.name);
+                        log::info!("{} is now active", self.config.container.name);
                     }
                     ComponentDirective::SetToDormant => {
                         self.component_state = ComponentState::Dormant;
-                        log::info!("{} is now dormant", self.config.container_id.name);
+                        log::info!("{} is now dormant", self.config.container.name);
                     }
                 }
             }
             // Component specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active  {
-                    log::debug!("{} has received an unmapped message: {:?}", self.config.container_id.name, message); 
+                    log::debug!("{} has received an unmapped message: {:?}", self.config.container.name, message); 
                 }
             }
         }

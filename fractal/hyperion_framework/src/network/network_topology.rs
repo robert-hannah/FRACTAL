@@ -17,7 +17,8 @@ pub struct NetworkTopology {
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct ClientConnections {
-    pub connection: Vec<Connection>
+    #[serde(rename = "connection")]
+    pub client_connection_vec: Vec<Connection>
 }
 
 #[derive(Debug, Deserialize, Clone)]

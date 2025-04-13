@@ -40,7 +40,7 @@ async fn main() {
     let (main_tx, main_rx) = mpsc::channel::<ContainerMessage>(32);
     let mut container: HyperionContainer<Component, ContainerMessage> = 
         hyperion_container_factory::create::<Component, Config, ContainerMessage>(
-            "trade_engine/config/component.xml", 
+            "trade_engine/config/configuration.xml", 
             "trade_engine/config/network_topology.xml", 
             container_state.clone(), 
             container_state_notify.clone(), 

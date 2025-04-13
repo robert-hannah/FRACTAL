@@ -39,7 +39,7 @@ where T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize
     {
         // Gather connections
         // This must be cloned as topolgy currently doesn't live that long
-        let connections: Vec<Connection> = network_topology.client_connections.connection.clone(); 
+        let connections: Vec<Connection> = network_topology.client_connections.client_connection_vec.clone(); 
 
         let mut client_senders = HashMap::new();
         let mut client_threads= JoinSet::new();

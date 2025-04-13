@@ -15,7 +15,7 @@ use serde::Deserialize;
 // Config
 #[derive(Debug, Deserialize)]
 pub struct Config {
-    pub container_id: ContainerID,
+    pub container: ContainerID,
     pub logging: Logging
 }
 
@@ -37,10 +37,10 @@ pub struct Logging {
 impl ContainerIdentidy for Config {
     fn container_identity(&self) -> HashMap<String, String> {
         let mut identity = HashMap::new();
-        identity.insert("name".to_string(), self.container_id.name.clone());
-        identity.insert("version".to_string(), self.container_id.version.clone());
-        identity.insert("version_title".to_string(), self.container_id.version_title.clone());
-        identity.insert("software_collection".to_string(), self.container_id.software_collection.clone());
+        identity.insert("name".to_string(), self.container.name.clone());
+        identity.insert("version".to_string(), self.container.version.clone());
+        identity.insert("version_title".to_string(), self.container.version_title.clone());
+        identity.insert("software_collection".to_string(), self.container.software_collection.clone());
         identity
     }
 }
