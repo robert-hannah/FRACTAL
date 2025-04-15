@@ -10,6 +10,7 @@ use serde::{Serialize, Deserialize};
 
 // Local
 use crate::utilities::time_utilities;
+use crate::enums::ohlc::OHLC;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -45,6 +46,16 @@ impl Price {
             high:       rng.random_range(1_000_f32..10_000_f32), 
             low:        rng.random_range(1_000_f32..10_000_f32), 
             volume:     rng.random_range(1_000_f32..10_000_f32)
+        }
+    }
+
+    pub fn get_price_type(&self, price_type: OHLC) -> f32 {
+        match price_type {
+            OHLC::Open => self.open,
+            OHLC::Close => self.close,
+            OHLC::High => self.high,
+            OHLC::Low => self.low,
+            OHLC::Volume => self.volume
         }
     }
 

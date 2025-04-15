@@ -9,14 +9,10 @@ use serde::{Serialize, Deserialize};
 
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub enum FeatureType {
-    MACD  = 0,
-    RSI   = 1,
-    SMA   = 2,
-    EMA   = 3,
-    ATR   = 4
-}
-
-impl FeatureType {
-    pub const COUNT: usize = 5;
+pub enum OHLC {
+    Open    = 0,    
+    High    = 1,
+    Low     = 2,
+    Close   = 3,
+    Volume  = 4
 }

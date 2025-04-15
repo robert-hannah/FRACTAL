@@ -7,12 +7,9 @@
 pub mod container_message;
 pub mod feature_set_registry;
 pub mod feature_set;
-pub mod feature_type;
-pub mod feature;
+// pub mod feature;
 pub mod price_series_registry;
 pub mod price_series;
 pub mod price;
-pub mod ticker;
-pub mod timescale;
 pub mod trade;
 pub mod trade_carrier;
