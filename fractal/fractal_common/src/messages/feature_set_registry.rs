@@ -23,7 +23,7 @@ pub struct FeatureSetRegistry {
 }
 
 impl FeatureSetRegistry {
-    fn new() -> Self {
+    pub fn new() -> Self {
         // Generate an array of FeatureSet
         let data: [FeatureSet; TIMESCALES_INVOLVED] = 
             std::array::from_fn(|i| FeatureSet::new(Timescale::from_int(i).unwrap()));

@@ -4,8 +4,6 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-use std::ptr::null;
-
 // Package
 use serde::{Serialize, Deserialize};
 
@@ -62,13 +60,13 @@ impl Feature for MACD {
         // Calculate the MACD line
         let ema12 = MACD::calculate_ema(prices, 12);
         let ema26 = MACD::calculate_ema(prices, 26);
-        self.macd = ema12 - ema26;
+        self.macd[0] = ema12[0] - ema26[0];
 
         // Calculate the signal line
         let signal_ema = MACD::calculate_ema(&self.macd, 9);
-        self.signal = signal_ema;
+        self.signal[0] = signal_ema[0];
 
         // Calculate the histogram
-        self.histogram = self.macd - self.signal;
+        self.histogram[0] = self.macd[0] - self.signal[0];
     }
 }

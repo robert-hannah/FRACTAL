@@ -46,7 +46,7 @@ impl Feature for SMA {
         }
 
         let sum: f32 = prices.iter().take(self.period).sum();
-        self.sma = sum / self.period as f32;
+        self.sma[0] = sum / self.period as f32;
 
         for i in self.period..prices.len() {
             self.sma[i] = (self.sma[i - 1] * (self.period as f32 - 1.0) + prices[i]) / self.period as f32;

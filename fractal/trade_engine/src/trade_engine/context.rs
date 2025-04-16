@@ -20,7 +20,7 @@ impl Default for Context {
     fn default() -> Self {
         Context {
             latest_prices: PriceSeriesRegistry::default(),
-            latest_features: FeatureSetRegistry::default()
+            latest_features: FeatureSetRegistry::new()
         }
     }
 }
