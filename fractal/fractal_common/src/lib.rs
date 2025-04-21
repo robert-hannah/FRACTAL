@@ -8,6 +8,5 @@ pub const SERIES_LENGTH: usize = 32;
 pub const TIMESCALES_INVOLVED: usize = 6;
 
 pub mod enums;
-pub mod features;
 pub mod messages;
 pub mod utilities;

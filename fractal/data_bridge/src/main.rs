@@ -24,6 +24,8 @@ use tokio::time::{sleep, Duration};
 use tokio::task;
 
 // Local
+mod features;
+mod test;
 mod component;
 mod config;
 use component::Component;

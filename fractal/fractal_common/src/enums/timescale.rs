@@ -36,6 +36,10 @@ impl Timescale {
         SECS[*self as usize]
     }
 
+    pub fn to_index(&self) -> usize {
+        *self as usize
+    }
+
     pub fn from_int(index: usize) -> Option<Timescale> {
         match index {
             0 => Some(Timescale::M1),

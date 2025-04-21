@@ -1,0 +1,97 @@
+// -----------------------------------------------------------------------------------------------------------------
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+// Reuse of this software or any components within without prior permission is strictly prohibited.
+// Ⓒ 2025 Robert Hannah - All rights reserved.
+// -----------------------------------------------------------------------------------------------------------------
+
+
+#[cfg(test)]
+mod ema_tests {
+    use fractal_common::enums::feature_type::FeatureType;
+    use crate::features::ema::EMA;
+    use crate::features::traits::Feature;
+    
+    const _SERIES_LENGTH: usize = 32;
+
+
+    #[test]
+    fn test_ema_basic_calculation() {
+        let period = 5;
+        let mut ema = EMA::new("TestEMA", period);
+        
+        // Increasing sequence for predictable output
+        let prices: Vec<f32> = (1..=(_SERIES_LENGTH + period) as u32).map(|x| x as f32).collect();
+        
+        let result = ema.calculate(&prices);
+        assert!(result.is_ok());
+
+        let series = ema.get_feature_map();
+        assert!(series.contains_key("EMA"));
+        let ema_series = &series["EMA"];
+
+        // Check values are in valid range
+        for &v in ema_series.iter() {
+            assert!(v > 0.0);
+        }
+
+        // Ensure values are increasing (due to rising price input)
+        for i in 1.._SERIES_LENGTH {
+            assert!(ema_series[i] >= ema_series[i - 1]);
+        }
+    }
+
+    #[test]
+    fn test_ema_calculate_insufficient_data() {
+        let period = 10;
+        let mut ema = EMA::new("ShortSeries", period);
+        let prices = vec![1.0; _SERIES_LENGTH + period - 1]; // Just one short
+
+        let result = ema.calculate(&prices);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_ema_calc_ema_for_candle_logic() {
+        let ema = EMA::new("TestEMA", 5);
+        let current_price = 10.0;
+        let previous_ema = 8.0;
+
+        let result = ema.calc_ema_for_candle(&current_price, &previous_ema);
+        let k = 2.0 / (5.0 + 1.0);
+        let expected = (current_price * k) + (previous_ema * (1.0 - k));
+        assert!((result - expected).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_ema_initial_ema_via_sma_success() {
+        let period = 5;
+        let ema = EMA::new("InitViaSMA", period);
+        let prices: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0];
+
+        let result = ema.calc_initial_ema_previous(&prices);
+        assert_eq!(result.unwrap(), 3.0);
+    }
+
+    #[test]
+    fn test_ema_initial_ema_via_sma_failure() {
+        let period = 5;
+        let ema = EMA::new("InitFail", period);
+        let prices: Vec<f32> = vec![1.0, 2.0, 3.0]; // Too short
+
+        let result = ema.calc_initial_ema_previous(&prices);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_ema_feature_type_and_map() {
+        let mut ema = EMA::new("CheckTypeMap", 3);
+        let prices: Vec<f32> = vec![1.0; _SERIES_LENGTH + 3];
+        ema.calculate(&prices).unwrap();
+
+        assert_eq!(ema.get_feature_type(), &FeatureType::EMA);
+
+        let map = ema.get_feature_map();
+        assert!(map.contains_key("EMA"));
+        assert_eq!(map["EMA"].len(), _SERIES_LENGTH);
+    }
+}

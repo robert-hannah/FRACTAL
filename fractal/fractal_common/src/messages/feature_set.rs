@@ -4,54 +4,43 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Standard
+use std::collections::HashMap;
+
 // Package
 use serde::{Serialize, Deserialize};
 
-use crate::enums::ohlc::OHLC;
 // Local
-use crate::enums::timescale::Timescale;
-use crate::features::traits::Feature;
-use crate::features::{
-    sma::SMA,
-    ema::EMA,
-    macd::MACD,
-    bollinger_bands::BollingerBands
-};
-use crate::messages::price_series::PriceSeries;
+use crate::{enums::timescale::Timescale, SERIES_LENGTH};
+
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSet {
-    pub timescale:  Timescale,
-    pub sma: SMA,
-    pub ema: EMA,
-    pub macd: MACD,
-    pub bollinger_bands: BollingerBands
+    pub timestamp_ms:   u64,
+    pub timescale:      Timescale,
+    pub feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,
+    pub is_valid:       bool
 }
 
 impl FeatureSet {
-    pub fn new(timescale: Timescale) -> Self {
-        // Create a new FeatureSet with the given price series
-        let sma = SMA::new(16);
-        let ema = EMA::new(16);
-        let macd = MACD::new();
-        let bollinger_bands = BollingerBands::new(16, 0.1);
-
+    pub fn new(timestamp_ms: u64, timescale: Timescale) -> Self {
         Self {
+            timestamp_ms,
             timescale,
-            sma,
-            ema,
-            macd,
-            bollinger_bands
+            feature_map: HashMap::new(),
+            is_valid: false
         }
     }
 
-    pub fn calculate(&mut self, price_series: PriceSeries) {
-        // Calculate the features based on the new price series
-        let closes = price_series.get_price_type(OHLC::Close);
-        self.sma.calculate(&closes);
-        self.ema.calculate(&closes);
-        self.macd.calculate(&closes);
-        self.bollinger_bands.calculate(&closes);
-    }
+    // pub fn calculate(&mut self, close_prices: &[f32]) -> Result<(), String> {
+    //     // Calculate the features based on the new price series
+    //     // These return errors if they get bas results which get returned by this funciton. Neat!
+    //     self.sma.calculate(&close_prices)?;
+    //     self.ema.calculate(&close_prices)?;
+    //     self.macd.calculate(&close_prices)?;
+    //     // self.bollinger_bands.calculate(&closes);
+
+    //     Ok(())
+    // }
 }

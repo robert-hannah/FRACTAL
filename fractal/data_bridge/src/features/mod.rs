@@ -4,8 +4,12 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-pub mod bollinger_bands;
+// Constants
+pub const SERIES_LENGTH: usize = 32;
+
+// Modules
 pub mod ema;
 pub mod macd;
+pub mod rsi;
 pub mod sma;
 pub mod traits;

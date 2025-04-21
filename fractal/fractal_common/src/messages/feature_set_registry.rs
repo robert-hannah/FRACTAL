@@ -26,7 +26,7 @@ impl FeatureSetRegistry {
     pub fn new() -> Self {
         // Generate an array of FeatureSet
         let data: [FeatureSet; TIMESCALES_INVOLVED] = 
-            std::array::from_fn(|i| FeatureSet::new(Timescale::from_int(i).unwrap()));
+            std::array::from_fn(|i| FeatureSet::new(0, Timescale::from_int(i).unwrap()));
         Self {
             ticker: Ticker::BTCUSD,
             is_valid: false,
@@ -34,4 +34,21 @@ impl FeatureSetRegistry {
             data
         }
     }
+
+    // pub fn update_timescale(&mut self, close_prices: &[f32], timescale: Timescale, tov_ms: u64) {
+    //     // Current features only use close prices so this simplifies things for now
+    //     // Update feature with the new prices
+    //     self.time_of_validity_ms = tov_ms;
+    //     match self.data[timescale.to_index()].calculate(close_prices) {
+    //         Ok(_) => {
+    //             // If the calculation is successful, set the validity flag
+    //             self.is_valid = true;
+    //         },
+    //         Err(e) => {
+    //             // If the calculation fails, set the validity flag to false
+    //             self.is_valid = false;
+    //             log::error!("Error calculating features: {}", e);
+    //         }
+    //     }
+    // }
 }

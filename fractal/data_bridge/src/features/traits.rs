@@ -4,15 +4,17 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Standard
+use std::collections::HashMap;
+
 // Local
-use crate::enums::feature_type::FeatureType;
-use crate::SERIES_LENGTH;
+use fractal_common::enums::feature_type::FeatureType;
+use crate::features::SERIES_LENGTH;
 
 
 // Traits
 pub trait Feature {
-    // fn new() -> Self;
-    fn calculate(&mut self, prices: &[f32; SERIES_LENGTH]);
+    fn calculate(&mut self, prices: &[f32]) -> Result<(), String>;          // This array will be the full price data set (e.g. 250 candles)
     fn get_feature_type(&self) -> &FeatureType;
-    fn get_feature(&self) -> &[f32; SERIES_LENGTH];
+    fn get_feature_map(&self) -> HashMap<String, [f32; SERIES_LENGTH]>;     // Returns all named elements of the feature for a SERIES_LENGTH (e.g. 32 candles)
 }

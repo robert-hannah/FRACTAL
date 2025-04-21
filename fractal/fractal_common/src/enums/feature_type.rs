@@ -13,5 +13,5 @@ pub enum FeatureType {
     SMA                 = 0,    
     EMA                 = 1,
     MACD                = 2,
-    BollingerBands      = 3
+    RSI                 = 3
 }
