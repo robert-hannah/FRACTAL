@@ -2,8 +2,8 @@
 <configuration>
     <container>
         <name>MissionControl</name>
-        <version>0.1</version>
-        <version_title>Genesis</version_title>
+        <version>0.2</version>
+        <version_title>Pathfinder</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
     <logging>

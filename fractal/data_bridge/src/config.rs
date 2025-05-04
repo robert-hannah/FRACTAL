@@ -4,6 +4,8 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+#![allow(dead_code)]
+
 // Standard
 use std::collections::HashMap;
 
@@ -12,15 +14,17 @@ use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
 use serde::Deserialize;
 
 
-// Config
+// Top level configuration
 #[derive(Debug, Deserialize)]
 pub struct Config {
-    pub container: ContainerID,
-    pub logging: Logging
+    pub container: Container,
+    pub logging: Logging,
+    pub component: Component
 }
 
+// Container configuration
 #[derive(Debug, Deserialize)]
-pub struct ContainerID {
+pub struct Container {
     pub name: String,
     pub version: String,
     pub version_title: String,
@@ -31,7 +35,6 @@ pub struct ContainerID {
 pub struct Logging {
     pub level: String
 }
-
 
 // Traits
 impl ContainerIdentidy for Config {
@@ -49,4 +52,27 @@ impl LogLevel for Config {
     fn log_level(&self) -> &str {
         &self.logging.level
     }
+}
+
+// Component configuration
+#[derive(Debug, Deserialize)]
+pub struct Component {
+    pub data_source: String,
+    pub kraken_ws_params: KrakenWsParams,
+    pub csv_reader_params: CSVReaderParams
+}
+
+#[derive(Debug, Deserialize)]
+pub struct KrakenWsParams {
+    // #[serde(rename = "kraken_ws_params")]
+    pub url: String,
+    pub ticker: String
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CSVReaderParams {
+    // #[serde(rename = "csv_reader_params")]
+    pub file_path: String,
+    pub delimiter: char,
+    pub delay_ms: u64
 }

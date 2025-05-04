@@ -15,12 +15,12 @@ use crate::enums::ohlc::OHLC;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Price {
-    pub timestamp:  u64,   // ms since epoch
-    pub open:       f32,
-    pub close:      f32,
-    pub high:       f32,
-    pub low:        f32,
-    pub volume:     f32
+    timestamp:  u64,   // ms since epoch
+    open:       f32,
+    close:      f32,
+    high:       f32,
+    low:        f32,
+    volume:     f32
 }
 
 impl Default for Price {
@@ -49,8 +49,9 @@ impl Price {
         }
     }
 
-    pub fn get_price_type(&self, price_type: OHLC) -> f32 {
+    pub fn get(&self, price_type: OHLC) -> f32 {
         match price_type {
+            OHLC::Timestamp => self.timestamp as f32,
             OHLC::Open => self.open,
             OHLC::Close => self.close,
             OHLC::High => self.high,

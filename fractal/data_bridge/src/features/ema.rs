@@ -87,8 +87,6 @@ impl EMA {
     }
 }
 
-
-
 impl Feature for EMA {
     /// Returns the feature type of this struct (`FeatureType::EMA`).
     fn get_feature_type(&self) -> &FeatureType {

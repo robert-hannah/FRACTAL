@@ -11,16 +11,16 @@ use std::collections::HashMap;
 use serde::{Serialize, Deserialize};
 
 // Local
-use crate::{enums::timescale::Timescale, SERIES_LENGTH};
-
+use crate::SERIES_LENGTH;
+use crate::enums::timescale::Timescale;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSet {
-    pub timestamp_ms:   u64,
-    pub timescale:      Timescale,
-    pub feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,
-    pub is_valid:       bool
+    timestamp_ms:   u64,
+    timescale:      Timescale,
+    feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,
+    is_valid:       bool
 }
 
 impl FeatureSet {

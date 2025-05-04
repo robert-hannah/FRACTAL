@@ -4,6 +4,8 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+#![allow(dead_code)]
+
 // Standard
 use std::collections::HashMap;
 

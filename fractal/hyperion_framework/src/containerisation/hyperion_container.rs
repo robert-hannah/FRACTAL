@@ -43,7 +43,7 @@ pub struct HyperionContainer<A, T>
 // TODO: Implementations need separated out as not all implement all template types
 impl<A, T> HyperionContainer<A, T> 
 where 
-    A: Run<Message = T> + Send + 'static + Sync + Clone,
+    A: Run<Message = T> + Send + 'static + Sync + Clone + Debug,
     T: HyperionContainerDirectiveMessage + Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
 {
     pub fn create(component_archetype: A, container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, 

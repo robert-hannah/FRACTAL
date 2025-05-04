@@ -11,7 +11,6 @@ use std::collections::HashMap;
 use fractal_common::enums::feature_type::FeatureType;
 use crate::features::SERIES_LENGTH;
 
-
 // Traits
 pub trait Feature {
     fn calculate(&mut self, prices: &[f32]) -> Result<(), String>;          // This array will be the full price data set (e.g. 250 candles)

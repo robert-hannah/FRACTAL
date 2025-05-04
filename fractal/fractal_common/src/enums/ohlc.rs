@@ -10,9 +10,10 @@ use serde::{Serialize, Deserialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum OHLC {
-    Open    = 0,    
-    High    = 1,
-    Low     = 2,
-    Close   = 3,
-    Volume  = 4
+    Open        = 0,    
+    High        = 1,
+    Low         = 2,
+    Close       = 3,
+    Volume      = 4,
+    Timestamp   = 5
 }

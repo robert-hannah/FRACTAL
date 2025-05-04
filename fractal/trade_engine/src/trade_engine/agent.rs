@@ -32,7 +32,7 @@ impl Agent {
 
     pub async fn run(&self, context: &Context) {
         log::debug!("{:?} is running", self.name);
-        log::debug!("Prices: {:?}", context.get_latest_prices().ticker);
-        log::debug!("Features: {:?}", context.get_latest_features().ticker);
+        log::debug!("Prices: {:?}", context.get_latest_prices().get_ticker());
+        log::debug!("Features: {:?}", context.get_latest_features().get_ticker());
     }
 }

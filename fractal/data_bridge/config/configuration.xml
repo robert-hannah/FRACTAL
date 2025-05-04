@@ -2,14 +2,24 @@
 <configuration>
     <container>
         <name>DataBridge</name>
-        <version>0.1</version>
-        <version_title>Genesis</version_title>
+        <version>0.2</version>
+        <version_title>Pathfinder</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
     <logging>
         <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
     
-    <compoennt>
-    </compoennt>
+    <component>
+        <data_source>CSV</data_source>   <!-- CSV, WS -->
+        <kraken_ws_params>
+            <url>wss://ws.kraken.com</url>
+            <ticker>BTCUSD</ticker>
+        </kraken_ws_params>
+        <csv_reader_params>
+            <file_path>data_bridge/src/test_data/ETHUSD_15_SHORT.csv</file_path>
+            <delimiter>,</delimiter>
+            <delay_ms>1000</delay_ms>
+        </csv_reader_params>
+    </component>
 </configuration>

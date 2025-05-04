@@ -67,7 +67,7 @@ ascii_lines=(
 meta_lines=(
   ""
   "Future Ready Autonomous Crypto Trading Agent Laboratory"
-  "$name - v0.1 - GENESIS"
+  "$name - v0.2 - PATHFINDER"
   ""
 )
 

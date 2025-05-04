@@ -17,11 +17,11 @@ use crate::SERIES_LENGTH;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PriceSeries {
-    pub series_length:      usize,
-    pub timescale:          Timescale,
-    pub start_time:         u64,
-    pub end_time:           u64,
-    pub prices:             [Price; SERIES_LENGTH],
+    series_length:      usize,
+    timescale:          Timescale,
+    start_time:         u64,
+    end_time:           u64,
+    prices:             [Price; SERIES_LENGTH],
 }
 
 impl Default for PriceSeries {
@@ -60,9 +60,13 @@ impl PriceSeries {
     pub fn get_price_type(&self, price_type: OHLC) -> [f32; SERIES_LENGTH] {
         let mut prices = [0.0; SERIES_LENGTH];
         for i in 0..SERIES_LENGTH {
-            prices[i] = self.prices[i].get_price_type(price_type);
+            prices[i] = self.prices[i].get(price_type);
         }
         prices
+    }
+
+    pub fn get_series_length(&self) -> usize {
+        self.series_length
     }
 }
 

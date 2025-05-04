@@ -34,7 +34,7 @@ use crate::utilities::load_config;
 pub async fn create<A, C, T>(config_path_str: &str, network_topology_path_str: &str, container_state: StdArc<AtomicUsize>, 
                              container_state_notify: StdArc<Notify>, main_rx: mpsc::Receiver<T>) -> HyperionContainer<A, T>
 where
-    A: Initialisable<ConfigType = C> + Run<Message = T> + Send + 'static + Sync + Clone,
+    A: Initialisable<ConfigType = C> + Run<Message = T> + Send + 'static + Sync + Clone + Debug,
     C: Debug + Send + 'static + DeserializeOwned + Sync + LogLevel + ContainerIdentidy,
     T: HyperionContainerDirectiveMessage + Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize 
 {

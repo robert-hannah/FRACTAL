@@ -4,6 +4,8 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+#![allow(dead_code)]
+
 // Standard
 use std::collections::HashMap;
 
@@ -64,7 +66,6 @@ pub struct Agents {
     pub agent_vec: Vec<Agent>
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 pub struct Agent {
     pub name: String,
@@ -74,7 +75,6 @@ pub struct Agent {
     pub configuration: AgentConfig
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 pub struct AgentConfig {
     pub loss_factor: String,

@@ -16,10 +16,10 @@ use crate::TIMESCALES_INVOLVED;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSetRegistry {
-    pub ticker:                 Ticker,
-    pub is_valid:               bool,       // Are all series complete
-    pub time_of_validity_ms:    u64,        // Time of creation
-    pub data:                   [FeatureSet; TIMESCALES_INVOLVED]
+    ticker:                 Ticker,
+    is_valid:               bool,       // Are all series complete
+    time_of_validity_ms:    u64,        // Time of creation
+    data:                   [FeatureSet; TIMESCALES_INVOLVED]
 }
 
 impl FeatureSetRegistry {
@@ -51,4 +51,11 @@ impl FeatureSetRegistry {
     //         }
     //     }
     // }
+
+    pub fn get_time_of_validity_ms(&self) -> u64 {
+        self.time_of_validity_ms
+    }
+    pub fn get_ticker(&self) -> Ticker {
+        self.ticker
+    }
 }

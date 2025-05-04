@@ -68,18 +68,13 @@ impl SMA {
     /// * `Err(String)` - If the slice is too short to compute the SMA.
     pub fn calc_sma_for_candle(&self, prices: &[f32]) -> Result<f32, String> {
         if prices.len() < (self.period) {
-            log::error!(
-                "Not enough data to calculate {}. Required: {}, Provided: {}",
+            let error = format!("Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,
                 self.period,
                 prices.len()
             );
-            return Err(format!(
-                "Not enough data to calculate {}. Required: {}, Provided: {}",
-                self.name,
-                self.period,
-                prices.len()
-            ));
+            log::error!("{}", error);
+            return Err(error);
         }
 
         let sum: f32 = prices[0..self.period].iter().sum();

@@ -18,11 +18,13 @@ use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 
 use async_trait::async_trait;
-use tokio::sync::mpsc::{Sender, Receiver};
+use tokio::sync::mpsc::{self, Sender, Receiver};
 use tokio::sync::Notify;
 
 // Local
 use crate::config::Config;
+use crate::interfaces::csv_reader::CSVReader;
+use crate::data_processing::raw_price::RawPrice;
 
 
 #[derive(Clone, Debug)]
@@ -48,6 +50,33 @@ impl Run for Component {
     type Message = ContainerMessage;
     async fn run(mut self, mut comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) {
         log::info!("{} has started successfully", self.config.container.name);
+
+        // Start data feed thread
+        let (price_data_tx, mut price_data_rx) = mpsc::channel::<RawPrice>(64);
+        match self.config.component.data_source.as_str() {
+            "CSV" => {
+                // Start CSV reader
+                log::info!("{} is starting CSV reader", self.config.container.name);
+                let csv_reader = CSVReader::new(self.container_state.clone(), self.config.clone(), price_data_tx);
+                tokio::spawn(async move {
+                    csv_reader.start_interface_loop().await;
+                });
+            }
+            // "WebSocket" => {
+            //     // Start WebSocket reader
+            //     log::info!("{} is starting WebSocket reader", self.config.container.name);
+            //     let websocket_reader = WebSocketReader::new(self.container_state.clone(), self.container_state_notify.clone(), self.config.clone());
+            //     tokio::spawn(async move {
+            //         websocket_reader.start_interface_loop().await;
+            //     });
+            // }
+            _ => {
+                log::error!("{} has an invalid data source: {}", self.config.container.name, self.config.component.data_source);
+                return;
+            }
+        }
+
+        // Main loop
         loop {
             if self.component_state == ComponentState::Dead { break; }
             tokio::select! {
@@ -55,6 +84,14 @@ impl Run for Component {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
                     if let Some(result) = self.process_incoming_message(message).await {
                         let from_location = format!("{} main loop", self.config.container.name);
+                        let to_location = format!("{} Container", self.config.container.name);
+                        add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                    }
+                }
+                Some(message) = price_data_rx.recv() => {
+                    log::trace!("{} RawPrice message from data feed: {:?}", self.config.container.name, message);
+                    if let Some(result) = self.process_raw_price(message).await {
+                        let from_location = format!("{} CSV reader", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
                         add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
                     }
@@ -78,7 +115,7 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config 
+            config
         }
     }
 
@@ -109,6 +146,12 @@ impl Component {
             }
         }
         // Do nothing
+        None
+    }
+
+    async fn process_raw_price(&self, raw_price: RawPrice) -> Option<ClientBrokerMessage<ContainerMessage>> {
+        log::debug!("{} has received a RawPrice message: {:?}", self.config.container.name, raw_price);
+        // TODO: Do something with the raw price
         None
     }
 }
