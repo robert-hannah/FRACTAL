@@ -7,8 +7,10 @@
 // Standard
 use std::collections::HashMap;
 
-// Local
+// Package
 use fractal_common::enums::feature_type::FeatureType;
+
+// Local
 use crate::features::SERIES_LENGTH;
 
 // Traits

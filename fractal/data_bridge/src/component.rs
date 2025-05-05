@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::messages::price::Price;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
@@ -24,7 +25,6 @@ use tokio::sync::Notify;
 // Local
 use crate::config::Config;
 use crate::interfaces::csv_reader::CSVReader;
-use crate::data_processing::raw_price::RawPrice;
 
 
 #[derive(Clone, Debug)]
@@ -52,7 +52,7 @@ impl Run for Component {
         log::info!("{} has started successfully", self.config.container.name);
 
         // Start data feed thread
-        let (price_data_tx, mut price_data_rx) = mpsc::channel::<RawPrice>(64);
+        let (price_data_tx, mut price_data_rx) = mpsc::channel::<Price>(64);
         match self.config.component.data_source.as_str() {
             "CSV" => {
                 // Start CSV reader
@@ -89,8 +89,8 @@ impl Run for Component {
                     }
                 }
                 Some(message) = price_data_rx.recv() => {
-                    log::trace!("{} RawPrice message from data feed: {:?}", self.config.container.name, message);
-                    if let Some(result) = self.process_raw_price(message).await {
+                    log::trace!("{} Price message from data feed: {:?}", self.config.container.name, message);
+                    if let Some(result) = self.process_price_update(message).await {
                         let from_location = format!("{} CSV reader", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
                         add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
@@ -149,9 +149,14 @@ impl Component {
         None
     }
 
-    async fn process_raw_price(&self, raw_price: RawPrice) -> Option<ClientBrokerMessage<ContainerMessage>> {
-        log::debug!("{} has received a RawPrice message: {:?}", self.config.container.name, raw_price);
-        // TODO: Do something with the raw price
+    async fn process_price_update(&self, price: Price) -> Option<ClientBrokerMessage<ContainerMessage>> {
+        log::debug!("{} has received a Price message: {:?}", self.config.container.name, price);
+        // Send to price entry for the following:
+            // Clean data
+            // Send to price history
+            // Generate price series
+            // Generate features
+        // Publish both to TE
         None
     }
 }

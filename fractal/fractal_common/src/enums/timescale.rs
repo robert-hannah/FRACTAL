@@ -22,6 +22,8 @@ pub enum Timescale {
 }
 
 impl Timescale {
+    pub const SIZE: usize = 6;
+
     pub const ALL: [Timescale; 6] = [
         Timescale::M1,
         Timescale::M5,

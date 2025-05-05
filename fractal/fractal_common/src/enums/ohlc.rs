@@ -14,6 +14,5 @@ pub enum OHLC {
     High        = 1,
     Low         = 2,
     Close       = 3,
-    Volume      = 4,
-    Timestamp   = 5
+    Volume      = 4
 }

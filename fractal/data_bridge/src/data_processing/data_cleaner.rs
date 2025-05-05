@@ -7,11 +7,17 @@
 // Standard
 
 // Package
+use fractal_common::messages::price::Price;
 
 // Local
 
-// Validate incoming message schema (e.g., price and timestamp are present and correct types).
-// Filter out outliers using statistical thresholds (e.g., z-score or relative % change).
-// Maintain internal clocks or use NTP to synchronize time.
-// Use rolling buffers and reconnection logic to ensure continuity.
-// Handle reconnections with snapshot-and-diff style recovery, if supported by the exchange.
+
+/// Responsibilities:
+///     - Validate incoming message schema (e.g., price and timestamp are present and correct types).
+///     - Filter out outliers using statistical thresholds (e.g., z-score or relative % change).
+///     - Maintain internal clocks or use NTP to synchronize time.
+///     - Use rolling buffers and reconnection logic to ensure continuity.
+///     - Handle reconnections with snapshot-and-diff style recovery, if supported by the exchange.
+pub struct DataCleaner {
+    pub last_update: Price,
+}

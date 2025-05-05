@@ -8,8 +8,10 @@
 use std::collections::HashMap;
 use std::cmp::max;
 
-// Local
+// Package
 use fractal_common::enums::feature_type::FeatureType;
+
+// Local
 use crate::features::traits::Feature;
 use crate::features::ema::EMA;
 use crate::features::SERIES_LENGTH;

@@ -10,3 +10,9 @@
 
 // Local
 
+
+/// Responsibilities:
+///     - Generate feature set registries from price history
+pub struct FeatureRegistryProvider {
+    pub feature_set: Vec<f32>,
+}

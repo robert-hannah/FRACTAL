@@ -15,7 +15,6 @@ use crate::messages::price_series::PriceSeries;
 use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
 use crate::utilities::time_utilities;
-use crate::TIMESCALES_INVOLVED;
 
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -24,13 +23,13 @@ pub struct PriceSeriesRegistry {
     is_valid:               bool,           // Are all series complete
     series_length:          usize,          // Length of a PriceSeries (all should be the same)
     time_of_validity_ms:    u64,            // Time of creation
-    data:                   [PriceSeries; TIMESCALES_INVOLVED]
+    data:                   [PriceSeries; Timescale::SIZE]
 }
 
 impl Default for PriceSeriesRegistry {
     fn default() -> Self {
         // Generate an array of PriceSeries
-        let data: [PriceSeries; TIMESCALES_INVOLVED] = array::from_fn(|_| {
+        let data: [PriceSeries; Timescale::SIZE] = array::from_fn(|_| {
             PriceSeries::default()
         });
         Self {
@@ -46,7 +45,7 @@ impl Default for PriceSeriesRegistry {
 impl PriceSeriesRegistry {
     pub fn random() -> Self {
         // Generate an array of PriceSeries
-        let data: [PriceSeries; TIMESCALES_INVOLVED] = array::from_fn(|index| {
+        let data: [PriceSeries; Timescale::SIZE] = array::from_fn(|index| {
             let timescale = Timescale::from_int(index).expect("Invalid Timescale index");
             PriceSeries::random(timescale)
         });

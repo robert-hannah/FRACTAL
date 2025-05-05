@@ -5,8 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 pub mod data_cleaner;
-pub mod feature_provider;
+pub mod feature_registry_provider;
 pub mod price_entry;
 pub mod price_history;
-pub mod price_provider;
-pub mod raw_price;
+pub mod price_registry_provider;

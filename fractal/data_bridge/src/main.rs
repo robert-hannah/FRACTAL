@@ -33,6 +33,9 @@ mod config;
 use component::Component;
 use config::Config;
 
+// Constants
+const MAX_CANDLE_HISTORY: usize = 250; // Maximum number of candles to keep in memory
+
 
 #[tokio::main]
 async fn main() {

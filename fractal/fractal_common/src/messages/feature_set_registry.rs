@@ -11,7 +11,6 @@ use serde::{Serialize, Deserialize};
 use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
 use crate::messages::feature_set::FeatureSet;
-use crate::TIMESCALES_INVOLVED;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -19,13 +18,13 @@ pub struct FeatureSetRegistry {
     ticker:                 Ticker,
     is_valid:               bool,       // Are all series complete
     time_of_validity_ms:    u64,        // Time of creation
-    data:                   [FeatureSet; TIMESCALES_INVOLVED]
+    data:                   [FeatureSet; Timescale::SIZE]
 }
 
 impl FeatureSetRegistry {
     pub fn new() -> Self {
         // Generate an array of FeatureSet
-        let data: [FeatureSet; TIMESCALES_INVOLVED] = 
+        let data: [FeatureSet; Timescale::SIZE] = 
             std::array::from_fn(|i| FeatureSet::new(0, Timescale::from_int(i).unwrap()));
         Self {
             ticker: Ticker::BTCUSD,

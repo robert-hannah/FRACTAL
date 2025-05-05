@@ -15,23 +15,25 @@ use crate::enums::ohlc::OHLC;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Price {
-    timestamp:  u64,   // ms since epoch
-    open:       f32,
-    close:      f32,
-    high:       f32,
-    low:        f32,
-    volume:     f32
+    timestamp_ms:   u64,
+    open:           f32,
+    close:          f32,
+    high:           f32,
+    low:            f32,
+    volume:         f32,
+    trades:         u32
 }
 
 impl Default for Price {
     fn default() -> Self {
         Self {
-            timestamp:  0, 
-            open:       0.0, 
-            close:      0.0, 
-            high:       0.0, 
-            low:        0.0, 
-            volume:     0.0
+            timestamp_ms:   0, 
+            open:           0.0, 
+            close:          0.0, 
+            high:           0.0, 
+            low:            0.0, 
+            volume:         0.0,
+            trades:         0
         }
     }
 }
@@ -40,24 +42,28 @@ impl Price {
     pub fn random() -> Self {
         let mut rng = rand::rng();
         Self {
-            timestamp:  time_utilities::get_current_epoch_time_ms(), 
-            open:       rng.random_range(1_000_f32..10_000_f32), 
-            close:      rng.random_range(1_000_f32..10_000_f32), 
-            high:       rng.random_range(1_000_f32..10_000_f32), 
-            low:        rng.random_range(1_000_f32..10_000_f32), 
-            volume:     rng.random_range(1_000_f32..10_000_f32)
+            timestamp_ms:   time_utilities::get_current_epoch_time_ms(), 
+            open:           rng.random_range(1_000_f32..10_000_f32), 
+            close:          rng.random_range(1_000_f32..10_000_f32), 
+            high:           rng.random_range(1_000_f32..10_000_f32), 
+            low:            rng.random_range(1_000_f32..10_000_f32), 
+            volume:         rng.random_range(1_000_f32..10_000_f32),
+            trades:         rng.random_range(1..100)
         }
     }
 
     pub fn get(&self, price_type: OHLC) -> f32 {
         match price_type {
-            OHLC::Timestamp => self.timestamp as f32,
             OHLC::Open => self.open,
             OHLC::Close => self.close,
             OHLC::High => self.high,
             OHLC::Low => self.low,
             OHLC::Volume => self.volume
         }
+    }
+
+    pub fn get_timestamp_ms(&self) -> u64 {
+        self.timestamp_ms
     }
 
     // pub fn populate_from_kraken_websocket(record: &serde_json::Value) -> Result<Price, String> {
