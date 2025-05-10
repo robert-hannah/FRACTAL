@@ -42,6 +42,17 @@ impl Timescale {
         *self as usize
     }
 
+    pub fn to_string(&self) -> String {
+        match self {
+            Timescale::M1  => "M1".to_string(),
+            Timescale::M5  => "M5".to_string(),
+            Timescale::M15 => "M15".to_string(),
+            Timescale::M30 => "M30".to_string(),
+            Timescale::H1  => "H1".to_string(),
+            Timescale::H4  => "H4".to_string()
+        }
+    }
+
     pub fn from_int(index: usize) -> Option<Timescale> {
         match index {
             0 => Some(Timescale::M1),

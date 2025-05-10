@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 // Package
 use fractal_common::enums::feature_type::FeatureType;
+use fractal_common::enums::timescale::Timescale;
 
 // Local
 use crate::features::traits::Feature;
@@ -29,6 +30,9 @@ pub struct EMA {
     /// The name of this EMA instance, for logging and identification.
     name: String,
 
+    // The timescale this EMA instance operates on.
+    timescale: Timescale,
+
     /// The type of feature, used to classify this as an EMA.
     feature_type: FeatureType,
 
@@ -43,14 +47,15 @@ impl EMA {
     /// Creates a new EMA instance with the specified name and lookback period.
     ///
     /// # Arguments
-    /// * `name` - A string identifier for the feature (e.g., "EMA200").
-    /// * `period` - The number of periods used to calculate the smoothing factor.
+    /// * `timescale`       - The time scale this MACD instance operates on.
+    /// * `period`          - The number of periods used to calculate the smoothing factor.
     ///
     /// # Returns
     /// A new `EMA` struct with zero-initialized values.
-    pub fn new(name: &str, period: usize) -> Self {
+    pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
-            name: name.into(),
+            name: format!("EMA_{}_{}", period, timescale.to_string()).into(),
+            timescale,
             feature_type: FeatureType::EMA,
             period,
             ema: [0.0; SERIES_LENGTH],
@@ -78,7 +83,7 @@ impl EMA {
 
     pub fn calc_initial_ema_previous(&self, prices: &[f32]) -> Result<f32, String> {
         // Find the first EMA value using the SMA
-        let sma_feature = SMA::new(&format!("SMA4EMA4{}", self.name), self.period);
+        let sma_feature = SMA::new(self.timescale, self.period);
         match sma_feature.calc_sma_for_candle(prices) {
             Ok(ema) => return Ok(ema),
             Err(e) => {

@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 // Package
 use fractal_common::enums::feature_type::FeatureType;
+use fractal_common::enums::timescale::Timescale;
 
 // Local
 use crate::features::traits::Feature;
@@ -28,6 +29,9 @@ pub struct SMA {
     /// Name of the feature (used for logging and display purposes).
     name: String,
 
+    // The timescale this EMA instance operates on.
+    timescale: Timescale,
+
     /// Enum describing the type of feature (SMA in this case).
     feature_type: FeatureType,
 
@@ -43,15 +47,16 @@ impl SMA {
     ///
     /// # Arguments
     ///
-    /// * `name` - A human-readable identifier for the SMA feature.
-    /// * `period` - The number of candles over which to average each value.
+    /// * `timescale`   - The time scale this MACD instance operates on.
+    /// * `period`      - The number of candles over which to average each value.
     ///
     /// # Returns
     ///
     /// A new `SMA` instance with an empty feature array.
-    pub fn new(name: &str, period: usize) -> Self {
+    pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
-            name: name.into(),
+            name: format!("SMA_{}_{}", period, timescale.to_string()).into(),
+            timescale,
             feature_type: FeatureType::SMA,
             period,
             sma: [0.0; SERIES_LENGTH],

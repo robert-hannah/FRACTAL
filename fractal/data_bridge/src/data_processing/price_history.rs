@@ -16,25 +16,36 @@ use crate::MAX_CANDLE_HISTORY;
 
 
 pub struct PriceHistory {
-    all_price_data: [[Price; MAX_CANDLE_HISTORY]; Timescale::SIZE],
-    current_candle_times: [u64; Timescale::SIZE]
+    timescale: Timescale,
+    all_price_data: [Price; MAX_CANDLE_HISTORY],
+    current_candle_time: u64,
+    valid_full_history: bool,            // This will be false if history is not full or if there's a faulty candle
+    invalid_candle_indexes: Vec<usize>
 }
 
 impl PriceHistory {
-    pub fn new() -> Self {
+    pub fn new(timescale: Timescale) -> Self {
         Self {
-            all_price_data: [[Price::default(); MAX_CANDLE_HISTORY]; Timescale::SIZE],
-            current_candle_times: [0; Timescale::SIZE]
+            timescale,
+            all_price_data: [Price::default(); MAX_CANDLE_HISTORY],
+            current_candle_time: 0,
+            valid_full_history: false,
+            invalid_candle_indexes: Vec::<usize>::new()
         }
     }
 
+    pub fn get_last_prices(&self, count: usize) -> &[Price] {
+        log::trace!("Fetching last {} prices for timescale: {} for data cleaning", count, self.timescale.to_string());
+        &self.all_price_data[0..count]
+    }
+
     pub fn handle_price_update(&mut self, price: Price) {
-        // Create list of current candle times (respecitve to time divisor) for RawPrice update  
-        let new_candle_times: [u64; Timescale::SIZE] = Timescale::ALL.map(|timescale| {
+        // Find candle timestamp from Price update 
+        let new_price_candle_time: u64 = {
             // Truncates price time to nearest candle -> since int, automatically does floor division
-            let factor = timescale.as_secs() as u64;
+            let factor = self.timescale.as_secs() as u64;
             (price.get_timestamp_ms() / factor) * factor
-        });
+        };
 
         // TODO: THIS IS ALL CODE FROM ACT2... REFACTOR REQUIRED
         // Update prices / create new candles

@@ -10,6 +10,7 @@ use std::cmp::max;
 
 // Package
 use fractal_common::enums::feature_type::FeatureType;
+use fractal_common::enums::timescale::Timescale;
 
 // Local
 use crate::features::traits::Feature;
@@ -26,6 +27,9 @@ use crate::features::SERIES_LENGTH;
 pub struct MACD {
     /// The name of this MACD instance, for logging and identification.
     name: String,
+
+    // The timescale this MACD instance operates on.
+    timescale: Timescale,
 
     /// Feature type (MACD)
     feature_type: FeatureType,
@@ -53,16 +57,17 @@ impl MACD {
     /// Constructs a new MACD instance with zero-initialized MACD, signal, and histogram arrays.
     ///
     /// # Arguments
-    /// * `name` - A unique identifier for this MACD instance.
-    /// * `macd_period_a` - The short-term EMA period (e.g., 12).
-    /// * `macd_period_b` - The long-term EMA period (e.g., 26).
-    /// * `signal_period` - The signal line EMA period (e.g., 9).
+    /// * `timescale`       - The timescale this MACD instance operates on.
+    /// * `macd_period_a`   - The short-term EMA period (e.g., 12).
+    /// * `macd_period_b`   - The long-term EMA period (e.g., 26).
+    /// * `signal_period`   - The signal line EMA period (e.g., 9).
     ///
     /// # Returns
     /// A new `MACD` struct ready for calculation.
-    pub fn new(name: &str, macd_period_a: usize, macd_period_b: usize, signal_period: usize) -> Self {
+    pub fn new(timescale: Timescale, macd_period_a: usize, macd_period_b: usize, signal_period: usize) -> Self {
         Self {
-            name: name.into(),
+            name: format!("MACD_{}_{}_{}_{}", macd_period_a, macd_period_b, signal_period, timescale.to_string()).into(),
+            timescale,
             feature_type: FeatureType::MACD,
             macd_period_a,
             macd_period_b,
@@ -118,8 +123,8 @@ impl Feature for MACD {
 
         // Calculate the MACD line using two EMAs
         // A is typically 12, B is typically 26
-        let ema_a: EMA = EMA::new(&format!("MACD_EMA{}_A", self.macd_period_a), self.macd_period_a);
-        let ema_b: EMA = EMA::new(&format!("MACD_EMA{}_B", self.macd_period_b), self.macd_period_b);
+        let ema_a: EMA = EMA::new(self.timescale, self.macd_period_a);
+        let ema_b: EMA = EMA::new(self.timescale, self.macd_period_b);
 
         // To calculate the signal line, we need to calculate the EMA of the MACD line which is the difference between EMA_A and EMA_B
         // So we need extra MACD values so we can calculate the EMA for the first (oldest) candle
@@ -140,7 +145,7 @@ impl Feature for MACD {
         self.macd = macd[0..SERIES_LENGTH].try_into().map_err(|_| "Slice conversion failed")?;
 
         // Calculate EMA of MACD line (signal)
-        let signal_ema: EMA = EMA::new(&format!("MACD_EMA{}_SIGNAL", self.signal_period), self.signal_period);
+        let signal_ema: EMA = EMA::new(self.timescale, self.signal_period);
         let mut previous_signal_ema = signal_ema.calc_initial_ema_previous(&macd[SERIES_LENGTH - 1..start_point_count])?;
         for i in (0..SERIES_LENGTH).rev() {
             previous_signal_ema = signal_ema.calc_ema_for_candle(&macd[i], &previous_signal_ema);

@@ -59,20 +59,49 @@ impl LogLevel for Config {
 pub struct Component {
     pub data_source: String,
     pub kraken_ws_params: KrakenWsParams,
-    pub csv_reader_params: CSVReaderParams
+    pub csv_reader_params: CSVReaderParams,
+    pub input_data_directive: InputDataDirective
 }
 
 #[derive(Debug, Deserialize)]
 pub struct KrakenWsParams {
-    // #[serde(rename = "kraken_ws_params")]
     pub url: String,
     pub ticker: String
 }
 
 #[derive(Debug, Deserialize)]
 pub struct CSVReaderParams {
-    // #[serde(rename = "csv_reader_params")]
     pub file_path: String,
     pub delimiter: char,
     pub delay_ms: u64
+}
+
+#[derive(Debug, Deserialize)]
+pub struct InputDataDirective {
+    #[serde(rename = "security")]
+    pub securities: Vec<Security>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Security {
+    pub ticker: String,
+
+    #[serde(rename = "timescale")]
+    pub timescales: Vec<Timescale>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Timescale {
+    pub name: String,
+
+    #[serde(rename = "feature")]
+    pub features: Vec<Feature>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Feature {
+    pub name: String,
+
+    #[serde(flatten)]
+    pub params: HashMap<String, String>,
 }

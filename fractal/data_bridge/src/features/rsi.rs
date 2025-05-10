@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 // Package
 use fractal_common::enums::feature_type::FeatureType;
+use fractal_common::enums::timescale::Timescale;
 
 // Local
 use crate::features::traits::Feature;
@@ -36,6 +37,9 @@ pub struct RSI {
     /// The human-readable name of this RSI instance.
     name: String,
 
+    // The timescale this RSI instance operates on.
+    timescale: Timescale,
+
     /// Enum describing the type of this feature.
     feature_type: FeatureType,
 
@@ -51,15 +55,16 @@ impl RSI {
     ///
     /// # Arguments
     ///
-    /// * `name` - The name identifier for the RSI instance. This can be useful for logging or debugging.
-    /// * `period` - The number of periods (typically 14) used in the RSI calculation. This defines the lookback window.
+    /// * `timescale`       - The time scale this MACD instance operates on.
+    /// * `period`          - The number of periods (typically 14) used in the RSI calculation. This defines the lookback window.
     ///
     /// # Returns
     ///
     /// A new `RSI` instance initialized with the given `name` and `period`.
-    pub fn new(name: &str, period: usize) -> Self {
+    pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
-            name: name.into(),
+            name: format!("RSI_{}_{}", period, timescale.to_string()).into(),
+            timescale,
             feature_type: FeatureType::RSI,
             period,
             rsi: [0.0; SERIES_LENGTH],

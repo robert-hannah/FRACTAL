@@ -21,5 +21,31 @@
             <delimiter>,</delimiter>
             <delay_ms>1000</delay_ms>
         </csv_reader_params>
+
+        <input_data_directive>
+            <security ticker="BTCUSD">
+                <timescale name="M1">
+                    <feature name="MACD" fast_period="12" slow_period="26" signal_period="9"/>
+                    <feature name="RSI" period="14"/>
+                </timescale>
+                <timescale name="M5">
+                    <feature name="EMA" period="14"/>
+                </timescale>
+                <timescale name="M15">
+                    <feature name="EMA" period="12"/>
+                </timescale>
+                <timescale name="M30">
+                    <feature name="EMA" period="12"/>
+                </timescale>
+                <timescale name="H1">
+                    <feature name="EMA" period="12"/>
+                </timescale>
+                <timescale name="H4">
+                    <feature name="SMA" period="200"/>
+                    <feature name="SMA" period="50"/>
+                </timescale>
+            </security>
+        </input_data_directive>
+
     </component>
 </configuration>

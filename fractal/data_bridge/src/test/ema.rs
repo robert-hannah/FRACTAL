@@ -8,6 +8,7 @@
 #[cfg(test)]
 mod ema_tests {
     use fractal_common::enums::feature_type::FeatureType;
+    use fractal_common::enums::timescale::Timescale;
     use crate::features::ema::EMA;
     use crate::features::traits::Feature;
     
@@ -17,7 +18,7 @@ mod ema_tests {
     #[test]
     fn test_ema_basic_calculation() {
         let period = 5;
-        let mut ema = EMA::new("TestEMA", period);
+        let mut ema = EMA::new(Timescale::M1, period);
         
         // Increasing sequence for predictable output
         let prices: Vec<f32> = (1..=(_SERIES_LENGTH + period) as u32).map(|x| x as f32).collect();
@@ -43,7 +44,7 @@ mod ema_tests {
     #[test]
     fn test_ema_calculate_insufficient_data() {
         let period = 10;
-        let mut ema = EMA::new("ShortSeries", period);
+        let mut ema = EMA::new(Timescale::M1, period);
         let prices = vec![1.0; _SERIES_LENGTH + period - 1]; // Just one short
 
         let result = ema.calculate(&prices);
@@ -52,7 +53,7 @@ mod ema_tests {
 
     #[test]
     fn test_ema_calc_ema_for_candle_logic() {
-        let ema = EMA::new("TestEMA", 5);
+        let ema = EMA::new(Timescale::M1, 5);
         let current_price = 10.0;
         let previous_ema = 8.0;
 
@@ -65,7 +66,7 @@ mod ema_tests {
     #[test]
     fn test_ema_initial_ema_via_sma_success() {
         let period = 5;
-        let ema = EMA::new("InitViaSMA", period);
+        let ema = EMA::new(Timescale::M1, period);
         let prices: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0];
 
         let result = ema.calc_initial_ema_previous(&prices);
@@ -75,7 +76,7 @@ mod ema_tests {
     #[test]
     fn test_ema_initial_ema_via_sma_failure() {
         let period = 5;
-        let ema = EMA::new("InitFail", period);
+        let ema = EMA::new(Timescale::M1, period);
         let prices: Vec<f32> = vec![1.0, 2.0, 3.0]; // Too short
 
         let result = ema.calc_initial_ema_previous(&prices);
@@ -84,7 +85,7 @@ mod ema_tests {
 
     #[test]
     fn test_ema_feature_type_and_map() {
-        let mut ema = EMA::new("CheckTypeMap", 3);
+        let mut ema = EMA::new(Timescale::M1, 3);
         let prices: Vec<f32> = vec![1.0; _SERIES_LENGTH + 3];
         ema.calculate(&prices).unwrap();
 

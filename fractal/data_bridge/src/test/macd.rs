@@ -8,6 +8,7 @@
 #[cfg(test)]
 mod macd_tests {
     use fractal_common::enums::feature_type::FeatureType;
+    use fractal_common::enums::timescale::Timescale;
     use crate::features::macd::MACD;
     use crate::features::traits::Feature;
     
@@ -16,7 +17,7 @@ mod macd_tests {
 
     #[test]
     fn test_macd_successful_calculation() {
-        let mut macd = MACD::new("TestMACD", 12, 26, 9);
+        let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         
         // Create a simple linear increase to simulate rising price
         let prices: Vec<f32> = (1..=(_SERIES_LENGTH + 26 + 9)).map(|x| x as f32).collect();
@@ -38,7 +39,7 @@ mod macd_tests {
 
     #[test]
     fn test_macd_insufficient_input() {
-        let mut macd = MACD::new("TooShort", 12, 26, 9);
+        let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let short_prices = vec![1.0; _SERIES_LENGTH + 25]; // Intentionally too short
 
         let result = macd.calculate(&short_prices);
@@ -47,7 +48,7 @@ mod macd_tests {
 
     #[test]
     fn test_macd_histogram_consistency() {
-        let mut macd = MACD::new("CheckHistogram", 12, 26, 9);
+        let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices: Vec<f32> = vec![100.0; _SERIES_LENGTH + 26 + 9]; // Flat prices
 
         let result = macd.calculate(&prices);
@@ -67,7 +68,7 @@ mod macd_tests {
 
     #[test]
     fn test_macd_feature_type_and_map() {
-        let mut macd = MACD::new("TypeCheck", 12, 26, 9);
+        let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices = vec![1.0; _SERIES_LENGTH + 26 + 9];
         macd.calculate(&prices).unwrap();
 
@@ -80,7 +81,7 @@ mod macd_tests {
 
     #[test]
     fn test_macd_values_on_constant_input() {
-        let mut macd = MACD::new("FlatMACD", 12, 26, 9);
+        let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices = vec![100.0; _SERIES_LENGTH + 26 + 9];
 
         let result = macd.calculate(&prices);
