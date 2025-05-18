@@ -5,6 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::collections::VecDeque;
 
 // Package
 use fractal_common::enums::timescale::Timescale;
@@ -15,61 +16,87 @@ use fractal_common::messages::price::Price;
 use crate::MAX_CANDLE_HISTORY;
 
 
+#[derive(Clone, Debug)]
 pub struct PriceHistory {
     timescale: Timescale,
-    all_price_data: [Price; MAX_CANDLE_HISTORY],
-    current_candle_time: u64,
-    valid_full_history: bool,            // This will be false if history is not full or if there's a faulty candle
-    invalid_candle_indexes: Vec<usize>
+    all_price_data: VecDeque<Price>,
+    current_candle_time: u64
 }
 
 impl PriceHistory {
     pub fn new(timescale: Timescale) -> Self {
         Self {
             timescale,
-            all_price_data: [Price::default(); MAX_CANDLE_HISTORY],
-            current_candle_time: 0,
-            valid_full_history: false,
-            invalid_candle_indexes: Vec::<usize>::new()
+            all_price_data: VecDeque::with_capacity(MAX_CANDLE_HISTORY),
+            current_candle_time: 0
         }
     }
 
-    pub fn get_last_prices(&self, count: usize) -> &[Price] {
+    pub fn get_first_count_prices(&self, count: usize) -> Vec<Price> {
         log::trace!("Fetching last {} prices for timescale: {} for data cleaning", count, self.timescale.to_string());
-        &self.all_price_data[0..count]
+        // to_vec perfroms deep copies <3
+        self.all_price_data
+            .iter()
+            .take(count)
+            .cloned()
+            .collect()
     }
 
-    pub fn handle_price_update(&mut self, price: Price) {
-        // Find candle timestamp from Price update 
-        let new_price_candle_time: u64 = {
-            // Truncates price time to nearest candle -> since int, automatically does floor division
-            let factor = self.timescale.as_secs() as u64;
-            (price.get_timestamp_ms() / factor) * factor
-        };
+    pub fn handle_price_update(&mut self, mut price: Price) {
+        // Round price timestamp to the nearest timescale
+        price.round_down_timestamp(self.timescale);
 
-        // TODO: THIS IS ALL CODE FROM ACT2... REFACTOR REQUIRED
-        // Update prices / create new candles
-        // for i in 0..NUM_TIMESCALES {
-        //     // If rounded timestamp does not equal current minute, it's a new timestamp! 
-        //     if self.current_candle_times[i] != price_candle_times[i] {
-        //         self.current_candle_times[i] = price_candle_times[i];
-        //         // Overwrite timestep to be exact on the timescale
-        //         price.timestamp = price_candle_times[i];
-        //         // Forward shift prices
-        //         if let Some(timescale) = Timescale::from_int(i) {
-        //             self.price_carrier.forward_shift_prices(price.clone(), timescale);
-        //         } else {
-        //             panic!("{} is not a valid Timescale index!", i);
-        //         }
-        //     } else if i == 0 {
-        //         // If M1 timescale isn't changing candle, all current candles should be updated and loop broken
-        //         self.price_carrier.update_price(price);
-        //         break;
-        //     } else {
-        //         // So a not updated M30 doesn't also check H1 and H4 updates
-        //         break;
-        //     }
-        // }
-        // self.price_carrier.clone()
+        if self.current_candle_time != price.get_timestamp_ms() {
+            // Timestamps don't match, new candle
+            self.current_candle_time = price.get_timestamp_ms();
+
+            // Add new candle to the history
+            // Remove the oldest candle if we have reached the max history size 
+            self.all_price_data.push_front(price.clone());
+            if self.all_price_data.len() > MAX_CANDLE_HISTORY {
+                self.all_price_data.pop_back();
+            }
+        } else {
+            // Timestamps match, update the current candle
+            self.all_price_data[0] = price;
+        }
+    }
+
+    /// Checks candles are complete and in order
+    pub fn is_valid_history(&self) -> bool {
+        // Check if the history is empty
+        if self.all_price_data.is_empty() {
+            return false;
+        }
+
+        if self.all_price_data.len() != MAX_CANDLE_HISTORY {
+            return false;
+        }
+
+        let time_delta = (self.timescale.as_secs() * 1000) as u64;
+        for i in 1..self.all_price_data.len() {
+
+            // Check the candle timestamps are continuous
+            if self.all_price_data[i].get_timestamp_ms() != self.all_price_data[i - 1].get_timestamp_ms() - time_delta {
+                let a = self.all_price_data[i].get_timestamp_ms();
+                let b = self.all_price_data[i - 1].get_timestamp_ms() - time_delta;
+                return false;
+            }
+
+            // Check if the candle is valid
+            if !self.all_price_data[i - 1].is_valid() {
+                return false;
+            }
+        }
+
+        true
+    }
+
+    pub fn get_all_prices(&self) -> Vec<Price> {
+        // Perfroms deep copies
+        self.all_price_data
+            .iter()
+            .cloned()
+            .collect()
     }
 }

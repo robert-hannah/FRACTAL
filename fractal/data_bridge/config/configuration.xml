@@ -16,6 +16,7 @@
             <url>wss://ws.kraken.com</url>
             <ticker>BTCUSD</ticker>
         </kraken_ws_params>
+        
         <csv_reader_params>
             <file_path>data_bridge/src/test_data/ETHUSD_15_SHORT.csv</file_path>
             <delimiter>,</delimiter>
@@ -46,6 +47,12 @@
                 </timescale>
             </security>
         </input_data_directive>
+
+        <data_validation>
+            <percentage_tolerance>10</percentage_tolerance>
+            <modified_z_score_threshold>3</modified_z_score_threshold>
+            <min_history_size>3</min_history_size>
+        </data_validation>
 
     </component>
 </configuration>

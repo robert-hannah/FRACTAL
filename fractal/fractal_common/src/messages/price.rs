@@ -11,6 +11,7 @@ use serde::{Serialize, Deserialize};
 // Local
 use crate::utilities::time_utilities;
 use crate::enums::ohlc::OHLC;
+use crate::enums::timescale::Timescale;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -21,7 +22,8 @@ pub struct Price {
     high:           f32,
     low:            f32,
     volume:         f32,
-    trades:         u32
+    trades:         u32,
+    is_valid:       bool
 }
 
 impl Default for Price {
@@ -33,7 +35,8 @@ impl Default for Price {
             high:           0.0, 
             low:            0.0, 
             volume:         0.0,
-            trades:         0
+            trades:         0,
+            is_valid:       false
         }
     }
 }
@@ -48,7 +51,21 @@ impl Price {
             high:           rng.random_range(1_000_f32..10_000_f32), 
             low:            rng.random_range(1_000_f32..10_000_f32), 
             volume:         rng.random_range(1_000_f32..10_000_f32),
-            trades:         rng.random_range(1..100)
+            trades:         rng.random_range(1..100),
+            is_valid:       false
+        }
+    }
+
+    pub fn new(timestamp_ms: u64, open: f32, close: f32, high: f32, low: f32, volume: f32) -> Self {
+        Self {
+            timestamp_ms,
+            open,
+            close,
+            high,
+            low,
+            volume,
+            trades: 0,
+            is_valid: false
         }
     }
 
@@ -62,8 +79,23 @@ impl Price {
         }
     }
 
+    pub fn is_valid(&self) -> bool {
+        self.is_valid
+    }
+
+    pub fn set_is_valid(&mut self, is_valid: bool) {
+        self.is_valid = is_valid;
+    }
+
     pub fn get_timestamp_ms(&self) -> u64 {
         self.timestamp_ms
+    }
+
+    /// Overwrite timestamp so candle is exactly on the timescale
+    /// Truncates price time to nearest candle -> since int, automatically does floor division
+    pub fn round_down_timestamp(&mut self, timescale: Timescale) {
+        let factor = timescale.as_secs() as u64;
+        self.timestamp_ms = (self.timestamp_ms / factor) * factor;
     }
 
     // pub fn populate_from_kraken_websocket(record: &serde_json::Value) -> Result<Price, String> {

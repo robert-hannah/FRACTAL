@@ -5,17 +5,32 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::sync::Arc as StdArc;
 
 // Package
-use fractal_common::messages::price::Price;
-use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
+// use fractal_common::messages::price::Price;
 
 // Local
+use crate::config::Config;
 
 
 /// Responsibilities:
 ///     - Generate price series registries from price history
+#[derive(Clone, Debug)]
 pub struct PriceRegistryProvider {
-    pub timescale: Timescale,
-    pub price: Price
+    pub value: f64
+}
+
+impl PriceRegistryProvider {
+    pub fn new(config: StdArc<Config>) -> Self {
+        PriceRegistryProvider {
+            value: 0.0f64,
+        }
+    }
+
+    /// Generate price series registries from price history
+    pub fn generate_price_series_registry(&self) -> Option<PriceSeriesRegistry> {
+        None
+    }
 }

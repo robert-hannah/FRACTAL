@@ -1,0 +1,138 @@
+// -----------------------------------------------------------------------------------------------------------------
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+// Reuse of this software or any components within without prior permission is strictly prohibited.
+// Ⓒ 2025 Robert Hannah - All rights reserved.
+// -----------------------------------------------------------------------------------------------------------------
+
+
+#[cfg(test)]
+mod tests {
+    use fractal_common::messages::price::Price;
+    use fractal_common::enums::ohlc::OHLC;
+    use crate::data_processing::data_validator::DataValidator;
+
+    fn make_price(val: f32, timestamp: u64) -> Price {
+        Price::new(
+            timestamp, 
+            val, 
+            val, 
+            val, 
+            val, 
+            val
+        )
+    }
+
+    fn default_validator() -> DataValidator {
+        DataValidator::new(
+            10.0, 
+            3.0, 
+            3
+        )
+    }
+
+    #[test]
+    fn test_check_for_zero_values_pass() {
+        let validator = default_validator();
+        let price = make_price(100.0, 123456789);
+        assert!(validator.check_for_zero_values(&price));
+    }
+
+    #[test]
+    fn test_check_for_zero_values_fail() {
+        let validator = default_validator();
+        let price = make_price(0.0, 1234567890);
+        assert!(!validator.check_for_zero_values(&price));
+    }
+
+    #[test]
+    fn test_check_for_percentage_change_within_tolerance() {
+        let validator = default_validator();
+        let prev = make_price(100.0, 123);
+        let new = make_price(105.0, 124); // within 10%
+        assert!(validator.check_for_percentage_change(&new, prev));
+    }
+
+    #[test]
+    fn test_check_for_percentage_change_exceeds_tolerance() {
+        let validator = default_validator();
+        let prev = make_price(100.0, 123);
+        let new = make_price(120.0, 124); // 20% increase
+        assert!(!validator.check_for_percentage_change(&new, prev));
+    }
+
+    #[test]
+    fn test_filter_past_prices_removes_invalid() {
+        let validator = default_validator();
+        let valid = make_price(100.0, 123);
+        let invalid = make_price(0.0, 0);
+        let filtered = validator.filter_past_prices(vec![valid.clone(), invalid]);
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].get(OHLC::Close), 100.0);
+    }
+
+    #[test]
+    fn test_check_for_statistical_outliers_accepts_normal() {
+        let validator = default_validator();
+        let mut past = vec![];
+        for i in 0..10 {
+            past.push(make_price(100.0 + i as f32, 1000 + i));
+        }
+        let new = make_price(102.0, 2000);
+        assert!(validator.check_for_statistical_outliers(&new, past));
+    }
+
+    #[test]
+    fn test_check_for_statistical_outliers_rejects_outlier() {
+        let validator = default_validator();
+        let mut past = vec![];
+        for i in 0..10 {
+            past.push(make_price(100.0 + i as f32, 1000 + i));
+        }
+        let outlier = make_price(116.0, 2000);
+        assert!(!validator.check_for_statistical_outliers(&outlier, past));
+    }
+
+    #[test]
+    fn test_validate_passes_all_checks() {
+        let validator = default_validator();
+        let mut past = vec![];
+        for i in 0..10 {
+            past.push(make_price(100.0 + i as f32, 1000 + i));
+        }
+        let new = make_price(102.0, 2000);
+        assert!(validator.validate(&new, past));
+    }
+
+    #[test]
+    fn test_validate_fails_zero_check() {
+        let validator = default_validator();
+        let mut past = vec![];
+        for i in 0..10 {
+            past.push(make_price(100.0 + i as f32, 1000 + i));
+        }
+        let bad = make_price(0.0, 0);
+        assert!(!validator.validate(&bad, past));
+    }
+
+    #[test]
+    fn test_validate_fails_outlier_check() {
+        let validator = default_validator();
+        let mut past = vec![];
+        for i in 0..10 {
+            past.push(make_price(100.0 + i as f32, 1000 + i));
+        }
+        let bad = make_price(1000.0, 2000);
+        assert!(!validator.validate(&bad, past));
+    }
+
+    #[test]
+    fn test_validate_fails_percentage_check() {
+        let validator = default_validator();
+        let mut past = vec![];
+        for i in 0..10 {
+            past.push(make_price(100.0 + i as f32, 1000 + i));
+        }
+        let bad = make_price(120.0, 2000);
+        assert!(!validator.validate(&bad, past));
+    }
+}

@@ -4,7 +4,5 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-mod ema;
-mod macd;
-mod rsi;
-mod sma;
+mod data_processing;
+mod features;

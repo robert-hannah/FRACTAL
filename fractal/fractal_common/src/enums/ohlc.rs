@@ -16,3 +16,29 @@ pub enum OHLC {
     Close       = 3,
     Volume      = 4
 }
+
+impl OHLC {
+    pub const SIZE: usize = 5;
+
+    pub const ALL: [OHLC; 5] = [
+        OHLC::Open,
+        OHLC::High,
+        OHLC::Low,
+        OHLC::Close,
+        OHLC::Volume
+    ];
+
+    pub fn to_index(&self) -> usize {
+        *self as usize
+    }
+
+    pub fn to_string(&self) -> String {
+        match self {
+            OHLC::Open => "Open".to_string(),
+            OHLC::High => "High".to_string(),
+            OHLC::Low => "Low".to_string(),
+            OHLC::Close => "Close".to_string(),
+            OHLC::Volume => "Volume".to_string()
+        }
+    }
+}

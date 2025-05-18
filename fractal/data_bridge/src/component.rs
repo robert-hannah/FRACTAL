@@ -11,6 +11,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::messages::price::Price;
+use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
+use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
@@ -25,6 +27,7 @@ use tokio::sync::Notify;
 // Local
 use crate::config::Config;
 use crate::interfaces::csv_reader::CSVReader;
+use crate::data_processing::price_manager::PriceManager;
 
 
 #[derive(Clone, Debug)]
@@ -32,6 +35,7 @@ pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
+    price_manager: PriceManager,
     config: StdArc<Config>
 }
 
@@ -63,6 +67,7 @@ impl Run for Component {
                 });
             }
             // "WebSocket" => {
+            //     // Grab data from AWS...
             //     // Start WebSocket reader
             //     log::info!("{} is starting WebSocket reader", self.config.container.name);
             //     let websocket_reader = WebSocketReader::new(self.container_state.clone(), self.container_state_notify.clone(), self.config.clone());
@@ -115,6 +120,7 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
+            price_manager: PriceManager::new(config.clone()),
             config
         }
     }
@@ -149,14 +155,23 @@ impl Component {
         None
     }
 
-    async fn process_price_update(&self, price: Price) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    async fn process_price_update(&mut self, price: Price) -> Option<ClientBrokerMessage<ContainerMessage>> {
         log::debug!("{} has received a Price message: {:?}", self.config.container.name, price);
         // Send to price entry for the following:
             // Clean data
             // Send to price history
             // Generate price series
             // Generate features
-        // Publish both to TE
-        None
+            
+        // Will auto return None if there's any problems becasue of "?"
+        let update_tuple: (PriceSeriesRegistry, FeatureSetRegistry) = self.price_manager.handle_price_update(price)?;
+
+        // Extact registries
+        let price_series_registry = update_tuple.0;
+        // let feature_set_registry = update_tuple.1;
+        log::debug!("{} has successfully created a PriceSeriesRegistry and FeatureSetRegistry", self.config.container.name);
+
+        // Send to TE
+        return Some(ClientBrokerMessage::new("TradeEngine", ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
     }
 }

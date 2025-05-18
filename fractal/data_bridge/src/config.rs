@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 // Package
 use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
-use serde::Deserialize;
+use serde::{de, Deserialize};
 
 
 // Top level configuration
@@ -60,7 +60,8 @@ pub struct Component {
     pub data_source: String,
     pub kraken_ws_params: KrakenWsParams,
     pub csv_reader_params: CSVReaderParams,
-    pub input_data_directive: InputDataDirective
+    pub input_data_directive: InputDataDirective,
+    pub data_validation: DataValidation
 }
 
 #[derive(Debug, Deserialize)]
@@ -104,4 +105,11 @@ pub struct Feature {
 
     #[serde(flatten)]
     pub params: HashMap<String, String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DataValidation {
+    pub percentage_tolerance: f32,
+    pub modified_z_score_threshold: f32,
+    pub min_history_size: usize
 }
