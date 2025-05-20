@@ -4,12 +4,9 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// Constants
-pub const SERIES_LENGTH: usize = 32;
-
 // Modules
 pub mod ema;
+pub mod feature;
 pub mod macd;
 pub mod rsi;
 pub mod sma;
-pub mod traits;

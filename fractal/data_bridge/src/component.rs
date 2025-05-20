@@ -13,6 +13,7 @@ use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::messages::price::Price;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
+use fractal_common::enums::ticker::Ticker;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
@@ -28,6 +29,10 @@ use tokio::sync::Notify;
 use crate::config::Config;
 use crate::interfaces::csv_reader::CSVReader;
 use crate::data_processing::price_manager::PriceManager;
+
+// Constants
+pub const MAX_CANDLE_HISTORY: usize = 250; // Maximum number of candles to keep in memory
+pub const SERIES_LENGTH: usize = 32; // Number of candles to use for feature/price generation
 
 
 #[derive(Clone, Debug)]
@@ -120,7 +125,7 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            price_manager: PriceManager::new(config.clone()),
+            price_manager: PriceManager::new(config.clone(), Ticker::BTCUSD),
             config
         }
     }

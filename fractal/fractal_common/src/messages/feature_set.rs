@@ -11,36 +11,28 @@ use std::collections::HashMap;
 use serde::{Serialize, Deserialize};
 
 // Local
-use crate::SERIES_LENGTH;
 use crate::enums::timescale::Timescale;
+use crate::SERIES_LENGTH;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSet {
-    timestamp_ms:   u64,
     timescale:      Timescale,
-    feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,
-    is_valid:       bool
+    feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,   // FeatureName -> FeatureElements
 }
 
 impl FeatureSet {
-    pub fn new(timestamp_ms: u64, timescale: Timescale) -> Self {
+    pub fn new(timescale: Timescale) -> Self {
         Self {
-            timestamp_ms,
             timescale,
             feature_map: HashMap::new(),
-            is_valid: false
         }
     }
 
-    // pub fn calculate(&mut self, close_prices: &[f32]) -> Result<(), String> {
-    //     // Calculate the features based on the new price series
-    //     // These return errors if they get bas results which get returned by this funciton. Neat!
-    //     self.sma.calculate(&close_prices)?;
-    //     self.ema.calculate(&close_prices)?;
-    //     self.macd.calculate(&close_prices)?;
-    //     // self.bollinger_bands.calculate(&closes);
-
-    //     Ok(())
-    // }
+    pub fn add_feature(&mut self, feature_name: String, feature_elements: HashMap<String, [f32; SERIES_LENGTH]>) {
+        self.feature_map.insert(feature_name, feature_elements);
+    }
+    pub fn get_feature(&self, feature_name: &str) -> Option<&HashMap<String, [f32; SERIES_LENGTH]>> {
+        self.feature_map.get(feature_name)
+    }
 }

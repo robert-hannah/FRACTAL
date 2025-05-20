@@ -13,9 +13,9 @@ use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
-use crate::features::traits::Feature;
+use crate::features::feature::Feature;
 use crate::features::ema::EMA;
-use crate::features::SERIES_LENGTH;
+use crate::component::SERIES_LENGTH;
 
 
 /// Represents the MACD (Moving Average Convergence Divergence) indicator,

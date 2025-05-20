@@ -4,6 +4,9 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Standard
+use std::collections::HashMap;
+
 // Package
 use serde::{Serialize, Deserialize};
 
@@ -11,50 +14,39 @@ use serde::{Serialize, Deserialize};
 use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
 use crate::messages::feature_set::FeatureSet;
+use crate::SERIES_LENGTH;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSetRegistry {
     ticker:                 Ticker,
     is_valid:               bool,       // Are all series complete
+    series_length:          usize,      // Length of a PriceSeries (all should be the same)
     time_of_validity_ms:    u64,        // Time of creation
-    data:                   [FeatureSet; Timescale::SIZE]
+    data:                   HashMap<Timescale, FeatureSet>
 }
 
 impl FeatureSetRegistry {
-    pub fn new() -> Self {
-        // Generate an array of FeatureSet
-        let data: [FeatureSet; Timescale::SIZE] = 
-            std::array::from_fn(|i| FeatureSet::new(0, Timescale::from_int(i).unwrap()));
+    pub fn new(ticker: Ticker, is_valid: bool, time_of_validity_ms: u64, data: HashMap<Timescale, FeatureSet>) -> Self {
         Self {
-            ticker: Ticker::BTCUSD,
-            is_valid: false,
-            time_of_validity_ms: 0,
+            ticker,
+            is_valid,
+            series_length: SERIES_LENGTH,
+            time_of_validity_ms,
             data
         }
     }
 
-    // pub fn update_timescale(&mut self, close_prices: &[f32], timescale: Timescale, tov_ms: u64) {
-    //     // Current features only use close prices so this simplifies things for now
-    //     // Update feature with the new prices
-    //     self.time_of_validity_ms = tov_ms;
-    //     match self.data[timescale.to_index()].calculate(close_prices) {
-    //         Ok(_) => {
-    //             // If the calculation is successful, set the validity flag
-    //             self.is_valid = true;
-    //         },
-    //         Err(e) => {
-    //             // If the calculation fails, set the validity flag to false
-    //             self.is_valid = false;
-    //             log::error!("Error calculating features: {}", e);
-    //         }
-    //     }
-    // }
-
+    pub fn get_feature_set(&self, timescale: Timescale) -> FeatureSet {
+        self.data.get(&timescale).unwrap().clone()
+    }
     pub fn get_time_of_validity_ms(&self) -> u64 {
         self.time_of_validity_ms
     }
     pub fn get_ticker(&self) -> Ticker {
         self.ticker
+    }
+    pub fn get_series_length(&self) -> usize{
+        self.series_length
     }
 }

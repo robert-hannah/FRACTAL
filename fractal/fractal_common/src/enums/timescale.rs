@@ -11,7 +11,7 @@ use serde::{Serialize, Deserialize};
 const SECS: [u16; 6] = [60, 300, 900, 1800, 3600, 14400];
 
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Hash, Eq, PartialEq, Serialize, Deserialize)]
 pub enum Timescale {
     M1  = 0,
     M5  = 1,
@@ -30,7 +30,7 @@ impl Timescale {
         Timescale::M15,
         Timescale::M30,
         Timescale::H1,
-        Timescale::H4,
+        Timescale::H4
     ];
 
     pub fn as_secs(&self) -> u16 {

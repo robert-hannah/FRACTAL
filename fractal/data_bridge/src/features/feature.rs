@@ -11,7 +11,8 @@ use std::collections::HashMap;
 use fractal_common::enums::feature_type::FeatureType;
 
 // Local
-use crate::features::SERIES_LENGTH;
+use crate::component::SERIES_LENGTH;
+
 
 // Traits
 pub trait Feature {

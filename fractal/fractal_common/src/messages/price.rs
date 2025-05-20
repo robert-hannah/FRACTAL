@@ -29,7 +29,7 @@ pub struct Price {
 impl Default for Price {
     fn default() -> Self {
         Self {
-            timestamp_ms:   0, 
+            timestamp_ms:   time_utilities::get_current_epoch_time_ms(),
             open:           0.0, 
             close:          0.0, 
             high:           0.0, 

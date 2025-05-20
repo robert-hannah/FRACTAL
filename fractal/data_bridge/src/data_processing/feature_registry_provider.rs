@@ -5,32 +5,43 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::sync::Arc as StdArc;
+use std::collections::HashMap;
 
 // Package
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
-// use fractal_common::messages::price::Price;
+use fractal_common::messages::price::Price;
+use fractal_common::enums::timescale::Timescale;
+use fractal_common::enums::ticker::Ticker;
 
 // Local
-use crate::config::Config;
+use crate::component::SERIES_LENGTH;
+use crate::component::MAX_CANDLE_HISTORY;
 
 
 /// Responsibilities:
 ///     - Generate feature set registries from price history
 #[derive(Clone, Debug)]
 pub struct FeatureRegistryProvider {
-    pub value: f64,
+    ticker: Ticker
 }
 
 impl FeatureRegistryProvider {
-    pub fn new(config: StdArc<Config>) -> Self {
-        FeatureRegistryProvider {
-            value: 0.0f64,
+    pub fn new(ticker: Ticker) -> Self {
+        Self {
+            ticker
         }
     }
 
     /// Generate feature set registries from price history
-    pub fn generate_feature_set_registry(&self) -> Option<FeatureSetRegistry> {
+    pub fn generate_feature_set_registry(&self, all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>, time_of_validity_ms: u64) -> Option<FeatureSetRegistry> {
+        
+        // TODO:
+        // 1. Data from config must be read into the struct
+        // 2. Use this to build the features we need
+        // 3. Build features by timescale
+        // 4. Punt into a registry
+        // 5. Return the registry
+        
         None
     }
 

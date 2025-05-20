@@ -9,10 +9,9 @@
 mod ema_tests {
     use fractal_common::enums::feature_type::FeatureType;
     use fractal_common::enums::timescale::Timescale;
+    use crate::features::feature::Feature;
     use crate::features::ema::EMA;
-    use crate::features::traits::Feature;
-    
-    const _SERIES_LENGTH: usize = 32;
+    use crate::component::SERIES_LENGTH;
 
 
     #[test]
@@ -21,7 +20,7 @@ mod ema_tests {
         let mut ema = EMA::new(Timescale::M1, period);
         
         // Increasing sequence for predictable output
-        let prices: Vec<f32> = (1..=(_SERIES_LENGTH + period) as u32).map(|x| x as f32).collect();
+        let prices: Vec<f32> = (1..=(SERIES_LENGTH + period) as u32).map(|x| x as f32).collect();
         
         let result = ema.calculate(&prices);
         assert!(result.is_ok());
@@ -36,7 +35,7 @@ mod ema_tests {
         }
 
         // Ensure values are increasing (due to rising price input)
-        for i in 1.._SERIES_LENGTH {
+        for i in 1..SERIES_LENGTH {
             assert!(ema_series[i] >= ema_series[i - 1]);
         }
     }
@@ -45,7 +44,7 @@ mod ema_tests {
     fn test_ema_calculate_insufficient_data() {
         let period = 10;
         let mut ema = EMA::new(Timescale::M1, period);
-        let prices = vec![1.0; _SERIES_LENGTH + period - 1]; // Just one short
+        let prices = vec![1.0; SERIES_LENGTH + period - 1]; // Just one short
 
         let result = ema.calculate(&prices);
         assert!(result.is_err());
@@ -86,13 +85,13 @@ mod ema_tests {
     #[test]
     fn test_ema_feature_type_and_map() {
         let mut ema = EMA::new(Timescale::M1, 3);
-        let prices: Vec<f32> = vec![1.0; _SERIES_LENGTH + 3];
+        let prices: Vec<f32> = vec![1.0; SERIES_LENGTH + 3];
         ema.calculate(&prices).unwrap();
 
         assert_eq!(ema.get_feature_type(), &FeatureType::EMA);
 
         let map = ema.get_feature_map();
         assert!(map.contains_key("EMA"));
-        assert_eq!(map["EMA"].len(), _SERIES_LENGTH);
+        assert_eq!(map["EMA"].len(), SERIES_LENGTH);
     }
 }

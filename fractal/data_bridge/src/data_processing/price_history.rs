@@ -10,16 +10,15 @@ use std::collections::VecDeque;
 // Package
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::messages::price::Price;
-// use fractal_common::enums::ohlc::OHLC;
 
 // Local
-use crate::MAX_CANDLE_HISTORY;
+use crate::component::MAX_CANDLE_HISTORY;
 
 
 #[derive(Clone, Debug)]
 pub struct PriceHistory {
     timescale: Timescale,
-    all_price_data: VecDeque<Price>,
+    all_price_data: VecDeque<Price>,  // Additionally, good to avoid arrays here as this could lead to stack overflow
     current_candle_time: u64
 }
 
@@ -78,8 +77,6 @@ impl PriceHistory {
 
             // Check the candle timestamps are continuous
             if self.all_price_data[i].get_timestamp_ms() != self.all_price_data[i - 1].get_timestamp_ms() - time_delta {
-                let a = self.all_price_data[i].get_timestamp_ms();
-                let b = self.all_price_data[i - 1].get_timestamp_ms() - time_delta;
                 return false;
             }
 
@@ -92,11 +89,18 @@ impl PriceHistory {
         true
     }
 
-    pub fn get_all_prices(&self) -> Vec<Price> {
-        // Perfroms deep copies
-        self.all_price_data
-            .iter()
-            .cloned()
-            .collect()
+    pub fn get_all_prices(&self) -> Option<[Price; MAX_CANDLE_HISTORY]> {
+        if self.all_price_data.len() != MAX_CANDLE_HISTORY {
+            return None;
+        }
+
+        Some(
+            self.all_price_data
+                .iter()
+                .cloned()
+                .collect::<Vec<Price>>()
+                .try_into()
+                .unwrap(), // Safe here because length is already checked
+        )
     }
 }

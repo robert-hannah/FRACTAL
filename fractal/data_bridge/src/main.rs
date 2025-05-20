@@ -33,9 +33,6 @@ mod config;
 use component::Component;
 use config::Config;
 
-// Constants
-const MAX_CANDLE_HISTORY: usize = 250; // Maximum number of candles to keep in memory
-
 
 #[tokio::main]
 async fn main() {
@@ -92,7 +89,7 @@ async fn main() {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown), "Command line", "Container main").await;
                     }
                     "p" => {
-                        add_to_tx_with_retry(&main_tx, &ContainerMessage::PriceSeriesRegistryMsg(PriceSeriesRegistry::random()), "Command line", "Container main").await;
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::PriceSeriesRegistryMsg(PriceSeriesRegistry::default()), "Command line", "Container main").await;
                     }
                     _ => println!("Unknown command: {}", command),
                 }

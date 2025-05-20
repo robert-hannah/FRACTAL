@@ -12,9 +12,9 @@ use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
-use crate::features::traits::Feature;
+use crate::features::feature::Feature;
 use crate::features::sma::SMA;
-use crate::features::SERIES_LENGTH;
+use crate::component::SERIES_LENGTH;
 
 
 /// Represents an Exponential Moving Average (EMA) feature used for technical analysis

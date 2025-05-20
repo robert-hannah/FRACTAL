@@ -12,8 +12,8 @@ use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
-use crate::features::traits::Feature;
-use crate::features::SERIES_LENGTH;
+use crate::features::feature::Feature;
+use crate::component::SERIES_LENGTH;
 
 /// The Relative Strength Index (RSI) is a momentum oscillator that measures the speed
 /// and change of price movements, typically used to identify overbought or oversold conditions.

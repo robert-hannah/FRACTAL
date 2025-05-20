@@ -6,15 +6,19 @@
 
 // Standard
 use std::sync::Arc as StdArc;
+use std::collections::HashMap;
 
 // Package
 use fractal_common::messages::price::Price;
 use fractal_common::enums::timescale::Timescale;
+use fractal_common::enums::ticker::Ticker;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
+use fractal_common::utilities::time_utilities;
 
 // Local
 use crate::config::Config;
+use crate::component::MAX_CANDLE_HISTORY;
 use crate::data_processing::data_validator::DataValidator;
 use crate::data_processing::price_history::PriceHistory;
 use crate::data_processing::feature_registry_provider::FeatureRegistryProvider;
@@ -36,8 +40,8 @@ pub struct PriceManager {
 }
 
 impl PriceManager {
-    pub fn new(config: StdArc<Config>) -> Self {
-        PriceManager {
+    pub fn new(config: StdArc<Config>, ticker: Ticker) -> Self {
+        Self {
             data_validator: DataValidator::new(
                 config.component.data_validation.percentage_tolerance, 
                 config.component.data_validation.modified_z_score_threshold,
@@ -47,10 +51,10 @@ impl PriceManager {
                 |ts| PriceHistory::new(ts)
             ),
             price_registry_provider: PriceRegistryProvider::new(
-                config.clone()
+                ticker.clone()
             ),
             feature_registry_provider: FeatureRegistryProvider::new(
-                config.clone()
+                ticker
             )
         }
     }
@@ -66,17 +70,39 @@ impl PriceManager {
                 history.handle_price_update(price.clone());
             }
 
-            // TODO: Do for each timescale
             // Check if all histories are valid
             let all_histories_valid = self.price_histories.iter().all(|history| history.is_valid_history());
 
             if all_histories_valid {
-                // If all histories are valid, generate registries
-                let psr: PriceSeriesRegistry = self.price_registry_provider.generate_price_series_registry()?;
-                let fsr: FeatureSetRegistry = self.feature_registry_provider.generate_feature_set_registry()?;
+                // If all histories are valid, extract data and generate registries
+                let all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]> = {
+                    let mut all_prices = HashMap::new();
+                    for (i, ts) in Timescale::ALL.iter().enumerate() {
+                        if let Some(prices) = self.price_histories[i].get_all_prices() {
+                            all_prices.insert(*ts, prices);
+                        } else {
+                            log::warn!("Price history for timescale {:?} is empty", Timescale::from_int(i));
+                            return None;
+                        }
+                    }
+                    all_prices
+                };
+
+                // This could also be achieved like this but it would be harder to debug - untested!
+                // let all_prices: [[Price; MAX_CANDLE_HISTORY]; Timescale::SIZE] = self.price_histories
+                //     .iter()
+                //     .map(|h| h.get_all_prices())
+                //     .collect::<Option<_>>()?;
+
+                // Generate validity timestamp
+                let time_of_validity_ms = time_utilities::get_current_epoch_time_ms();
+
+                // Generate registries
+                let psr: PriceSeriesRegistry = self.price_registry_provider.generate_price_series_registry(all_prices.clone(), time_of_validity_ms)?;
+                let fsr: FeatureSetRegistry = self.feature_registry_provider.generate_feature_set_registry(all_prices.clone(), time_of_validity_ms)?;
                 Some((psr, fsr))
             } else {
-                log::warn!("Price histories are not full, cannot generate registries");
+                log::warn!("Price histories are not valid, cannot generate registries");
                 None
             }
         } else {

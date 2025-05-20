@@ -5,16 +5,17 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::array;
+use std::collections::HashMap;
 
 // Package
 use serde::{Serialize, Deserialize};
 
 // Local
-use crate::messages::price_series::PriceSeries;
 use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
+use crate::messages::price_series::PriceSeries;
 use crate::utilities::time_utilities;
+use crate::SERIES_LENGTH;
 
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -23,48 +24,45 @@ pub struct PriceSeriesRegistry {
     is_valid:               bool,           // Are all series complete
     series_length:          usize,          // Length of a PriceSeries (all should be the same)
     time_of_validity_ms:    u64,            // Time of creation
-    data:                   [PriceSeries; Timescale::SIZE]
+    data:                   HashMap<Timescale, PriceSeries>
 }
 
 impl Default for PriceSeriesRegistry {
     fn default() -> Self {
-        // Generate an array of PriceSeries
-        let data: [PriceSeries; Timescale::SIZE] = array::from_fn(|_| {
-            PriceSeries::default()
-        });
+        let data: HashMap<Timescale, PriceSeries> = Timescale::ALL
+            .map(|ts| (ts, PriceSeries::default())).into();
+
         Self {
-            ticker: Ticker::BTCUSD,
+            ticker: Ticker::XRPUSD,
             is_valid: false,
-            series_length: data[0].get_series_length(),
+            series_length: SERIES_LENGTH,
             time_of_validity_ms: time_utilities::get_current_epoch_time_ms(),
-            data
+            data,
         }
     }
 }
 
 impl PriceSeriesRegistry {
-    pub fn random() -> Self {
-        // Generate an array of PriceSeries
-        let data: [PriceSeries; Timescale::SIZE] = array::from_fn(|index| {
-            let timescale = Timescale::from_int(index).expect("Invalid Timescale index");
-            PriceSeries::random(timescale)
-        });
+    pub fn new(ticker: Ticker, is_valid: bool, series_length: usize, time_of_validity_ms: u64, data: HashMap<Timescale, PriceSeries>) -> Self {
         Self {
-            ticker: Ticker::BTCUSD,
-            is_valid: false,
-            series_length: data[0].get_series_length(),
-            time_of_validity_ms: time_utilities::get_current_epoch_time_ms(),
+            ticker,
+            is_valid,
+            series_length,
+            time_of_validity_ms,
             data
         }
     }
 
-    pub fn get_price_series(&self, timescale: Timescale) -> &PriceSeries {
-        &self.data[timescale as usize]
+    pub fn get_price_series(&self, timescale: Timescale) -> PriceSeries {
+        self.data.get(&timescale).unwrap().clone()
     }
     pub fn get_time_of_validity_ms(&self) -> u64 {
         self.time_of_validity_ms
     }
     pub fn get_ticker(&self) -> Ticker {
         self.ticker
+    }
+    pub fn get_series_length(&self) -> usize{
+        self.series_length
     }
 }

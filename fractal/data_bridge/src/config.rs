@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 // Package
 use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
-use serde::{de, Deserialize};
+use serde::Deserialize;
 
 
 // Top level configuration
