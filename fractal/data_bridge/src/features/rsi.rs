@@ -14,6 +14,8 @@ use fractal_common::enums::timescale::Timescale;
 // Local
 use crate::features::feature::Feature;
 use crate::component::SERIES_LENGTH;
+use crate::component::MAX_CANDLE_HISTORY;
+
 
 /// The Relative Strength Index (RSI) is a momentum oscillator that measures the speed
 /// and change of price movements, typically used to identify overbought or oversold conditions.
@@ -95,6 +97,14 @@ impl Feature for RSI {
         feature
     }
 
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
+    }
+
     /// Computes the RSI values for the given price data.
     ///
     /// This function calculates the RSI for a series of historical price data using a rolling window approach.
@@ -109,7 +119,7 @@ impl Feature for RSI {
     /// # Returns
     ///
     /// `Ok(())` if the RSI values are successfully computed, or `Err(String)` if the input data is insufficient.
-    fn calculate(&mut self, prices: &[f32]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         // Ensure there is enough data to calculate the RSI
         if prices.len() < (self.period + SERIES_LENGTH + 1) {
             let error = format!(

@@ -14,6 +14,7 @@ use fractal_common::enums::timescale::Timescale;
 // Local
 use crate::features::feature::Feature;
 use crate::component::SERIES_LENGTH;
+use crate::component::MAX_CANDLE_HISTORY;
 
 
 /// A simple moving average (SMA) feature used for technical analysis of candlestick data.
@@ -102,6 +103,14 @@ impl Feature for SMA {
         feature
     }
 
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
+    }
+
     /// Computes the full SMA series from the provided historical price data.
     ///
     /// The input `prices` must be at least `period + SERIES_LENGTH` elements long,
@@ -115,7 +124,7 @@ impl Feature for SMA {
     ///
     /// * `Ok(())` - If the SMA series was successfully computed.
     /// * `Err(String)` - If the input does not contain enough data.
-    fn calculate(&mut self, prices: &[f32]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         if prices.len() < (self.period + SERIES_LENGTH) {
             let error = format!("Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,

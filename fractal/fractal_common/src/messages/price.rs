@@ -56,7 +56,7 @@ impl Price {
         }
     }
 
-    pub fn new(timestamp_ms: u64, open: f32, close: f32, high: f32, low: f32, volume: f32) -> Self {
+    pub fn new(timestamp_ms: u64, open: f32, close: f32, high: f32, low: f32, volume: f32, trades: u32) -> Self {
         Self {
             timestamp_ms,
             open,
@@ -64,7 +64,7 @@ impl Price {
             high,
             low,
             volume,
-            trades: 0,
+            trades,
             is_valid: false
         }
     }
@@ -137,6 +137,8 @@ impl Price {
     //         high: raw_high as f32,
     //         low: raw_low as f32,
     //         volume: raw_volume as f32,
+    //         trades: 0,
+    //         is_valid: false, // <-- Add this line
     //     })
     // }
 }

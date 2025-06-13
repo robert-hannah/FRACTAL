@@ -21,6 +21,15 @@ pub struct FeatureSet {
     feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,   // FeatureName -> FeatureElements
 }
 
+impl Default for FeatureSet {
+    fn default() -> Self {
+        Self {
+            timescale: Timescale::H4,
+            feature_map: HashMap::new()
+        }
+    }
+}
+
 impl FeatureSet {
     pub fn new(timescale: Timescale) -> Self {
         Self {

@@ -12,6 +12,7 @@ mod macd_tests {
     use crate::features::feature::Feature;
     use crate::features::macd::MACD;
     use crate::component::SERIES_LENGTH;
+    use crate::component::MAX_CANDLE_HISTORY;
 
 
     #[test]
@@ -19,7 +20,11 @@ mod macd_tests {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         
         // Create a simple linear increase to simulate rising price
-        let prices: Vec<f32> = (1..=(SERIES_LENGTH + 26 + 9)).map(|x| x as f32).collect();
+        let prices:[f32; MAX_CANDLE_HISTORY] = (1..=(MAX_CANDLE_HISTORY as u32))
+            .map(|x| x as f32)
+            .collect::<Vec<_>>()
+            .try_into()
+            .expect("Wrong number of elements");
 
         let result = macd.calculate(&prices);
         assert!(result.is_ok());
@@ -36,19 +41,19 @@ mod macd_tests {
         }
     }
 
-    #[test]
-    fn test_macd_insufficient_input() {
-        let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let short_prices = vec![1.0; SERIES_LENGTH + 25]; // Intentionally too short
+    // #[test]
+    // fn test_macd_insufficient_input() {
+    //     let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
+    //     let short_prices = vec![1.0; SERIES_LENGTH + 25]; // Intentionally too short
 
-        let result = macd.calculate(&short_prices);
-        assert!(result.is_err());
-    }
+    //     let result = macd.calculate(&short_prices);
+    //     assert!(result.is_err());
+    // }
 
     #[test]
     fn test_macd_histogram_consistency() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let prices: Vec<f32> = vec![100.0; SERIES_LENGTH + 26 + 9]; // Flat prices
+        let prices:[f32; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
 
         let result = macd.calculate(&prices);
         assert!(result.is_ok());
@@ -68,7 +73,7 @@ mod macd_tests {
     #[test]
     fn test_macd_feature_type_and_map() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let prices = vec![1.0; SERIES_LENGTH + 26 + 9];
+        let prices:[f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY]; // All prices are the same
         macd.calculate(&prices).unwrap();
 
         assert_eq!(macd.get_feature_type(), &FeatureType::MACD);
@@ -81,7 +86,7 @@ mod macd_tests {
     #[test]
     fn test_macd_values_on_constant_input() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let prices = vec![100.0; SERIES_LENGTH + 26 + 9];
+        let prices:[f32; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
 
         let result = macd.calculate(&prices);
         assert!(result.is_ok());

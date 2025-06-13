@@ -53,6 +53,18 @@ impl Timescale {
         }
     }
 
+    pub fn from_string(value: &str) -> Option<Timescale> {
+        match value {
+            "M1"  => Some(Timescale::M1),
+            "M5"  => Some(Timescale::M5),
+            "M15" => Some(Timescale::M15),
+            "M30" => Some(Timescale::M30),
+            "H1"  => Some(Timescale::H1),
+            "H4"  => Some(Timescale::H4),
+            _     => None
+        }
+    }
+
     pub fn from_int(index: usize) -> Option<Timescale> {
         match index {
             0 => Some(Timescale::M1),

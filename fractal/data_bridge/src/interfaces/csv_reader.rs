@@ -5,6 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::collections::HashMap;
 use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::fs::File;
@@ -28,6 +29,8 @@ pub struct CSVReader {
     price_tx: Sender<Price>,
     file_path: String,
     delimiter: char,
+    fast_forward: bool,
+    fast_forward_minute_count: usize,
     delay_ms: u64
 }
 
@@ -44,6 +47,8 @@ impl CSVReader {
             price_tx,
             file_path: config.component.csv_reader_params.file_path.clone(),
             delimiter: config.component.csv_reader_params.delimiter,
+            fast_forward: config.component.csv_reader_params.fast_forward,
+            fast_forward_minute_count: config.component.csv_reader_params.fast_forward_minute_count,
             delay_ms: config.component.csv_reader_params.delay_ms
         }
     }
@@ -58,15 +63,55 @@ impl CSVReader {
             .delimiter(self.delimiter as u8)
             .from_reader(file);
 
-        for (i, record) in rdr.deserialize::<Price>().enumerate() {
+        // Get headers so you know the keys
+        let headers = rdr.headers().expect("Failed to read CSV headers").clone();
+
+        let header_map: HashMap<&str, usize> = headers
+            .iter()
+            .enumerate()
+            .map(|(i, h)| (h, i))
+            .collect();
+
+        macro_rules! parse_field {
+            ($rec:expr, $map:expr, $key:expr) => {
+                $rec.get(*$map.get($key).expect(&format!("Missing header: {}", $key)))
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or_default()
+            };
+        }
+
+        for (i, result) in rdr.records().enumerate() {
             if self.container_state.load(Ordering::SeqCst) == ContainerState::ShuttingDown as usize {
                 log::info!("CSVReader: Detected shutdown, exiting loop.");
                 break;
             }
+
+            let record = match result {
+                Ok(r) => r,
+                Err(e) => {
+                    log::warn!("Failed to read record at line {}: {}", i, e);
+                    continue;
+                }
+            };
+
+            let price = Price::new(
+                parse_field!(record, header_map, "timestamp_ms"),
+                parse_field!(record, header_map, "open"),
+                parse_field!(record, header_map, "close"),
+                parse_field!(record, header_map, "high"),
+                parse_field!(record, header_map, "low"),
+                parse_field!(record, header_map, "volume"),
+                parse_field!(record, header_map, "trades"),
+            );
+
+            if self.fast_forward && i < self.fast_forward_minute_count {
+                log::info!("CSVReader: Fast forwarding through records: {}/{}", i, self.fast_forward_minute_count);
+                sleep(Duration::from_millis(1)).await;
+            } else {
+                sleep(Duration::from_millis(self.delay_ms)).await;
+            }
             
-            let price_data = record.expect(&format!("Failed to deserialise record at line {}", i));
-            self.send_price(price_data).await;
-            sleep(Duration::from_millis(self.delay_ms)).await;
+            self.send_price(price).await;
         }
     }
 

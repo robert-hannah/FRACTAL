@@ -26,6 +26,21 @@ pub struct FeatureSetRegistry {
     data:                   HashMap<Timescale, FeatureSet>
 }
 
+impl Default for FeatureSetRegistry {
+    fn default() -> Self {
+        let data: HashMap<Timescale, FeatureSet> = Timescale::ALL
+            .map(|ts| (ts, FeatureSet::default())).into();
+
+        Self {
+            ticker: Ticker::XRPUSD,
+            is_valid: false,
+            series_length: SERIES_LENGTH,
+            time_of_validity_ms: 0,
+            data,
+        }
+    }
+}
+
 impl FeatureSetRegistry {
     pub fn new(ticker: Ticker, is_valid: bool, time_of_validity_ms: u64, data: HashMap<Timescale, FeatureSet>) -> Self {
         Self {

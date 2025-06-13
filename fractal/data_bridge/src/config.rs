@@ -74,6 +74,8 @@ pub struct KrakenWsParams {
 pub struct CSVReaderParams {
     pub file_path: String,
     pub delimiter: char,
+    pub fast_forward: bool,
+    pub fast_forward_minute_count: usize,
     pub delay_ms: u64
 }
 
@@ -83,7 +85,7 @@ pub struct InputDataDirective {
     pub securities: Vec<Security>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Security {
     pub ticker: String,
 
@@ -91,7 +93,7 @@ pub struct Security {
     pub timescales: Vec<Timescale>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Timescale {
     pub name: String,
 
@@ -99,7 +101,7 @@ pub struct Timescale {
     pub features: Vec<Feature>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Feature {
     pub name: String,
 
@@ -107,7 +109,7 @@ pub struct Feature {
     pub params: HashMap<String, String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct DataValidation {
     pub percentage_tolerance: f32,
     pub modified_z_score_threshold: f32,

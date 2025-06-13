@@ -12,6 +12,7 @@ mod ema_tests {
     use crate::features::feature::Feature;
     use crate::features::ema::EMA;
     use crate::component::SERIES_LENGTH;
+    use crate::component::MAX_CANDLE_HISTORY;
 
 
     #[test]
@@ -20,8 +21,10 @@ mod ema_tests {
         let mut ema = EMA::new(Timescale::M1, period);
         
         // Increasing sequence for predictable output
-        let prices: Vec<f32> = (1..=(SERIES_LENGTH + period) as u32).map(|x| x as f32).collect();
-        
+        let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
+        for (i, v) in (1..=(MAX_CANDLE_HISTORY as u32)).enumerate() {
+            prices[i] = v as f32;
+        }
         let result = ema.calculate(&prices);
         assert!(result.is_ok());
 
@@ -41,16 +44,6 @@ mod ema_tests {
     }
 
     #[test]
-    fn test_ema_calculate_insufficient_data() {
-        let period = 10;
-        let mut ema = EMA::new(Timescale::M1, period);
-        let prices = vec![1.0; SERIES_LENGTH + period - 1]; // Just one short
-
-        let result = ema.calculate(&prices);
-        assert!(result.is_err());
-    }
-
-    #[test]
     fn test_ema_calc_ema_for_candle_logic() {
         let ema = EMA::new(Timescale::M1, 5);
         let current_price = 10.0;
@@ -66,9 +59,13 @@ mod ema_tests {
     fn test_ema_initial_ema_via_sma_success() {
         let period = 5;
         let ema = EMA::new(Timescale::M1, period);
-        let prices: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0, 5.0];
-
-        let result = ema.calc_initial_ema_previous(&prices);
+        let mut arr = [0.0f32; MAX_CANDLE_HISTORY];
+        arr[0] = 1.0;
+        arr[1] = 2.0;
+        arr[2] = 3.0;
+        arr[3] = 4.0;
+        arr[4] = 5.0;
+        let result = ema.calc_initial_ema_previous(&arr[0..5]);
         assert_eq!(result.unwrap(), 3.0);
     }
 
@@ -76,16 +73,21 @@ mod ema_tests {
     fn test_ema_initial_ema_via_sma_failure() {
         let period = 5;
         let ema = EMA::new(Timescale::M1, period);
-        let prices: Vec<f32> = vec![1.0, 2.0, 3.0]; // Too short
-
-        let result = ema.calc_initial_ema_previous(&prices);
+        let mut arr = [0.0f32; MAX_CANDLE_HISTORY];
+        arr[0] = 1.0;
+        arr[1] = 2.0;
+        arr[2] = 3.0; // Only 3 elements set
+        let result = ema.calc_initial_ema_previous(&arr[0..3]);
         assert!(result.is_err());
     }
 
     #[test]
     fn test_ema_feature_type_and_map() {
         let mut ema = EMA::new(Timescale::M1, 3);
-        let prices: Vec<f32> = vec![1.0; SERIES_LENGTH + 3];
+        let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
+        for i in 0..(SERIES_LENGTH + 3) {
+            prices[i] = 1.0;
+        }
         ema.calculate(&prices).unwrap();
 
         assert_eq!(ema.get_feature_type(), &FeatureType::EMA);

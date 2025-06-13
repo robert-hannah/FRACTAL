@@ -21,7 +21,8 @@ mod tests {
             close,
             high, 
             low,
-            10.0
+            10.,
+            0
         )
     }
 

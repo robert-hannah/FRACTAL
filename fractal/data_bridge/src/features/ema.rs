@@ -15,6 +15,7 @@ use fractal_common::enums::timescale::Timescale;
 use crate::features::feature::Feature;
 use crate::features::sma::SMA;
 use crate::component::SERIES_LENGTH;
+use crate::component::MAX_CANDLE_HISTORY;
 
 
 /// Represents an Exponential Moving Average (EMA) feature used for technical analysis
@@ -107,6 +108,14 @@ impl Feature for EMA {
         feature
     }
 
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
+    }
+
     /// Calculates the full EMA series for a given slice of price data.
     ///
     /// # Arguments
@@ -120,7 +129,7 @@ impl Feature for EMA {
     /// # Notes
     /// - The EMA series is calculated from oldest to most recent.
     /// - The first EMA is seeded using a Simple Moving Average over the period.
-    fn calculate(&mut self, prices: &[f32]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         if prices.len() < (self.period + SERIES_LENGTH) {
             let error = format!("Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,

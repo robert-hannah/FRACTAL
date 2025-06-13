@@ -16,6 +16,7 @@ use fractal_common::enums::timescale::Timescale;
 use crate::features::feature::Feature;
 use crate::features::ema::EMA;
 use crate::component::SERIES_LENGTH;
+use crate::component::MAX_CANDLE_HISTORY;
 
 
 /// Represents the MACD (Moving Average Convergence Divergence) indicator,
@@ -97,6 +98,14 @@ impl Feature for MACD {
         feature
     }
 
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
+    }
+
     /// Calculates the MACD line, signal line, and histogram from a slice of historical price data.
     ///
     /// # Arguments
@@ -109,7 +118,7 @@ impl Feature for MACD {
     ///     - the input data is too short,
     ///     - or an internal EMA calculation fails,
     ///     - or slice-to-array conversion fails.
-    fn calculate(&mut self, prices: &[f32]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         let max_period = max(self.macd_period_a, max(self.macd_period_b, self.signal_period));
         if prices.len() < (max_period + SERIES_LENGTH) {
             let error = format!( "Not enough data to calculate {}. Required: {}, Provided: {}",

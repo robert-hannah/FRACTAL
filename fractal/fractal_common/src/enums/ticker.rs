@@ -15,3 +15,14 @@ pub enum Ticker {
     LTCUSD = 2,
     XRPUSD = 3
 }
+
+impl Ticker {
+    pub fn to_string(&self) -> String {
+        match self {
+            Ticker::BTCUSD => "BTCUSD".to_string(),
+            Ticker::ETHUSD => "ETHUSD".to_string(),
+            Ticker::LTCUSD => "LTCUSD".to_string(),
+            Ticker::XRPUSD => "XRPUSD".to_string(),
+        }
+    }
+}

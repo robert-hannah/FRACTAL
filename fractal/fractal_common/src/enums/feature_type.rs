@@ -15,3 +15,24 @@ pub enum FeatureType {
     MACD                = 2,
     RSI                 = 3
 }
+
+impl FeatureType {
+    pub fn from_string(value: &str) -> Option<FeatureType> {
+        match value {
+            "SMA" => Some(FeatureType::SMA),
+            "EMA" => Some(FeatureType::EMA),
+            "MACD" => Some(FeatureType::MACD),
+            "RSI" => Some(FeatureType::RSI),
+            _ => None
+        }
+    }
+
+    pub fn to_string(&self) -> String {
+        match self {
+            FeatureType::SMA => "SMA".to_string(),
+            FeatureType::EMA => "EMA".to_string(),
+            FeatureType::MACD => "MACD".to_string(),
+            FeatureType::RSI => "RSI".to_string()
+        }
+    }
+}

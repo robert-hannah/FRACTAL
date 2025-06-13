@@ -18,7 +18,8 @@ mod tests {
             val, 
             val, 
             val, 
-            val
+            val,
+            0
         )
     }
 
@@ -86,9 +87,9 @@ mod tests {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {
-            past.push(make_price(100.0 + i as f32, 1000 + i));
+            past.push(make_price(1809.5 + i as f32, 1000 + i));
         }
-        let outlier = make_price(116.0, 2000);
+        let outlier = make_price(1850.0, 2000);
         assert!(!validator.check_for_statistical_outliers(&outlier, past));
     }
 

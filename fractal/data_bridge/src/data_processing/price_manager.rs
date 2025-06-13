@@ -41,6 +41,7 @@ pub struct PriceManager {
 
 impl PriceManager {
     pub fn new(config: StdArc<Config>, ticker: Ticker) -> Self {
+        let ticker_str = ticker.to_string();
         Self {
             data_validator: DataValidator::new(
                 config.component.data_validation.percentage_tolerance, 
@@ -54,7 +55,12 @@ impl PriceManager {
                 ticker.clone()
             ),
             feature_registry_provider: FeatureRegistryProvider::new(
-                ticker
+                ticker.clone(),
+                config.component.input_data_directive.securities
+                    .iter()
+                    .find(|s| s.ticker == ticker_str)
+                    .expect("Ticker not found in securities")
+                    .clone()
             )
         }
     }
@@ -65,6 +71,8 @@ impl PriceManager {
         price.set_is_valid(self.data_validator.validate(&price, self.price_histories[Timescale::M1.to_index()].get_first_count_prices(10)));
 
         if price.is_valid() { 
+            log::debug!("DataBridge validated price at {} for ticker BTCUSD", price.get_timestamp_ms());
+
             // Update price histories with the new price
             for history in self.price_histories.iter_mut() {
                 history.handle_price_update(price.clone());
@@ -102,7 +110,7 @@ impl PriceManager {
                 let fsr: FeatureSetRegistry = self.feature_registry_provider.generate_feature_set_registry(all_prices.clone(), time_of_validity_ms)?;
                 Some((psr, fsr))
             } else {
-                log::warn!("Price histories are not valid, cannot generate registries");
+                log::warn!("Price histories are not complete, cannot generate registries");
                 None
             }
         } else {

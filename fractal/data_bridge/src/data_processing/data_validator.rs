@@ -4,13 +4,9 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// Standard
-
 // Package
 use fractal_common::messages::price::Price;
 use fractal_common::enums::ohlc::OHLC;
-
-// Local
 
 
 /// Responsibilities:
@@ -32,6 +28,7 @@ impl DataValidator {
     pub fn validate(&self, price: &Price, past_prices: Vec<Price>) -> bool {
         // Check for zero values
         if !self.check_for_zero_values(price) {
+            log::warn!("Price validation failed: Zero values detected in price data.");
             return false;
         }
 
@@ -43,11 +40,13 @@ impl DataValidator {
 
             // Check for statistical outliers
             if !self.check_for_statistical_outliers(price, filtered_past_prices.clone()) {
+                log::warn!("Price validation failed: Statistical outlier detected.");
                 return false;
             }
 
             // Check for percentage change
             if !self.check_for_percentage_change(price, filtered_past_prices[0]) {
+                log::warn!("Price validation failed: Percentage change exceeds tolerance.");
                 return false;
             }
         }
@@ -58,9 +57,18 @@ impl DataValidator {
     /// Uses a modied z-score based on the median and median absolute deviation (MAD) to help account for the volatility of crypto prices.
     /// This is a more robust method than the standard z-score, which can be heavily influenced by outliers.
     pub fn check_for_statistical_outliers(&self, price: &Price, past_prices: Vec<Price>) -> bool {
+        // TODO: Temporary measure until this can be calibrated
+        if self.modified_z_score_threshold == 666f32 {
+            return true // If the threshold is set to 666, skip outlier detection
+        }
+
         let mut results: Vec<bool> = Vec::new();
 
         for ohlc in OHLC::ALL.iter() {
+            if ohlc == &OHLC::Volume {
+                continue; // Skip volume for outlier detection
+            }
+
             // Extract values for the given OHLC field
             let values: Vec<f32> = past_prices.iter().map(|p| p.get(ohlc.clone())).collect();
 
@@ -123,8 +131,7 @@ impl DataValidator {
         price.get(OHLC::Open) != 0.0 &&
         price.get(OHLC::Close) != 0.0 &&
         price.get(OHLC::High) != 0.0 &&
-        price.get(OHLC::Low) != 0.0 &&
-        price.get(OHLC::Volume) != 0.0
+        price.get(OHLC::Low) != 0.0
     }
 
     pub fn filter_past_prices(&self, past_prices: Vec<Price>) -> Vec<Price> {

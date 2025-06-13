@@ -65,10 +65,13 @@ impl PriceHistory {
     pub fn is_valid_history(&self) -> bool {
         // Check if the history is empty
         if self.all_price_data.is_empty() {
+            log::warn!("Price history is empty for timescale: {}", self.timescale.to_string());
             return false;
         }
 
         if self.all_price_data.len() != MAX_CANDLE_HISTORY {
+            log::warn!("Price history for {}: {}/{}", 
+                self.timescale.to_string(), self.all_price_data.len(), MAX_CANDLE_HISTORY);
             return false;
         }
 
@@ -77,6 +80,7 @@ impl PriceHistory {
 
             // Check the candle timestamps are continuous
             if self.all_price_data[i].get_timestamp_ms() != self.all_price_data[i - 1].get_timestamp_ms() - time_delta {
+                log::warn!("Price history timestamps are not continuous for timescale: {}", self.timescale.to_string());
                 return false;
             }
 

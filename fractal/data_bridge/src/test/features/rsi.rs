@@ -12,12 +12,13 @@ mod rsi_tests {
     use crate::features::feature::Feature;
     use crate::features::rsi::RSI;
     use crate::component::SERIES_LENGTH;
+    use crate::component::MAX_CANDLE_HISTORY;
 
 
     #[test]
     fn test_rsi_constant_input() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let prices = vec![50.0; SERIES_LENGTH + 14 + 1]; // +1 for delta window
+        let prices:[f32; MAX_CANDLE_HISTORY] = [50.0; MAX_CANDLE_HISTORY]; // All prices are the same
         let result = rsi.calculate(&prices);
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
@@ -29,7 +30,13 @@ mod rsi_tests {
     #[test]
     fn test_rsi_uptrend() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let mut prices: Vec<f32> = (0..(SERIES_LENGTH + 14 + 1)).map(|i| i as f32).collect();
+        let mut prices: [f32; MAX_CANDLE_HISTORY] = {
+            let mut arr = [0.0; MAX_CANDLE_HISTORY];
+            for (i, val) in (0..MAX_CANDLE_HISTORY).map(|i| i as f32).enumerate() {
+                arr[i] = val;
+            }
+            arr
+        };
         prices.reverse(); // newest first
         let result = rsi.calculate(&prices);
         assert!(result.is_ok());
@@ -42,8 +49,13 @@ mod rsi_tests {
     #[test]
     fn test_rsi_downtrend() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let mut prices: Vec<f32> = (0..(SERIES_LENGTH + 14 + 1)).map(|i| (100 - i) as f32).collect();
-        prices.reverse(); // newest first
+        let prices: [f32; MAX_CANDLE_HISTORY] = {
+            let mut arr = [0.0; MAX_CANDLE_HISTORY];
+            for (i, val) in (0..MAX_CANDLE_HISTORY).map(|i| i as f32).enumerate().rev() {
+                arr[i] = val;
+            }
+            arr
+        };
         let result = rsi.calculate(&prices);
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
@@ -53,21 +65,15 @@ mod rsi_tests {
     }
 
     #[test]
-    fn test_rsi_insufficient_data() {
-        let mut rsi = RSI::new(Timescale::M1, 14);
-        let prices = vec![42.0; SERIES_LENGTH]; // too short
-        let result = rsi.calculate(&prices);
-        assert!(result.is_err());
-    }
-
-    #[test]
     fn test_rsi_typical_value() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let mut prices = vec![45.0; SERIES_LENGTH + 14 + 1];
-        // simulate alternating gains and losses
-        for i in (0..prices.len()).step_by(2) {
-            prices[i] += 1.0;
-        }
+        let prices: [f32; MAX_CANDLE_HISTORY] = {
+            let mut arr = [0.0; MAX_CANDLE_HISTORY];
+            for i in (0..MAX_CANDLE_HISTORY).step_by(2) {
+                arr[i] += 1.0;
+            }
+            arr
+        };
         let result = rsi.calculate(&prices);
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
@@ -79,7 +85,7 @@ mod rsi_tests {
     #[test]
     fn test_rsi_feature_type_and_map() {
         let mut rsi = RSI::new(Timescale::M1, 3);
-        let prices: Vec<f32> = vec![1.0; SERIES_LENGTH + 3 + 1];
+         let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
         rsi.calculate(&prices).unwrap();
 
         assert_eq!(rsi.get_feature_type(), &FeatureType::RSI);

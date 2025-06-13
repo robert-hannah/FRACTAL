@@ -14,7 +14,6 @@ use serde::{Serialize, Deserialize};
 use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
 use crate::messages::price_series::PriceSeries;
-use crate::utilities::time_utilities;
 use crate::SERIES_LENGTH;
 
 
@@ -36,7 +35,7 @@ impl Default for PriceSeriesRegistry {
             ticker: Ticker::XRPUSD,
             is_valid: false,
             series_length: SERIES_LENGTH,
-            time_of_validity_ms: time_utilities::get_current_epoch_time_ms(),
+            time_of_validity_ms: 0,
             data,
         }
     }
