@@ -94,7 +94,10 @@ impl FeatureRegistryProvider {
         }
 
         // Create and return FeatureSetRegistry
-        log::info!("FeatureRegistryProvider: Generated feature set registry for ticker: {}, {} features calculated!", self.ticker.to_string(), feature_sets.len());
+        // log::info!("FeatureRegistryProvider: Generated feature set registry for ticker: {}, {} features calculated!", self.ticker.to_string(), feature_sets.len());
+        // log::warn!("FeatureRegistryProvider: FeatureSetRegistry is {} KB in size!", 
+        //               std::mem::size_of_val(FeatureSetRegistry::new(self.ticker.clone(), true, time_of_validity_ms, feature_sets)) as f64 / 1024.0);
+        //            Note: This was about 0.08KB last time I checked! ...this might be wrong actually. Eitherway, this is about 1/5 fo the size of a PriceSeriesRegistry
         Some(FeatureSetRegistry::new(self.ticker.clone(), true, time_of_validity_ms, feature_sets))
     }
 }

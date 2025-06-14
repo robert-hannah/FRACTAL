@@ -22,7 +22,7 @@
                     <profit_factor>1.5</profit_factor>
                 </configuration>
             </agent>
-            <agent>
+            <!-- <agent>
                 <name>StatisticalArbitrage2</name>
                 <class>Logical</class>
                 <version>0.1</version>
@@ -41,7 +41,7 @@
                     <loss_factor>0.5</loss_factor>
                     <profit_factor>1.5</profit_factor>
                 </configuration>
-            </agent>
+            </agent> -->
         </agents>
     </component>
 </configuration>

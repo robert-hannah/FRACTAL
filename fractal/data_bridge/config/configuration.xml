@@ -21,7 +21,7 @@
             <file_path>data_bridge/src/test_data/BTCUSD_1.csv</file_path>
             <delimiter>,</delimiter>
             <fast_forward>true</fast_forward>
-            <fast_forward_minute_count>59800</fast_forward_minute_count>
+            <fast_forward_minute_count>59150</fast_forward_minute_count>
             <delay_ms>1000</delay_ms>
         </csv_reader_params>
 
@@ -54,6 +54,7 @@
             <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->
             <modified_z_score_threshold>666</modified_z_score_threshold>  <!-- No idea how to calibrate this, 666 is a hardcoded bypass value -->
             <min_history_size>3</min_history_size>
+            <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->
         </data_validation>
 
     </component>

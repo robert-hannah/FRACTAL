@@ -19,15 +19,17 @@ use crate::component::MAX_CANDLE_HISTORY;
 pub struct PriceHistory {
     timescale: Timescale,
     all_price_data: VecDeque<Price>,  // Additionally, good to avoid arrays here as this could lead to stack overflow
-    current_candle_time: u64
+    current_candle_time: u64,
+    validate_continuous_history: bool,
 }
 
 impl PriceHistory {
-    pub fn new(timescale: Timescale) -> Self {
+    pub fn new(timescale: Timescale, validate_continuous_history: bool) -> Self {
         Self {
             timescale,
             all_price_data: VecDeque::with_capacity(MAX_CANDLE_HISTORY),
-            current_candle_time: 0
+            current_candle_time: 0,
+            validate_continuous_history
         }
     }
 
@@ -79,9 +81,12 @@ impl PriceHistory {
         for i in 1..self.all_price_data.len() {
 
             // Check the candle timestamps are continuous
-            if self.all_price_data[i].get_timestamp_ms() != self.all_price_data[i - 1].get_timestamp_ms() - time_delta {
-                log::warn!("Price history timestamps are not continuous for timescale: {}", self.timescale.to_string());
-                return false;
+            // Will disable this for test data as it's not always continuous
+            if self.validate_continuous_history {
+                if self.all_price_data[i].get_timestamp_ms() != self.all_price_data[i - 1].get_timestamp_ms() - time_delta {
+                    log::warn!("Price history timestamps are not continuous for timescale: {}", self.timescale.to_string());
+                    return false;
+                }
             }
 
             // Check if the candle is valid

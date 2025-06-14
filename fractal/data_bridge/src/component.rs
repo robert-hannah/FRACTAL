@@ -100,10 +100,12 @@ impl Run for Component {
                 }
                 Some(message) = price_data_rx.recv() => {
                     log::trace!("{} Price message from data feed: {:?}", self.config.container.name, message);
-                    if let Some(result) = self.process_price_update(message).await {
+                    if let Some(results) = self.process_price_update(message).await {
                         let from_location = format!("{} CSV reader", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
-                        add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        for result in results {
+                            add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        }
                     }
                 }
                 _ = self.container_state_notify.notified() => {
@@ -147,7 +149,7 @@ impl Component {
             }
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
                 log::debug!("{} has created a PriceSeriesRegistry", self.config.container.name);
-                return Some(ClientBrokerMessage::new("TradeEngine", ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
+                return Some(ClientBrokerMessage::new(vec!["TradeEngine"], ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
             }
             // Component specific message handlers go here!
             _ => {
@@ -160,7 +162,7 @@ impl Component {
         None
     }
 
-    async fn process_price_update(&mut self, price: Price) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    async fn process_price_update(&mut self, price: Price) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
         log::debug!("{} has received a Price message: {:?}", self.config.container.name, price);
         // Send to price entry for the following:
             // Clean data
@@ -170,13 +172,12 @@ impl Component {
             
         // Will auto return None if there's any problems becasue of "?"
         let update_tuple: (PriceSeriesRegistry, FeatureSetRegistry) = self.price_manager.handle_price_update(price)?;
-
-        // Extact registries
-        let price_series_registry = update_tuple.0;
-        // let feature_set_registry = update_tuple.1;
         log::debug!("{} has successfully created a PriceSeriesRegistry and FeatureSetRegistry", self.config.container.name);
 
-        // Send to TE
-        return Some(ClientBrokerMessage::new("TradeEngine", ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
+        // Extract and send to TradeEngine
+        return Some(vec![
+            ClientBrokerMessage::new(vec!["TradeEngine"], ContainerMessage::PriceSeriesRegistryMsg(update_tuple.0)),
+            ClientBrokerMessage::new(vec!["TradeEngine"], ContainerMessage::FeatureSetRegistryMsg(update_tuple.1))
+        ]);
     }
 }

@@ -78,16 +78,22 @@ where T: Clone + Serialize + Debug
                             // Listen for incoming messages from tokio mpsc channel
                             // Using select and tokio as messages can be sent instantly
                             Some(message) = self.client_rx.recv() => {
-                                let bytes = match serialiser::serialise_message(&message) {
-                                    Ok(bytes) => bytes,
+                                let payload = match serialiser::serialise_message(&message) {
+                                    Ok(payload) => payload,
                                     Err(e) => {
                                         log::error!("Failed to serialise message: {:?} \n{:?}", e, message);
                                         continue; // Skip this message and try the next one
                                     }
                                 };
+
+                                // Length-prefix the payload
+                                let len = (payload.len() as u32).to_be_bytes(); // 4-byte big-endian length
+                                let mut framed_msg = Vec::with_capacity(4 + payload.len());
+                                framed_msg.extend_from_slice(&len);
+                                framed_msg.extend_from_slice(&payload);
                                 
                                 // Send message
-                                match stream.write_all(&bytes).await {
+                                match stream.write_all(&framed_msg).await {
                                     Ok(_) => {
                                         // Optional debug
                                         // log::debug!("Message sent: {:?}", message);

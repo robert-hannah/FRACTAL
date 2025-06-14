@@ -78,13 +78,15 @@ where T: Debug + Send + 'static + DeserializeOwned + Sync + Clone + Serialize
 
     pub async fn handle_message(&self, message: ClientBrokerMessage<T>) {
         if self.messaging_active {
-            if let Some(sender) = self.client_senders.get(&message.target_client) {
-                add_to_tx_with_retry(&sender, &message.message, "ClientBroker", &message.target_client).await;
-            } else {
-                log::error!("Unknown TargetClient: {}", message.target_client);
+            for target_client in &message.target_clients {
+                if let Some(sender) = self.client_senders.get(target_client) {
+                    add_to_tx_with_retry(&sender, &message.message, "ClientBroker", &target_client).await;
+                } else {
+                    log::error!("Unknown TargetClient: {}", target_client);
+                }
             }
         } else {
-            log::trace!("Message to {} blocked by inacitve ClientBroker", message.target_client);
+            log::trace!("Message to {} blocked by inactive ClientBroker", message.target_clients.concat());
         }
     }
 

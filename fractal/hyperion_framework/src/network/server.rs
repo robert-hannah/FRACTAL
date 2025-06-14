@@ -109,7 +109,8 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
     //    STATIC: Deserialise incoming messages from clients
     // ========================================================================
     async fn handle_stream_notification(arc_server: &StdArc<Self>, mut stream: TcpStream) {
-        let mut buf = [0u8; 65_536];  // This buffer can be increased/reduced depending on use case (currently 64KB)
+        let mut buf = vec![0u8; 65_536];  // This buffer can be increased/reduced depending on use case (currently 64KB) - is a vec to put it on heap
+        let mut message_buf = Vec::new();   // Persistent buffer for accumulating message bytes - for handling partial messages
         
         loop {
             tokio::select! {
@@ -122,27 +123,42 @@ where T: Clone + Send + Serialize + DeserializeOwned + Sync + 'static {
                         Ok(0) => {
                             log::info!("Client disconnected gracefully.");
                             break;
-                        },
+                        }
                         Ok(n) => {
-                            match serialiser::deserialise_message(&buf[..n]) {
-                                Ok(msg) => {
-                                    add_to_tx_with_retry(&arc_server.server_tx, &msg, "Server", "Main").await;
+                            message_buf.extend_from_slice(&buf[..n]);
+
+                            // Attempt to process all complete messages
+                            while message_buf.len() >= 4 {
+                                // Read the length prefix (first 4 bytes)
+                                let len_bytes = &message_buf[..4];
+                                let msg_len = u32::from_be_bytes(len_bytes.try_into().unwrap()) as usize;
+
+                                // Do we have the full message yet?
+                                if message_buf.len() < 4 + msg_len {
+                                    break; // Wait for more data
                                 }
-                                Err(e) => {
-                                    log::error!("Failed to deserialise message: {:?}", e);
-                                    continue;
+
+                                // Extract message bytes and remove them from the buffer
+                                let msg_bytes = message_buf[4..4 + msg_len].to_vec();
+                                message_buf.drain(..4 + msg_len);
+
+                                // Try to deserialize
+                                match serialiser::deserialise_message(&msg_bytes) {
+                                    Ok(msg) => {
+                                        add_to_tx_with_retry(&arc_server.server_tx, &msg, "Server", "Main").await;
+                                    }
+                                    Err(e) => {
+                                        log::warn!("Message (raw): {}", String::from_utf8_lossy(&msg_bytes));
+                                        log::error!("Failed to deserialise message: {:?}", e);
+                                        continue;
+                                    }
                                 }
                             }
-                        },
+                        }
                         Err(e) => {
                             log::error!("Failed to read from socket; err = {:?}", e);
                             break;
                         }
-                        // Err(_) => {
-                        //     log::warn!("Client connection timed out due to inactivity.");
-                        //     break;
-                        // }
-                        
                     }
                 }
             }

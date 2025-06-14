@@ -49,8 +49,8 @@ impl PriceManager {
                 config.component.data_validation.min_history_size
             ),
             price_histories: Timescale::ALL.map(
-                |ts| PriceHistory::new(ts)
-            ),
+                |ts| PriceHistory::new(ts, config.component.data_validation.validate_continuous_history)
+            ),  
             price_registry_provider: PriceRegistryProvider::new(
                 ticker.clone()
             ),

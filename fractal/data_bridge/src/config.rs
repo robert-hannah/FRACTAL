@@ -113,5 +113,6 @@ pub struct Feature {
 pub struct DataValidation {
     pub percentage_tolerance: f32,
     pub modified_z_score_threshold: f32,
-    pub min_history_size: usize
+    pub min_history_size: usize,
+    pub validate_continuous_history: bool
 }
