@@ -5,7 +5,6 @@ packages=("mission_control" "data_bridge" "trade_engine" "trade_controller")
 # Matching display names for meta info (same order as packages)
 display_names=("MissionControl" "DataBridge" "TradeEngine" "TradeController")
 
-
 # Absolute path to workspace root
 workspace_root="$(pwd)"
 echo "Workspace root: $workspace_root"
@@ -24,54 +23,47 @@ done
 
 echo "✅ All packages built successfully. Launching executables..."
 
-# Window positioning
+# Window positioning (optional, gnome-terminal doesn't guarantee exact pixel position)
 start_x=0
 start_y=0
-offset_x=840    # horizontal spacing
-offset_y=497    # vertical spacing
-width=840
-height=471
+offset_x=800    # horizontal spacing
+width=845
+height=1200
 
 for i in "${!packages[@]}"; do
   package="${packages[$i]}"
   name="${display_names[$i]}"
 
-  pos_x=$((start_x + (offset_x * (i % 2))))
-  pos_y=$((start_y + (i / 2) * offset_y))
+  pos_x=$((start_x + (offset_x * i)))
+  pos_y=$((start_y))
 
-  # Set the title based on the package
-  window_title="  FRACTAL - $name  "
+  window_title="FRACTAL - $name"
 
-  # Create a temporary script for each package
   tmp_script="/tmp/fractal_launch_$package.sh"
 
   cat > "$tmp_script" <<EOL
 #!/bin/bash
-cd "$workspace_root"
+cd "$workspace_root" || exit 1
 clear
 
-# Ensure terminal has resized
 sleep 0.2
 cols=\$(tput cols)
 
-# ASCII logo
 ascii_lines=(
   '       ______ ____   ___    ______ ______ ___     __  '
-  '      / ____// __ \ /   |  / ____//_  __//   |   / /  '
+  '      / ____// __ \\ /   |  / ____//_  __//   |   / /  '
   '     / /_   / /_/ // /| | / /      / /  / /| |  / /   '
   '    / __/  / _, _// ___ |/ /___   / /  / ___ | / /___ '
   '   /_/    /_/ |_|/_/  |_|\____/  /_/  /_/  |_|/_____/ '
 )
 
-# Meta info
 meta_lines=(
   ""
   "Future Ready Autonomous Crypto Trading Agent Laboratory"
-  "$name - v0.2 - PATHFINDER"
+  "$name - v0.3 - MACH-6"
   ""
 )
 
-# Print ASCII art centered
 for line in "\${ascii_lines[@]}"; do
   pad=\$(( (cols - \${#line}) / 2 ))
   printf "%*s%s\\n" \$pad "" "\$line"
@@ -79,39 +71,44 @@ for line in "\${ascii_lines[@]}"; do
 done
 
 echo
-
-# Full-width separator
 printf '=%.0s' \$(seq 1 \$cols); echo
 
-# Print meta lines centered
 for line in "\${meta_lines[@]}"; do
   pad=\$(( (cols - \${#line}) / 2 ))
   printf "%*s%s\\n" \$pad "" "\$line"
   sleep 0.2
 done
 
-# Bottom separator
 printf '=%.0s' \$(seq 1 \$cols); echo
 echo
 
 sleep 1
+
+# Source environment in case cargo not in default PATH
+source ~/.profile 2>/dev/null
+source ~/.bashrc 2>/dev/null
+export PATH="\$HOME/.cargo/bin:\$PATH"
+
 cargo run --release -p "$package"
+
+echo
+read -p "Press ENTER to close this terminal..."
 EOL
 
   chmod +x "$tmp_script"
 
-  # Use AppleScript to open a new terminal window and run the script
-  osascript -e "
-tell application \"Terminal\"
-  activate
-  do script \"$tmp_script\"
-  delay 0.2
-  set bounds of front window to {$pos_x, $pos_y, $((pos_x + width)), $((pos_y + height))}
-  set custom title of front window to \"$window_title\"
-end tell"
+  # Launch terminal in background
+  gnome-terminal --title="$window_title" -- bash -c "$tmp_script" &
 
-  echo "🚀 Launched $package in a new Terminal window."
+  # Give terminal time to launch
+  sleep 0.2
 
+  # Position window
+  wmctrl -r "$window_title" -e 0,$pos_x,$pos_y,$width,$height
+
+  echo "🚀 Launched $package in a new terminal window at position $pos_x,$pos_y."
 done
 
 echo "🎉 All modules launched!"
+
+
