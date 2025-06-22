@@ -3,7 +3,7 @@
     <container>
         <name>MissionControl</name>
         <version>0.2</version>
-        <version_title>Pathfinder</version_title>
+        <version_title>Mach-6</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
     <logging>

@@ -57,17 +57,19 @@ impl LogLevel for Config {
 // Component configuration
 #[derive(Debug, Deserialize)]
 pub struct Component {
+    pub active_tickers: String,
     pub data_source: String,
+    pub record_registries_to_json: bool,
+    pub output_to_trade_engine: bool,
     pub kraken_ws_params: KrakenWsParams,
     pub csv_reader_params: CSVReaderParams,
     pub input_data_directive: InputDataDirective,
-    pub data_validation: DataValidation
+    pub price_data_validation: PriceDataValidation
 }
 
 #[derive(Debug, Deserialize)]
 pub struct KrakenWsParams {
-    pub url: String,
-    pub ticker: String
+    pub url: String
 }
 
 #[derive(Debug, Deserialize)]
@@ -110,7 +112,7 @@ pub struct Feature {
 }
 
 #[derive(Debug, Deserialize, Clone)]
-pub struct DataValidation {
+pub struct PriceDataValidation {
     pub percentage_tolerance: f32,
     pub modified_z_score_threshold: f32,
     pub min_history_size: usize,

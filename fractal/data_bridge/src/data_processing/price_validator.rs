@@ -13,15 +13,15 @@ use fractal_common::enums::ohlc::OHLC;
 ///     - Validate incoming message schema (e.g., price and timestamp are present and correct).
 ///     - Filter out outliers using statistical thresholds (e.g., z-score or relative % change).
 #[derive(Clone, Debug)]
-pub struct DataValidator {
+pub struct PriceValidator {
     percentage_tolerance: f32,
     modified_z_score_threshold: f32,
     min_history_size: usize
 }
 
-impl DataValidator {
+impl PriceValidator {
     pub fn new(percentage_tolerance: f32, modified_z_score_threshold: f32, min_history_size: usize) -> Self {
-        DataValidator { percentage_tolerance, modified_z_score_threshold, min_history_size }
+        PriceValidator { percentage_tolerance, modified_z_score_threshold, min_history_size }
     }
 
     /// Validate incoming message (e.g., price and timestamp are present and correct).

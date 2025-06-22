@@ -152,11 +152,13 @@ name = "data_bridge"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "csv",
  "fractal_common",
  "hyperion_framework",
  "log",
  "serde",
+ "serde_json",
  "tokio",
 ]
 

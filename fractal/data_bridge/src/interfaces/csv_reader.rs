@@ -106,7 +106,7 @@ impl CSVReader {
 
             if self.fast_forward && i < self.fast_forward_minute_count {
                 log::info!("CSVReader: Fast forwarding through records: {}/{}", i, self.fast_forward_minute_count);
-                sleep(Duration::from_millis(1)).await;
+                sleep(Duration::from_nanos(1)).await;
             } else {
                 sleep(Duration::from_millis(self.delay_ms)).await;
             }

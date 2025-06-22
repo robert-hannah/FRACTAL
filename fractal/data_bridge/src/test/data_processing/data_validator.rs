@@ -9,7 +9,7 @@
 mod tests {
     use fractal_common::messages::price::Price;
     use fractal_common::enums::ohlc::OHLC;
-    use crate::data_processing::data_validator::DataValidator;
+    use crate::data_processing::price_validator::PriceValidator;
 
     fn make_price(val: f32, timestamp: u64) -> Price {
         Price::new(
@@ -23,8 +23,8 @@ mod tests {
         )
     }
 
-    fn default_validator() -> DataValidator {
-        DataValidator::new(
+    fn default_validator() -> PriceValidator {
+        PriceValidator::new(
             10.0, 
             3.0, 
             3

@@ -19,7 +19,7 @@ use fractal_common::utilities::time_utilities;
 // Local
 use crate::config::Config;
 use crate::component::MAX_CANDLE_HISTORY;
-use crate::data_processing::data_validator::DataValidator;
+use crate::data_processing::price_validator::PriceValidator;
 use crate::data_processing::price_history::PriceHistory;
 use crate::data_processing::feature_registry_provider::FeatureRegistryProvider;
 use crate::data_processing::price_registry_provider::PriceRegistryProvider;
@@ -32,24 +32,23 @@ use crate::data_processing::price_registry_provider::PriceRegistryProvider;
 ///      - Generate price series
 ///      - Generate feature sets
 #[derive(Clone, Debug)]
-pub struct PriceManager {
-    data_validator: DataValidator,
+pub struct DataManager {
+    data_validator: PriceValidator,
     price_histories: [PriceHistory; Timescale::SIZE],
     price_registry_provider: PriceRegistryProvider,
     feature_registry_provider: FeatureRegistryProvider
 }
 
-impl PriceManager {
+impl DataManager {
     pub fn new(config: StdArc<Config>, ticker: Ticker) -> Self {
-        let ticker_str = ticker.to_string();
         Self {
-            data_validator: DataValidator::new(
-                config.component.data_validation.percentage_tolerance, 
-                config.component.data_validation.modified_z_score_threshold,
-                config.component.data_validation.min_history_size
+            data_validator: PriceValidator::new(
+                config.component.price_data_validation.percentage_tolerance, 
+                config.component.price_data_validation.modified_z_score_threshold,
+                config.component.price_data_validation.min_history_size
             ),
             price_histories: Timescale::ALL.map(
-                |ts| PriceHistory::new(ts, config.component.data_validation.validate_continuous_history)
+                |ts| PriceHistory::new(ts, config.component.price_data_validation.validate_continuous_history)
             ),  
             price_registry_provider: PriceRegistryProvider::new(
                 ticker.clone()
@@ -58,7 +57,7 @@ impl PriceManager {
                 ticker.clone(),
                 config.component.input_data_directive.securities
                     .iter()
-                    .find(|s| s.ticker == ticker_str)
+                    .find(|s| s.ticker == ticker.to_string())
                     .expect("Ticker not found in securities")
                     .clone()
             )

@@ -68,6 +68,7 @@ async fn main() {
                         println!("Commands:");
                         println!("start         - Component state set to active");
                         println!("suspend       - Component state set to dormant");
+                        println!("write         - Write component data to file");
                         println!("c.            - Delete and respawn all connections");
                         println!("s             - Graceful container shutdown");
                         println!("s.            - Graceful container network shutdown");
@@ -78,6 +79,9 @@ async fn main() {
                     }
                     "suspend" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToDormant), "Command line", "Container main").await;
+                    }
+                    "write" => {
+                        add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::WriteToFile), "Command line", "Container main").await;
                     }
                     "c." => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::RetryAllConnections), "Command line", "Container main").await;

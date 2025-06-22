@@ -95,6 +95,10 @@ impl Component {
                         self.component_state = ComponentState::Dormant;
                         log::info!("{} is now dormant", self.config.container.name);
                     }
+                    ComponentDirective::WriteToFile => {
+                        // Handle writing to file if needed
+                        log::debug!("{} received a write to file directive, no file writing configured.", self.config.container.name);
+                    }
                 }
             }
             // Component specific message handlers go here!

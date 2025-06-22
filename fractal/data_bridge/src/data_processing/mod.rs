@@ -4,8 +4,9 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-pub mod data_validator;
+pub mod data_manager;
 pub mod feature_registry_provider;
-pub mod price_manager;
 pub mod price_history;
 pub mod price_registry_provider;
+pub mod price_validator;
+pub mod registry_history_store;

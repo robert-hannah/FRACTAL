@@ -2,8 +2,8 @@
 <configuration>
     <container>
         <name>DataBridge</name>
-        <version>0.2</version>
-        <version_title>Pathfinder</version_title>
+        <version>0.3</version>
+        <version_title>Mach-6</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
     <logging>
@@ -11,10 +11,13 @@
     </logging>
     
     <component>
+        <active_tickers>BTCUSD</active_tickers>
         <data_source>CSV</data_source>   <!-- CSV, WS -->
+        <record_registries_to_json>true</record_registries_to_json>
+        <output_to_trade_engine>false</output_to_trade_engine>
+
         <kraken_ws_params>
             <url>wss://ws.kraken.com</url>
-            <ticker>BTCUSD</ticker>
         </kraken_ws_params>
         
         <csv_reader_params>
@@ -22,7 +25,7 @@
             <delimiter>,</delimiter>
             <fast_forward>true</fast_forward>
             <fast_forward_minute_count>59150</fast_forward_minute_count>
-            <delay_ms>1000</delay_ms>
+            <delay_ms>50</delay_ms>
         </csv_reader_params>
 
         <input_data_directive>
@@ -50,12 +53,12 @@
             </security>
         </input_data_directive>
 
-        <data_validation>
+        <price_data_validation>
             <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->
             <modified_z_score_threshold>666</modified_z_score_threshold>  <!-- No idea how to calibrate this, 666 is a hardcoded bypass value -->
             <min_history_size>3</min_history_size>
             <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->
-        </data_validation>
+        </price_data_validation>
 
     </component>
 </configuration>

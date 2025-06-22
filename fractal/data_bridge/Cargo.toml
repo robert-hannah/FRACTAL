@@ -8,7 +8,9 @@ hyperion_framework = { path = "../hyperion_framework" }
 fractal_common  = { path = "../fractal_common" }
 
 async-trait     = { workspace = true }
+chrono          = { workspace = true }
 csv             = { workspace = true }
 log             = { workspace = true }
 serde           = { workspace = true }
+serde_json      = { workspace = true }
 tokio           = { workspace = true }

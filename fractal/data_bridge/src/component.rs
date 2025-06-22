@@ -24,11 +24,13 @@ use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 use async_trait::async_trait;
 use tokio::sync::mpsc::{self, Sender, Receiver};
 use tokio::sync::Notify;
+use chrono::Utc;
 
 // Local
 use crate::config::Config;
 use crate::interfaces::csv_reader::CSVReader;
-use crate::data_processing::price_manager::PriceManager;
+use crate::data_processing::data_manager::DataManager;
+use crate::data_processing::registry_history_store::RegistryHistoryStore;
 
 // Constants
 pub const MAX_CANDLE_HISTORY: usize = 250; // Maximum number of candles to keep in memory
@@ -40,7 +42,10 @@ pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
-    price_manager: PriceManager,
+    data_manager: DataManager,
+    record_registries_to_json: bool,
+    registry_store: (RegistryHistoryStore<PriceSeriesRegistry>, RegistryHistoryStore<FeatureSetRegistry>),
+    output_to_trade_engine: bool,
     config: StdArc<Config>
 }
 
@@ -90,6 +95,7 @@ impl Run for Component {
         loop {
             if self.component_state == ComponentState::Dead { break; }
             tokio::select! {
+                // Handle incoming messages from the component interface
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
                     if let Some(result) = self.process_incoming_message(message).await {
@@ -98,16 +104,22 @@ impl Run for Component {
                         add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
                     }
                 }
+
+                // Handle price data coming in from source
                 Some(message) = price_data_rx.recv() => {
                     log::trace!("{} Price message from data feed: {:?}", self.config.container.name, message);
                     if let Some(results) = self.process_price_update(message).await {
-                        let from_location = format!("{} CSV reader", self.config.container.name);
-                        let to_location = format!("{} Container", self.config.container.name);
-                        for result in results {
-                            add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        if self.output_to_trade_engine {
+                            let from_location = format!("{} CSV reader", self.config.container.name);
+                            let to_location = format!("{} Container", self.config.container.name);
+                            for result in results {
+                                add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                            }
                         }
                     }
                 }
+
+                // Handle container state changes
                 _ = self.container_state_notify.notified() => {
                     // Check if container is shutting down
                     if self.container_state.load(Ordering::SeqCst) == ContainerState::ShuttingDown as usize {
@@ -127,12 +139,25 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            price_manager: PriceManager::new(config.clone(), Ticker::BTCUSD),
-            config
+            data_manager: DataManager::new(
+                config.clone(),
+                Ticker::from_string(&config.component.active_tickers)
+                    .unwrap_or_else(|| {
+                        log::error!("Invalid ticker string: {:?}", config.component.active_tickers);
+                        // Provide a default Ticker variant here, e.g. Ticker::BTCUSD, adjust as needed:
+                        Ticker::BTCUSD
+                    })
+            ),
+            record_registries_to_json: config.component.record_registries_to_json.clone(),
+            registry_store: (RegistryHistoryStore::<PriceSeriesRegistry>::new(), RegistryHistoryStore::<FeatureSetRegistry>::new()),
+            output_to_trade_engine: config.component.output_to_trade_engine.clone(),
+            config,
+
         }
     }
 
     async fn process_incoming_message(&mut self, message: ContainerMessage) -> Option<ClientBrokerMessage<ContainerMessage>> {
+        // Handle component directives and other messages
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
                 log::trace!("{} is processing a component directive: {:?}", self.config.container.name, comp_directive);
@@ -144,13 +169,34 @@ impl Component {
                     ComponentDirective::SetToDormant => {
                         self.component_state = ComponentState::Dormant;
                         log::info!("{} is now dormant", self.config.container.name);
+                    },
+                    ComponentDirective::WriteToFile => {
+                        // Write the registries to file
+                        if self.record_registries_to_json {
+                            log::info!("{} is writing registries to file", self.config.container.name);
+
+                            let time = Utc::now().format("%Y%m%d%H%M%S").to_string();
+                            match self.registry_store.0.write_to_json("PriceSeriesRegistries", &self.config.component.active_tickers, &time) {
+                                Ok(_) => log::info!("{} PriceSeriesRegistry written to file", self.config.container.name),
+                                Err(e) => log::error!("{} Error writing PriceSeriesRegistry to file: {}", self.config.container.name, e)
+                            }
+                            match self.registry_store.1.write_to_json("FeatureSetRegistries", &self.config.component.active_tickers, &time) {
+                                Ok(_) => log::info!("{} FeatureSetRegistry written to file", self.config.container.name),
+                                Err(e) => log::error!("{} Error writing FeatureSetRegistry to file: {}", self.config.container.name, e)
+                            }
+                            
+                        } else {
+                            log::warn!("{} is not configured to write registries to file", self.config.container.name);
+                        }
                     }
                 }
             }
+
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
                 log::debug!("{} has created a PriceSeriesRegistry", self.config.container.name);
                 return Some(ClientBrokerMessage::new(vec!["TradeEngine"], ContainerMessage::PriceSeriesRegistryMsg(price_series_registry)));
             }
+
             // Component specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active  {
@@ -171,8 +217,14 @@ impl Component {
             // Generate features
             
         // Will auto return None if there's any problems becasue of "?"
-        let update_tuple: (PriceSeriesRegistry, FeatureSetRegistry) = self.price_manager.handle_price_update(price)?;
+        let update_tuple: (PriceSeriesRegistry, FeatureSetRegistry) = self.data_manager.handle_price_update(price)?;
         log::debug!("{} has successfully created a PriceSeriesRegistry and FeatureSetRegistry", self.config.container.name);
+
+        // Write to registry store if needed
+        if self.record_registries_to_json {
+            self.registry_store.0.add_record(update_tuple.0.clone());
+            self.registry_store.1.add_record(update_tuple.1.clone());
+        }
 
         // Extract and send to TradeEngine
         return Some(vec![

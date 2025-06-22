@@ -20,8 +20,9 @@
 *.DS_Store
 .DS_Store
 
-# CSVs (because they're too big really)
+# CSVs and JSONs (because they're too big really)
 **/*.csv
+**/*.json
 
 # Auto added stuff
 # None for now :)
