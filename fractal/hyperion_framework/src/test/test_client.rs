@@ -92,7 +92,7 @@ async fn test_client_does_not_blow_up_on_connection_failure() {
     // Give some time for retries
     tokio::time::sleep(Duration::from_secs(_WAIT_TIME)).await;
 
-    // Cleanup - should do it itself due to conneciton failure
+    // Cleanup - should do it itself due to connection failure
     client_task.await.expect("Client task failed");
 }
 
@@ -132,12 +132,27 @@ async fn test_client_retries_on_server_connection_failure() {
     let message = "Hello, world!".to_string();
     tx.send(message.clone()).await.expect("Failed to send message");
 
-    let mut buffer = vec![0; 1024];
+    let mut buffer = vec![0u8; 1024];
     let bytes_read = socket.read(&mut buffer).await.expect("Failed to read message");
 
-    // Deserialise and verify message
-    let received_message: String =
-        serialiser::deserialise_message(&buffer[..bytes_read]).expect("Deserialization failed");
+    // Step 1: Ensure we have at least 4 bytes for the length prefix
+    assert!(bytes_read >= 4, "Expected at least 4 bytes for length prefix");
+
+    // Step 2: Parse length prefix
+    let len_bytes: [u8; 4] = buffer[..4].try_into().expect("Failed to get length prefix");
+    let msg_len = u32::from_be_bytes(len_bytes) as usize;
+
+    // Step 3: Ensure the full message was received
+    assert!(
+        bytes_read >= 4 + msg_len,
+        "Incomplete message: expected {} bytes, got {}",
+        msg_len,
+        bytes_read - 4
+    );
+
+    // Step 4: Extract and deserialise
+    let msg_bytes = &buffer[4..4 + msg_len];
+    let received_message: String = serialiser::deserialise_message(msg_bytes).expect("Deserialisation failed");
     assert_eq!(received_message, message);
 
     // Cleanup
@@ -167,7 +182,7 @@ async fn test_client_is_restartable() {
     let client_task = tokio::spawn(async move {
         let _ = client.run().await;
     });
-    
+
     // Create listener in server
     let (mut socket, _) = listener.accept().await.expect("Failed to accept connection");
     tokio::time::sleep(Duration::from_secs(_WAIT_TIME)).await;
@@ -176,12 +191,27 @@ async fn test_client_is_restartable() {
     let message = "Hello, world!".to_string();
     tx.send(message.clone()).await.expect("Failed to send message");
 
-    let mut buffer = vec![0; 1024];
+    let mut buffer = vec![0u8; 1024];
     let bytes_read = socket.read(&mut buffer).await.expect("Failed to read message");
 
-    // Deserialise and verify message
-    let received_message: String =
-        serialiser::deserialise_message(&buffer[..bytes_read]).expect("Deserialization failed");
+    // Step 1: Ensure we have at least 4 bytes for the length prefix
+    assert!(bytes_read >= 4, "Expected at least 4 bytes for length prefix");
+
+    // Step 2: Parse length prefix
+    let len_bytes: [u8; 4] = buffer[..4].try_into().expect("Failed to get length prefix");
+    let msg_len = u32::from_be_bytes(len_bytes) as usize;
+
+    // Step 3: Ensure the full message was received
+    assert!(
+        bytes_read >= 4 + msg_len,
+        "Incomplete message: expected {} bytes, got {}",
+        msg_len,
+        bytes_read - 4
+    );
+
+    // Step 4: Extract and deserialise
+    let msg_bytes = &buffer[4..4 + msg_len];
+    let received_message: String = serialiser::deserialise_message(msg_bytes).expect("Deserialisation failed");
     assert_eq!(received_message, message);
     
     // Shut down client
@@ -190,7 +220,7 @@ async fn test_client_is_restartable() {
     client_task.await.expect("Client did not shut down gracefully");
     
     // Create a new client to restart connection on same address
-    // This is because the previous client was lost when moved to new thread
+    // This is because the previous client was lost when moved to a new thread
     state.store(ContainerState::Running as usize, Ordering::SeqCst);
     let (tx2, rx2) = mpsc::channel::<String>(10);
     let client2 = Client::new(
@@ -214,12 +244,28 @@ async fn test_client_is_restartable() {
     let message2 = "Hello, world again!".to_string();
     tx2.send(message2.clone()).await.expect("Failed to send message");
 
-    let mut buffer = vec![0; 1024];
+    let mut buffer = vec![0u8; 1024];
     let bytes_read = socket.read(&mut buffer).await.expect("Failed to read message");
 
-    // Deserialise and verify message
-    let received_message2: String =
-        serialiser::deserialise_message(&buffer[..bytes_read]).expect("Deserialization failed");
+    // Step 1: Ensure we have at least 4 bytes for the length prefix
+    assert!(bytes_read >= 4, "Expected at least 4 bytes for length prefix");
+
+    // Step 2: Parse length prefix
+    let len_bytes: [u8; 4] = buffer[..4].try_into().expect("Failed to get length prefix");
+    let msg_len = u32::from_be_bytes(len_bytes) as usize;
+
+    // Step 3: Ensure the full message was received
+    assert!(
+        bytes_read >= 4 + msg_len,
+        "Incomplete message: expected {} bytes, got {}",
+        msg_len,
+        bytes_read - 4
+    );
+
+    // Step 4: Extract and deserialise
+    let msg_bytes = &buffer[4..4 + msg_len];
+    let received_message2: String = serialiser::deserialise_message(msg_bytes).expect("Deserialisation failed");
+
     assert_eq!(received_message2, message2);
     
     // Shut down client
@@ -250,21 +296,35 @@ async fn test_client_sends_messages() {
         let _ = client.run().await;
     });
 
+    // Create listener in server
     let (mut socket, _) = listener.accept().await.expect("Failed to accept connection");
-
-    // Wait a moment to ensure connections have stabilised
     tokio::time::sleep(Duration::from_secs(_WAIT_TIME)).await;
 
     // Send a test message
     let message = "Hello, world!".to_string();
     tx.send(message.clone()).await.expect("Failed to send message");
 
-    let mut buffer = vec![0; 1024];
+    let mut buffer = vec![0u8; 1024];
     let bytes_read = socket.read(&mut buffer).await.expect("Failed to read message");
 
-    // Deserialize and verify message
-    let received_message: String =
-        serialiser::deserialise_message(&buffer[..bytes_read]).expect("Deserialization failed");
+    // Step 1: Ensure we have at least 4 bytes for the length prefix
+    assert!(bytes_read >= 4, "Expected at least 4 bytes for length prefix");
+
+    // Step 2: Parse length prefix
+    let len_bytes: [u8; 4] = buffer[..4].try_into().expect("Failed to get length prefix");
+    let msg_len = u32::from_be_bytes(len_bytes) as usize;
+
+    // Step 3: Ensure the full message was received
+    assert!(
+        bytes_read >= 4 + msg_len,
+        "Incomplete message: expected {} bytes, got {}",
+        msg_len,
+        bytes_read - 4
+    );
+
+    // Step 4: Extract and deserialise
+    let msg_bytes = &buffer[4..4 + msg_len];
+    let received_message: String = serialiser::deserialise_message(msg_bytes).expect("Deserialisation failed");
     assert_eq!(received_message, message);
 
     // Cleanup

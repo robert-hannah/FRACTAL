@@ -12,6 +12,10 @@
 # Python cache files
 **/__pycache__
 
+# Other Python stuff
+**/.idea
+**/.venv
+
 # MSVC Windows builds of rustc generate these, which store debugging information
 *.pdb
 
