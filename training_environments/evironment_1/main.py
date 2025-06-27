@@ -1,16 +1,64 @@
-# This is a sample Python script.
+#-----------------------------------------------------------------------------------------------------------------------
+#  Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+#  Agent Training Area: environment_1
+#  Reuse of this software or any components within without prior permission is strictly prohibited.
+#  Ⓒ 2025 Robert Hannah - All rights reserved.
+# ----------------------------------------------------------------------------------------------------------------------
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+# Standard
+from typing import Any
+import json
+
+# Package
+import xmltodict
+from pympler import asizeof
+
+# Local
+from src.data_processing.value_normaliser import ValueNormaliser
+from src.trading_desk.trading_desk import TradingDesk
 
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+def train_an_agent():
+    # Load config
+    print("\nLoading configuration...")
+    with open("configuration.xml", "r", encoding="utf-8") as f:
+        config: dict[str, Any] = xmltodict.parse(f.read())
+    print("Config loaded successfully")
 
+    # Load all price and feature data into RAM
+    print("\nLoading data...")
+    with open("./../../fractal/out/data_bridge/PriceSeriesRegistries_BTCUSD_20250622081120.json", "r") as f:
+        price_data: dict[str, Any] = json.load(f)
+        print("Price data loaded successfully")
+    with open("./../../fractal/out/data_bridge/FeatureSetRegistries_BTCUSD_20250622081120.json", "r") as f:
+        feature_data: dict[str, Any] = json.load(f)
+        print("Feature data loaded successfully")
+    print("All data loaded successfully")
 
-# Press the green button in the gutter to run the script.
+    print(f"\nPriceSeriesRegistries length: {len(price_data['records'])} items,  "
+          f"sized at: {(asizeof.asizeof(price_data) / 1e6):.2f}MB\n"
+          f"FeatureSetRegistries length:  {len(feature_data['records'])} items,  "
+          f"sized at: {(asizeof.asizeof(feature_data) / 1e6):.2f}MB")
+
+    # Data pre-processing operations (normalisation)
+    price_data, feature_data = ValueNormaliser.normalise_prices_to_zero_upwards(prices=price_data, features=feature_data)
+
+    # Initialise TradingDesk (to fill orders, return trade results, market simulation)
+    trading_desk = TradingDesk(config)
+
+    ## Main RL loop
+    # Feed in data
+    # Trade is suggested
+    # Trading makes the trade and returns the trade result
+    # Result is processed into Sortino ratio etc
+    # Fed back into RL reward model
+    # Reward is returned to RL model
+
+    # Once model converges, save to a file?
+
+    # Backtesting framework?
+
+    # Plot results
+
 if __name__ == '__main__':
-    print_hi('PyCharm')
-
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+    train_an_agent()

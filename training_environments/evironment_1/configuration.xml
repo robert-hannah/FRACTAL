@@ -1,0 +1,10 @@
+
+<environment_1_config>
+    <trading_desk>
+        <spread>0.02</spread>                       <!-- e.g. $0.02 on a $1,000 price-->
+        <fee_rate>0.001</fee_rate>                  <!-- e.g. 0.1% per trade -->
+        <latency_ms>200</latency_ms>
+        <slippage_factor>0.04</slippage_factor>     <!-- e.g. up to +/- 4% -->
+        <order_book_depth>3</order_book_depth>
+    </trading_desk>
+</environment_1_config>

@@ -21,7 +21,7 @@ risk-taking. Based off current knowledge, rewards will be structured based on:
 - Unnecessary trades (fees, churn -> penalise)
 - Good Sharpe or Sortino ratio (risk-adjusted reward scheme -> reward)
 - Raw trade profitability (reward)
-- Making successful trades with large P/L ratios (reward)
+- Making successful trades with large risk/reward ratios (reward, although Sortino should handle this so maybe pass)
 - Opportunity cost (prefer cash when uncertain -> reward)
 
-*ya kno, just to keep it simple!*
+*ya kno, just to keep it shrimple!*
