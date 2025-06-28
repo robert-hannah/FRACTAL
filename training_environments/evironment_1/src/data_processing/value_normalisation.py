@@ -63,8 +63,3 @@ class ValueNormaliser:
 
         print("Data normalised successfully")
         return prices, features
-
-
-    def remove_candle_data(self):
-        # TODO: This for timestamp, volume etc?
-        pass

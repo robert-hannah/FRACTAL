@@ -25,7 +25,6 @@ class Trade:
         self._trade_value_usd = 100.0
         self._take_profit = take_profit + price_normalisation_factor
         self._stop_loss = stop_loss + price_normalisation_factor
-        self._result = None
         self._fees_applied: dict[FeeType, float] = {}
 
     def get_trade_timestamp_ms(self) -> np.uint64:
@@ -45,9 +44,6 @@ class Trade:
 
     def get_stop_loss_value(self) -> float:
         return self._stop_loss
-
-    def get_trade_result(self) -> float:
-        return self._result
 
     def add_fee_to_trade(self, key: FeeType, fee_percentage: float):
         self._fees_applied[key] = fee_percentage

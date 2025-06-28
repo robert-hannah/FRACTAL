@@ -32,3 +32,8 @@ class CandleExtractor:
             )
 
         return result
+
+    @staticmethod
+    def remove_candle_data(self):
+        # TODO: This for timestamp, volume etc?
+        pass
