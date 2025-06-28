@@ -28,7 +28,6 @@ class ValueNormaliser:
         prices: list[dict] = prices['records']
         features: list[dict] = features['records']
 
-        # Work via timestamp to
         for index, price_registry in enumerate(prices):
             feature_registry = features[index]
             if price_registry['time_of_validity_ms'] != feature_registry['time_of_validity_ms']:
@@ -36,23 +35,27 @@ class ValueNormaliser:
 
             # Find the lowest price value across each timescale snapshot
             lowest_value = np.inf
-            for price_series in price_registry['data'].values():
-                for price in price_series['prices']:
+            for price_series in price_registry['data'].values():    # Cycling timescales
+                for price in price_series['prices']:                # Cycling prices within said timescale
                     if price['low'] < lowest_value:
                         lowest_value = deepcopy(price['low'])
 
+            # Write the price offset value to the price registry to keep track of normalisation
+            # Price and feature registries are what will be fed into the training algo as pairs
+            price_registry['normalisation_factor'] = lowest_value
+
             # Now subtract this value across all price data points
-            for price_series in price_registry['data'].values():
-                for price in price_series['prices']:
+            for price_series in price_registry['data'].values():    # Cycling timescales
+                for price in price_series['prices']:                # Cycling prices within said timescales
                     price['open'] -= lowest_value
                     price['high'] -= lowest_value
                     price['low'] -= lowest_value
                     price['close'] -= lowest_value
 
             # And again for values within certain features
-            for feature_set_timescale in feature_registry['data'].values():
-                for feature in feature_set_timescale['feature_map'].values():
-                    for specific_feature_name, values in feature.items():
+            for feature_set_timescale in feature_registry['data'].values():     # Cycling timescales
+                for feature in feature_set_timescale['feature_map'].values():   # Cycling features within timescale
+                    for specific_feature_name, values in feature.items():       # Cycling values for each feature
                         # We don't want to normalise MACD or RSI as they're just one a 0-100 scale
                         if any(key in specific_feature_name.upper() for key in ("SMA", "EMA")):
                             # Can't seem to modify lists in place for some reason...
@@ -60,3 +63,8 @@ class ValueNormaliser:
 
         print("Data normalised successfully")
         return prices, features
+
+
+    def remove_candle_data(self):
+        # TODO: This for timestamp, volume etc?
+        pass

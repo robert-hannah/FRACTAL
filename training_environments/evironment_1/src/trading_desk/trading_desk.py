@@ -7,14 +7,15 @@
 
 # Standard
 from typing import Any
-import time
-import random
 
 # Package
+import numpy as np
 
 # Local
-from src.trading_desk.trade import Trade
-from src.trading_desk.direction import Direction
+from src.internal_types.candle import Candle
+from src.internal_types.trade import Trade
+from src.internal_types.direction import Direction
+from src.internal_types.fee_type import FeeType
 
 
 class TradingDesk:
@@ -29,82 +30,93 @@ class TradingDesk:
     - Simulate transaction costs
     """
 
-    def __init__(self, config: dict[str, Any]):
+    def __init__(self, config: dict[str, Any], candles_1m: dict[np.uint64, Candle]):
         config = config['environment_1_config']['trading_desk']
-        self.trades: list[Trade] = []
-        self.spread             = float(config['spread'])
-        self.fee_rate           = float(config['fee_rate'])
-        self.latency_ms         = int(config['latency_ms'])
-        self.slippage_factor    = float(config['slippage_factor'])
-        self.order_book_depth   = int(config['order_book_depth'])
+        self.candles_1m                     = candles_1m
+        self.maker_fee                      = float(config['maker_fee'])
+        self.taker_fee                      = float(config['taker_fee'])
+        self.max_spread_percentage          = float(config['max_spread_percentage'])
+        self.max_latency_offset_percentage  = float(config['max_latency_offset_percentage'])
+        self.max_slippage_percentage        = float(config['max_slippage_percentage'])
 
-    # TODO: This all needs a big think!
+    def run_trade(self, new_trade: Trade) -> float:
+        """
+        Takes a trade and runs it through the market simulator. Returns P/L value
+        Conditions:
+        - Assumes all trades are taker
+        """
+        # Simulate trade entry fee
+        new_trade.add_fee_to_trade(key=FeeType.Entry, fee_percentage=self.taker_fee)
 
-    def make_trade(self, direction: Direction, price: float, size: float, tp: float, sl:float) -> Trade:
-        """Opens a new trade with simulated latency/slippage/spread."""
-        # Simulate latency
-        time.sleep(self.latency_ms / 1000)
+        # Simulate trade entry price
+        target_price = new_trade.get_target_entry_price()
+        actual_price = self._calculate_order_latency_offset(target_price)
+        actual_price = self._calculate_spread_offset(actual_price, new_trade.get_direction())
+        actual_price = self._calculate_slippage_offset(actual_price, new_trade.get_direction())
+        new_trade.set_actual_entry_price(actual_price)
 
-        # Simulate slippage
-        slip = self._simulate_slippage(price, direction)
-        entry_price = price + slip
+        # Iterate through 1m candles to find where the trade goes (take profit/stop loss)
+        #  TODO: Ok this is going to take some serious thought....  need to do long and short trades as well as thinking about SL/TP violations and OHLC :) GL
+        # timestamps = sorted(self.candles_1m.keys())
+        # candle_time_index = timestamps.index(new_trade.get_trade_timestamp_ms())
+        # while trade_open := True:
+        #     candle = self.candles_1m[timestamps[candle_time_index]]
+        #     if candle.candle_open > new_trade.
+        #     if 
+            
 
-        # Include spread
-        entry_price += self._get_spread(direction)
+        # Simulate trade exit fee
+        new_trade.add_fee_to_trade(key=FeeType.Exit, fee_percentage=self.taker_fee)
 
-        trade = Trade(direction, entry_price, size, tp, sl)
-        self.trades.append(trade)
-        return trade
+        return new_trade.get_trade_result()
 
-    def update_trades(self, current_price: float) -> list[dict[str, Any]]:
-        """Checks open trades against current price and closes if TP/SL hit."""
-        results = []
-        for trade in self.trades:
-            if not trade.open:
-                continue
+    # def find_trade_result(self):
+    #     trade_open = True
+    #     while trade_open:
+    #         # bring in new candle
+    #         # check sl/tp
+    #         # if one triggered, find p/l
+    #         # if both triggered:
+    #         # - generate p/l based on which is closer to the open/close line
+    #         # - generate p/l based on which cutoff is violated the most
+    #         # - generate p/l based on if high is above TP but if close is below SL  (close will always happen last)
+    #
+    #
+    #         trade_open = False
 
-            exit_price = None
+    def _calculate_slippage_offset(self, price: float, direction: Direction) -> float:
+        """
+        Applies price slippage that occurs due to market impact or poor liquidity
+        Direction affects whether slippage pushes price against the trader:
+            - Long trades get a higher price
+            - Short trades get a lower price
+        Shortcomings:
+            - Based on normal gaussian distribution rather than simulating an order book
+        """
+        sigma = self.max_slippage_percentage / 3  # 3 sigma, 99.7% of points will fall within bounds
+        slippage_adjustment = abs(np.random.normal(0.0, sigma))
+        offset_multiplier = 1 + slippage_adjustment if direction == Direction.Long else 1 - slippage_adjustment
+        return price * offset_multiplier
 
-            if trade.direction == "long":
-                if trade.tp and current_price >= trade.tp:
-                    exit_price = trade.tp
-                elif trade.sl and current_price <= trade.sl:
-                    exit_price = trade.sl
-            elif trade.direction == "short":
-                if trade.tp and current_price <= trade.tp:
-                    exit_price = trade.tp
-                elif trade.sl and current_price >= trade.sl:
-                    exit_price = trade.sl
+    def _calculate_spread_offset(self, price: float, direction: Direction) -> float:
+        """
+        Simulates the bid/ask spread that affects execution price.
+        Applies a fixed spread percentage to the base price depending on trade direction
+            - Long pays the ask (price + spread)
+            - Short pays the bid (price - spread)
+        Shortcomings:
+            - Spread is a constant offset rather than based on market volatility/momentum
+        """
+        offset_multiplier = 1 + self.max_spread_percentage if direction == Direction.Long else 1 - self.max_spread_percentage
+        return price * offset_multiplier
 
-            if exit_price:
-                trade.open = False
-                exit_price += self._get_spread("exit")  # Assume same spread on exit
-                trade.exit_price = exit_price
-                trade.pnl = self._calculate_pnl(trade)
-                results.append({
-                    "direction": trade.direction,
-                    "entry": trade.entry_price,
-                    "exit": trade.exit_price,
-                    "size": trade.size,
-                    "pnl": trade.pnl,
-                })
-
-        return results
-
-    def _simulate_slippage(self, price: float, direction: Direction) -> float:
-        """Apply slippage proportional to price and direction."""
-        slip_pct = self.slippage_factor * random.uniform(0.5, 1.5)
-        return price * slip_pct * (1 if direction == Direction.Long else -1)
-
-    def _get_spread(self, direction: Direction) -> float:
-        """Simulates spread added to execution."""
-        return self.spread if direction == Direction.Long else -self.spread
-
-    def _calculate_pnl(self, trade: Trade) -> float:
-        """Compute net profit/loss, including fees."""
-        gross_pnl = (trade.exit_price - trade.entry_price) * trade.size
-        if trade.direction == "short":
-            gross_pnl *= -1
-
-        cost = (trade.entry_price + trade.exit_price) * trade.size * self.fee_rate
-        return gross_pnl - cost
+    def _calculate_order_latency_offset(self, price: float) -> float:
+        """
+        Simulates price drift due to network or exchange latency between trade decision and execution
+        Shortcomings:
+            - Based on normal gaussian distribution for now
+            - Assumes a price offset always occurs, even in flat conditions
+        """
+        sigma = self.max_latency_offset_percentage / 3  # 3 sigma, 99.7% of points will fall within bounds
+        offset_multiplier = 1 + np.random.normal(0.0, sigma)
+        return price * offset_multiplier

@@ -12,10 +12,13 @@ import json
 # Package
 import xmltodict
 from pympler import asizeof
+import numpy as np
 
 # Local
-from src.data_processing.value_normaliser import ValueNormaliser
+from src.data_processing.candle_extraction import CandleExtractor
+from src.data_processing.value_normalisation import ValueNormaliser
 from src.trading_desk.trading_desk import TradingDesk
+from src.internal_types.candle import Candle
 
 
 def train_an_agent():
@@ -40,16 +43,19 @@ def train_an_agent():
           f"FeatureSetRegistries length:  {len(feature_data['records'])} items,  "
           f"sized at: {(asizeof.asizeof(feature_data) / 1e6):.2f}MB")
 
-    # Data pre-processing operations (normalisation)
+    # Data pre-processing operations
+    # Build 1M candles dict based on timestamp
+    candles_1m: dict[np.uint64, Candle] = CandleExtractor.extract_1m_candles(price_data)
+    # Normalise price and feature data for RL
     price_data, feature_data = ValueNormaliser.normalise_prices_to_zero_upwards(prices=price_data, features=feature_data)
 
-    # Initialise TradingDesk (to fill orders, return trade results, market simulation)
-    trading_desk = TradingDesk(config)
+    # Initialise TradingDesk (to fill orders, return trade results, market simulation, etc.)
+    trading_desk = TradingDesk(config, candles_1m)
 
     ## Main RL loop
-    # Feed in data
+    # Feed in data (but truncate last 100 entries first!)
     # Trade is suggested
-    # Trading makes the trade and returns the trade result
+    # TradingDesk makes the trade and returns the trade result
     # Result is processed into Sortino ratio etc
     # Fed back into RL reward model
     # Reward is returned to RL model
