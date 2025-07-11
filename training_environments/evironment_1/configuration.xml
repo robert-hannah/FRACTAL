@@ -1,5 +1,22 @@
 
 <environment_1_config>
+    <print_file_sizes>True</print_file_sizes>
+
+    <data_cleaning>
+        <normalise_values>True</normalise_values>
+        <truncate_data_by>240</truncate_data_by>  <!-- This is in mins, 240 == 4 hours -->
+        <keys_to_remove_from_prices>
+<!--            <key>open</key>-->
+<!--            <key>high</key>-->
+<!--            <key>low</key>-->
+<!--            <key>close</key>-->
+            <key>timestamp_ms</key>
+            <key>volume</key>
+            <key>trades</key>
+            <key>is_valid</key>
+        </keys_to_remove_from_prices>
+    </data_cleaning>
+
     <trading_desk>
         <maker_fee>0.0025</maker_fee>               <!-- From exchange 0.25% -->
         <taker_fee>0.0040</taker_fee>               <!-- From exchange 0.40% -->

@@ -17,9 +17,7 @@ from src.internal_types.candle import Candle
 class CandleExtractor:
 
     @staticmethod
-    def extract_1m_candles(prices: dict) -> dict[np.uint64, Candle]:
-        prices: list[dict] = prices['records']
-
+    def extract_1m_candles(prices: list[dict]) -> dict[np.uint64, Candle]:
         result: dict[np.uint64, Candle] = {}
         for price_registry in prices:                               # Cycling registries
             price_series_m1 = price_registry['data']['M1']
@@ -32,8 +30,3 @@ class CandleExtractor:
             )
 
         return result
-
-    @staticmethod
-    def remove_candle_data(self):
-        # TODO: This for timestamp, volume etc?
-        pass

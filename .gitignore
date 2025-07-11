@@ -15,6 +15,9 @@
 # Other Python stuff
 **/.idea
 **/.venv
+**/venv
+**/logs
+**/models_dir
 
 # MSVC Windows builds of rustc generate these, which store debugging information
 *.pdb

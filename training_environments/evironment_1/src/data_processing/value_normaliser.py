@@ -18,16 +18,11 @@ import numpy as np
 class ValueNormaliser:
 
     @staticmethod
-    def normalise_prices_to_zero_upwards(prices: dict[str, Any], features: dict[str, Any]):
+    def normalise_prices_to_zero_upwards(prices: list[dict], features: list[dict]):
         """
         Finds the lowest price value for each snapshot and subtracts this value off every price value
         Finds the value from prices and then operates over both prices and features
         """
-        print("\nNormalising data...")
-
-        prices: list[dict] = prices['records']
-        features: list[dict] = features['records']
-
         for index, price_registry in enumerate(prices):
             feature_registry = features[index]
             if price_registry['time_of_validity_ms'] != feature_registry['time_of_validity_ms']:
@@ -61,5 +56,4 @@ class ValueNormaliser:
                             # Can't seem to modify lists in place for some reason...
                             feature[specific_feature_name] = [v - lowest_value for v in values]
 
-        print("Data normalised successfully")
         return prices, features
