@@ -1,16 +1,19 @@
 [workspace]
 resolver        = "2"
-members         = ["data_bridge", "fractal_common", "hyperion_framework", "mission_control", "trade_controller", "trade_engine"]
+members         = ["data_bridge", "fractal_common", "mission_control", "trade_controller", "trade_engine"]
 
 [workspace.dependencies]
-async-trait     = "0.1.88"
-chrono          = "0.4.40"
-colored         = "3.0.0"
-csv             = "1.3.1"
-itertools       = "0.14.0"
-log             = { version = "0.4.27", features = ["std"] }
-rand            = "0.9.0"
-serde           = { version = "1.0.219", features = ["derive"] }
-serde_json      = "1.0.140"
-serde-xml-rs    = "0.6.0"
-tokio           = { version = "1.44.2", features = ["full"] }
+fractal_common      = { path = "fractal_common" }
+
+async-trait         = "0.1.88"
+chrono              = "0.4.40"
+colored             = "3.0.0"
+csv                 = "1.3.1"
+hyperion-framework  = "0.3.1"
+itertools           = "0.14.0"
+log                 = { version = "0.4.27", features = ["std"] }
+rand                = "0.9.0"
+serde               = { version = "1.0.219", features = ["derive"] }
+serde_json          = "1.0.140"
+serde-xml-rs        = "0.6.0"
+tokio               = { version = "1.44.2", features = ["full"] }

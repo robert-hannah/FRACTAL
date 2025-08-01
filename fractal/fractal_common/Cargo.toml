@@ -4,9 +4,8 @@ version         = "0.2.0"
 edition         = "2024"
 
 [dependencies]
-hyperion_framework = { path = "../hyperion_framework" }
-
-chrono          = { workspace = true }
-log             = { workspace = true }
-rand            = { workspace = true }
-serde           = { workspace = true }
+chrono              = { workspace = true }
+hyperion-framework  = { workspace = true }
+log                 = { workspace = true }
+rand                = { workspace = true }
+serde               = { workspace = true }

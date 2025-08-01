@@ -155,7 +155,7 @@ dependencies = [
  "chrono",
  "csv",
  "fractal_common",
- "hyperion_framework",
+ "hyperion-framework",
  "log",
  "serde",
  "serde_json",
@@ -167,7 +167,7 @@ name = "fractal_common"
 version = "0.2.0"
 dependencies = [
  "chrono",
- "hyperion_framework",
+ "hyperion-framework",
  "log",
  "rand",
  "serde",
@@ -192,13 +192,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "07e28edb80900c19c28f1072f2e8aeca7fa06b23cd4169cefe1af5aa3260783f"
 
 [[package]]
-name = "hyperion_framework"
-version = "0.2.0"
+name = "hyperion-framework"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c8c905616c6c421b72cf21f2e8428cba38d42fb8081e2d45397aed23efc0cb6"
 dependencies = [
  "async-trait",
  "colored",
  "log",
- "rand",
  "serde",
  "serde-xml-rs",
  "serde_json",
@@ -299,7 +300,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "fractal_common",
- "hyperion_framework",
+ "hyperion-framework",
  "log",
  "serde",
  "tokio",
@@ -465,9 +466,9 @@ dependencies = [
 
 [[package]]
 name = "serde-xml-rs"
-version = "0.6.0"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fb3aa78ecda1ebc9ec9847d5d3aba7d618823446a049ba2491940506da6e2782"
+checksum = "53630160a98edebde0123eb4dfd0fce6adff091b2305db3154a9e920206eb510"
 dependencies = [
  "log",
  "serde",
@@ -595,7 +596,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "fractal_common",
- "hyperion_framework",
+ "hyperion-framework",
  "log",
  "serde",
  "tokio",
@@ -607,7 +608,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "fractal_common",
- "hyperion_framework",
+ "hyperion-framework",
  "log",
  "serde",
  "tokio",
