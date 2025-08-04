@@ -23,7 +23,7 @@
         <!-- Random sample from exchange gave 0.0001% spread during low liquidity (09:30 AM) -->
         <max_spread_percentage>0.00_000_1</max_spread_percentage>
         <!-- Max percentage change (0.1%)
-            Remember this will maybe be like 200ms and a 1% change for BTC is currently like $1000... -->
+            Remember, this will maybe be like 200ms and a 1% change for BTC is currently like $1000... -->
         <max_latency_offset_percentage>0.001</max_latency_offset_percentage>
          <!-- e.g. up to +/- 0.05%  (~$30-50 for BTC) -->
         <max_slippage_percentage>0.0005</max_slippage_percentage>
