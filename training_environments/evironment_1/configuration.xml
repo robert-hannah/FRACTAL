@@ -1,6 +1,6 @@
 
 <environment_1_config>
-    <print_file_sizes>True</print_file_sizes>
+    <print_file_sizes>False</print_file_sizes>
 
     <data_cleaning>
         <normalise_values>True</normalise_values>
@@ -10,7 +10,7 @@
 <!--            <key>high</key>-->
 <!--            <key>low</key>-->
 <!--            <key>close</key>-->
-            <key>timestamp_ms</key>
+<!--            <key>timestamp_ms</key>-->
             <key>volume</key>
             <key>trades</key>
             <key>is_valid</key>

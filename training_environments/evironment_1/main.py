@@ -16,8 +16,10 @@ import numpy as np
 
 # Local
 from src.data_processing import CandleExtractor, DataCleaner, ValueNormaliser
+from src.reinforcement_learning.rl_controller import RLController
 from src.trading_desk.trading_desk import TradingDesk
 from src.internal_types.candle import Candle
+from src.reinforcement_learning.trading_env import TradingEnv
 
 
 def train_an_agent():
@@ -62,8 +64,11 @@ def train_an_agent():
     #endregion
 
     #region Train Model
+    # tensorboard - -logdir =./ --port = 6006
 
-
+    trading_env = TradingEnv(price_data, feature_data, trading_desk, 9500)
+    rl_controller = RLController()
+    rl_controller.run(trading_env)
 
     #endregion
 

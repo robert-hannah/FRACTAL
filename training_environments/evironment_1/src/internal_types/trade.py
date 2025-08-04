@@ -53,7 +53,9 @@ class Trade:
             raise ValueError("Actual entry price has not been set before profit calculation.")
 
         entry_fee = self._trade_value_usd * self._fees_applied[FeeType.Entry]
-        final_trade_value = (exit_price / self._actual_entry_price) * self._trade_value_usd
+        value_multiplier = (exit_price / self._actual_entry_price) if self._direction == Direction.Long \
+            else 1 + (1 - (exit_price / self._actual_entry_price))
+        final_trade_value = value_multiplier * self._trade_value_usd
         exit_fee = final_trade_value * self._fees_applied[FeeType.Exit]
 
         return final_trade_value - self._trade_value_usd - entry_fee - exit_fee
