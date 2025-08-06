@@ -36,31 +36,59 @@ pub struct FeatureRegistryProvider {
 }
 
 impl FeatureRegistryProvider {
+    // This building correctly is vital to the function of this component, hence the panics everywhere
+    // I don't want any missing values or parsing errors to go unnoticed as this could break everything
     pub fn new(ticker: Ticker, security: Security) -> Self {
         // Take feature information from config and initialise all features
         let mut features: Vec<Box<dyn FeatureClone>> = Vec::new();
         for config_timsescale in security.timescales.iter() {
-            let ts: Timescale = Timescale::from_string(&config_timsescale.name).unwrap();
+            let ts = Timescale::from_string(&config_timsescale.name)
+                .unwrap_or_else(|| panic!("Invalid timescale: {}", config_timsescale.name));
+
             for feature in config_timsescale.features.iter() {
                 // Init feature
-                let feature_type = FeatureType::from_string(&feature.name).unwrap();
-                let feature: Box<dyn FeatureClone> = match feature_type {
-                    FeatureType::SMA => Box::new(SMA::new(ts, feature.params.get("period").unwrap().parse::<usize>().unwrap())),
-                    FeatureType::EMA => Box::new(EMA::new(ts, feature.params.get("period").unwrap().parse::<usize>().unwrap())),
-                    FeatureType::RSI => Box::new(RSI::new(ts, feature.params.get("period").unwrap().parse::<usize>().unwrap())),
-                    FeatureType::MACD => Box::new(MACD::new(
-                        ts, 
-                        feature.params.get("fast_period").unwrap().parse::<usize>().unwrap(), 
-                        feature.params.get("slow_period").unwrap().parse::<usize>().unwrap(), 
-                        feature.params.get("signal_period").unwrap().parse::<usize>().unwrap()
-                    ))
-                };
+                let feature_type = FeatureType::from_string(&feature.name)
+                    .unwrap_or_else(|| panic!("Invalid feature type: {}", feature.name));
+
+                let feature_param_map: HashMap<&str, usize> = feature.params
+                    .iter()
+                    .map(|param| (param.name.as_str(), param.value))
+                    .collect();
+
+                let feature: Box<dyn FeatureClone> =
+                    Self::build_feature(feature_type, ts, feature_param_map, &feature.name);
+
                 features.push(feature);
             }
         }
-
         Self { ticker, features }
     }
+
+    fn build_feature(
+        feature_type: FeatureType,
+        ts: Timescale,
+        feature_param_map: HashMap<&str, usize>,
+        feature_name: &str
+    ) -> Box<dyn FeatureClone> {
+        match feature_type {
+            FeatureType::SMA => Box::new(SMA::new(ts, *feature_param_map.get("period")
+                .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)))),
+            FeatureType::EMA => Box::new(EMA::new(ts, *feature_param_map.get("period")
+                .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)))),
+            FeatureType::RSI => Box::new(RSI::new(ts, *feature_param_map.get("period")
+                .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)))),
+            FeatureType::MACD => Box::new(MACD::new(
+                ts,
+                *feature_param_map.get("fast_period")
+                    .unwrap_or_else(|| panic!("Missing 'fast_period' for MACD feature '{}'", feature_name)),
+                *feature_param_map.get("slow_period")
+                    .unwrap_or_else(|| panic!("Missing 'slow_period' for MACD feature '{}'", feature_name)),
+                *feature_param_map.get("signal_period")
+                    .unwrap_or_else(|| panic!("Missing 'signal_period' for MACD feature '{}'", feature_name)),
+            )),
+        }
+    }
+
 
     /// Generate feature set registries from price history
     pub fn generate_feature_set_registry(&mut self, all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>, time_of_validity_ms: u64) -> Option<FeatureSetRegistry> {
@@ -97,7 +125,7 @@ impl FeatureRegistryProvider {
         // log::info!("FeatureRegistryProvider: Generated feature set registry for ticker: {}, {} features calculated!", self.ticker.to_string(), feature_sets.len());
         // log::warn!("FeatureRegistryProvider: FeatureSetRegistry is {} KB in size!", 
         //               std::mem::size_of_val(FeatureSetRegistry::new(self.ticker.clone(), true, time_of_validity_ms, feature_sets)) as f64 / 1024.0);
-        //            Note: This was about 0.08KB last time I checked! ...this might be wrong actually. Eitherway, this is about 1/5 fo the size of a PriceSeriesRegistry
+        //            Note: This was about 0.08KB last time I checked! ...this might be wrong actually. Either way, this is about 1/5 of the size of a PriceSeriesRegistry
         Some(FeatureSetRegistry::new(self.ticker.clone(), true, time_of_validity_ms, feature_sets))
     }
 }

@@ -11,11 +11,11 @@ use std::collections::HashMap;
 
 // Package
 use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
-use serde::Deserialize;
+use serde::{Serialize, Deserialize};
 
 
 // Top level configuration
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Config {
     pub container: Container,
     pub logging: Logging,
@@ -23,7 +23,7 @@ pub struct Config {
 }
 
 // Container configuration
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Container {
     pub name: String,
     pub version: String,
@@ -31,7 +31,7 @@ pub struct Container {
     pub software_collection: String
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Logging {
     pub level: String
 }
@@ -55,7 +55,7 @@ impl LogLevel for Config {
 }
 
 // Component configuration
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Component {
     pub active_tickers: String,
     pub data_source: String,
@@ -67,12 +67,12 @@ pub struct Component {
     pub price_data_validation: PriceDataValidation
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct KrakenWsParams {
     pub url: String
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct CSVReaderParams {
     pub file_path: String,
     pub delimiter: char,
@@ -81,37 +81,49 @@ pub struct CSVReaderParams {
     pub delay_ms: u64
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InputDataDirective {
     #[serde(rename = "security")]
-    pub securities: Vec<Security>,
+    pub securities: Vec<Security>
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Security {
+    #[serde(rename = "@ticker")]
     pub ticker: String,
 
     #[serde(rename = "timescale")]
-    pub timescales: Vec<Timescale>,
+    pub timescales: Vec<Timescale>
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Timescale {
+    #[serde(rename = "@name")]
     pub name: String,
 
     #[serde(rename = "feature")]
-    pub features: Vec<Feature>,
+    pub features: Vec<Feature>
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Feature {
+    #[serde(rename = "@name")]
     pub name: String,
 
-    #[serde(flatten)]
-    pub params: HashMap<String, String>,
+    #[serde(rename = "feature_parameter")]
+    pub params: Vec<FeatureParameter>
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct FeatureParameter {
+    #[serde(rename = "@name")]
+    pub name: String,
+
+    #[serde(rename = "#text")]
+    pub value: usize
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PriceDataValidation {
     pub percentage_tolerance: f32,
     pub modified_z_score_threshold: f32,
