@@ -27,9 +27,10 @@
 *.DS_Store
 .DS_Store
 
-# CSVs and JSONs (because they're too big really)
+# CSVs, JSONs and ONNXs (because they're too big really)
 **/*.csv
 **/*.json
+**/*.onnx
 
 # Auto added stuff
 # None for now :)

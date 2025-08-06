@@ -9,6 +9,7 @@
 import os
 
 # Package
+import torch
 from stable_baselines3 import PPO
 
 # Local
@@ -18,8 +19,8 @@ class RLController:
 
     def __init__(self):
         self.algo_name = "PPO"
-        self.models_dir = "models_dir/" + self.algo_name
-        self.log_dir = "logs/" + self.algo_name
+        self.models_dir = "models_dir/"
+        self.log_dir = "logs/"
 
 
     def run(self, env):
@@ -35,6 +36,15 @@ class RLController:
         model = PPO("MlpPolicy", env, verbose=1, device="cpu", tensorboard_log=self.log_dir)
 
         timesteps = 100_000
-        for i in range(30):
-            model.learn(total_timesteps=timesteps, reset_num_timesteps=False, tb_log_name=f"{self.algo_name}_trading_agent ")
-            model.save(f"{self.models_dir}/{self}_trading_agent_{i * timesteps}")
+        for i in range(10):
+            model.learn(
+                total_timesteps=timesteps,
+                reset_num_timesteps=False,
+                tb_log_name=f"{self.algo_name}_trading_agent "
+            )
+            model.path = f"{self.models_dir}/{self.algo_name}_trading_agent_{i * timesteps}"
+            model.save(model.path)
+
+        # Training finished, save the PyTorch policy
+        torch.save(model.policy.state_dict(), f"{self.models_dir}/final_policy_state_model.pt")
+        torch.save(model.policy, f"{self.models_dir}/final_policy_model.pt")

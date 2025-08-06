@@ -13,6 +13,8 @@ import json
 import xmltodict
 from pympler import asizeof
 import numpy as np
+import torch
+from stable_baselines3 import PPO
 
 # Local
 from src.data_processing import CandleExtractor, DataCleaner, ValueNormaliser
@@ -20,6 +22,7 @@ from src.reinforcement_learning.rl_controller import RLController
 from src.trading_desk.trading_desk import TradingDesk
 from src.internal_types.candle import Candle
 from src.reinforcement_learning.trading_env import TradingEnv
+from src.reinforcement_learning.onnx_policy import OnnxableSB3Policy
 
 
 def train_an_agent():
@@ -63,24 +66,38 @@ def train_an_agent():
 
     #endregion
 
-    #region Train Model
-    # tensorboard - -logdir =./ --port = 6006
-
-    trading_env = TradingEnv(price_data, feature_data, trading_desk, 9500)
-    rl_controller = RLController()
-    rl_controller.run(trading_env)
+    #region Train model
+    # tensorboard --logdir=./ --port=6006
+    # trading_env = TradingEnv(price_data, feature_data, trading_desk, 9500)
+    # rl_controller = RLController()
+    # rl_controller.run(trading_env)
 
     #endregion
 
-    #region Handle RL Model Result
-    # Once model converges, save to a file?
+    #region Export trained model to ONNX
+    model = PPO.load("models_dir/PPO_trading_agent_900000.zip", device="cpu")
+    onnx_policy = OnnxableSB3Policy(model.policy)
+
+    # Create dummy input for export
+    dummy_input = torch.randn(1, *model.observation_space.shape)
+
+    torch.onnx.export(
+        onnx_policy,
+        dummy_input,
+        "onnx_out/rl_trading_agent_0.onnx",
+        input_names=["input"],
+        output_names=["output"],
+        opset_version=22,
+        dynamo=True,
+        do_constant_folding=True,
+        external_data=False,
+        export_params=True,
+    )
     #endregion
 
     # region Backtesting
-    # Backtesting framework?
-    # Plot results
+    # TODO: Backtesting framework
     # end region
-
 
 def print_file_sizes(config, prices, features):
     if config['environment_1_config']['print_file_sizes'].lower() == "true":

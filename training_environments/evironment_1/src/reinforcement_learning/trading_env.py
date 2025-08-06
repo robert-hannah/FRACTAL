@@ -33,6 +33,9 @@ class TradingEnv(gym.Env):
         self.current_index = 0
         self.max_index = max_index
         self.cash = 1000
+        self.trade_count = 0
+        self.loss_multiplier = 1.0
+        self.win_multiplier = 50.0
         # Define action and observation space
         # They must be gym.spaces objects
         # Example when using discrete actions:
@@ -48,36 +51,41 @@ class TradingEnv(gym.Env):
 
         match action:
             case 0:  # Hold
-                reward = 0.0
+                reward = -0.85
             case 1:  # Buy
+                self.trade_count += 1
                 trade = Trade(
                     timestamp_ms=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["timestamp_ms"],
                     direction=Direction.Long,
                     target_entry_price=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"],
-                    take_profit=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 1.01,  # Just using 1% TP/SL for now
-                    stop_loss=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 0.99,
+                    take_profit=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 1.1,  # Just using 1% TP/SL for now
+                    stop_loss=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 0.9,
                     price_normalisation_factor=self.price_data[self.current_index]["normalisation_factor"],
                 )
                 result_usd = self.trading_desk.run_trade(trade)
-                reward = result_usd if result_usd > 0 else result_usd * 5  # Just to emphasise that loss is bad
+                # print(result_usd)
+                reward = result_usd if result_usd > 0 else result_usd * self.loss_multiplier  # Just to emphasise that loss is bad
+
             case 2:  # Sell
+                self.trade_count += 1
                 trade = Trade(
                     timestamp_ms=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["timestamp_ms"],
                     direction=Direction.Short,
                     target_entry_price=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"],
-                    take_profit=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 0.99,
-                    stop_loss=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 1.01,
+                    take_profit=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 0.9,
+                    stop_loss=self.price_data[self.current_index]["data"]["M1"]["prices"][0]["close"] * 1.1,
                     price_normalisation_factor=self.price_data[self.current_index]["normalisation_factor"],
                 )
                 result_usd = self.trading_desk.run_trade(trade)
-                reward = result_usd if result_usd > 0 else result_usd * 5  # Just to emphasise that loss is bad
+                # print(result_usd)
+                reward = result_usd * self.win_multiplier if result_usd > 0 else result_usd * self.loss_multiplier  # Just to emphasise that loss is bad
 
         self.cash += reward
 
         info = {
             "cash": self.cash,
             "current_index": self.current_index,
-            # "reward_usd": reward,
+            "trades": self.trade_count,
             # "action": action,
             # "truncated": truncated,
             # "position": "long" if action == 1 else "short" if action == 2 else "flat"
@@ -85,11 +93,11 @@ class TradingEnv(gym.Env):
 
         if self.cash < 0:
             terminated = True
-            print(info)
+            print(f"\n\n{info}\n\n")
 
         if self.current_index == self.max_index:
             truncated = True
-            print(info)
+            print(f"\n\n{info}\n\n")
         else:
             self.current_index += 1
         observation = self.build_observation(self.current_index)
@@ -104,6 +112,7 @@ class TradingEnv(gym.Env):
         if options is None:
             options = {"max_starting_index": 1000}
         self.cash = 1000
+        self.trade_count = 0
         start_point = np.random.randint(0, options["max_starting_index"])
         self.current_index = start_point
         observation = self.build_observation(start_point)
