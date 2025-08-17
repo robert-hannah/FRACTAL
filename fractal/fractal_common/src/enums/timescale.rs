@@ -5,20 +5,19 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Consts
 const SECS: [u16; 6] = [60, 300, 900, 1800, 3600, 14400];
 
-
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq, Serialize, Deserialize)]
 pub enum Timescale {
-    M1  = 0,
-    M5  = 1,
+    M1 = 0,
+    M5 = 1,
     M15 = 2,
     M30 = 3,
-    H1  = 4,
-    H4  = 5
+    H1 = 4,
+    H4 = 5,
 }
 
 impl Timescale {
@@ -30,7 +29,7 @@ impl Timescale {
         Timescale::M15,
         Timescale::M30,
         Timescale::H1,
-        Timescale::H4
+        Timescale::H4,
     ];
 
     pub fn as_secs(&self) -> u16 {
@@ -44,24 +43,24 @@ impl Timescale {
 
     pub fn to_string(&self) -> String {
         match self {
-            Timescale::M1  => "M1".to_string(),
-            Timescale::M5  => "M5".to_string(),
+            Timescale::M1 => "M1".to_string(),
+            Timescale::M5 => "M5".to_string(),
             Timescale::M15 => "M15".to_string(),
             Timescale::M30 => "M30".to_string(),
-            Timescale::H1  => "H1".to_string(),
-            Timescale::H4  => "H4".to_string()
+            Timescale::H1 => "H1".to_string(),
+            Timescale::H4 => "H4".to_string(),
         }
     }
 
     pub fn from_string(value: &str) -> Option<Timescale> {
         match value {
-            "M1"  => Some(Timescale::M1),
-            "M5"  => Some(Timescale::M5),
+            "M1" => Some(Timescale::M1),
+            "M5" => Some(Timescale::M5),
             "M15" => Some(Timescale::M15),
             "M30" => Some(Timescale::M30),
-            "H1"  => Some(Timescale::H1),
-            "H4"  => Some(Timescale::H4),
-            _     => None
+            "H1" => Some(Timescale::H1),
+            "H4" => Some(Timescale::H4),
+            _ => None,
         }
     }
 
@@ -73,7 +72,7 @@ impl Timescale {
             3 => Some(Timescale::M30),
             4 => Some(Timescale::H1),
             5 => Some(Timescale::H4),
-            _ => None
+            _ => None,
         }
     }
 
@@ -85,7 +84,7 @@ impl Timescale {
             30 => Some(Timescale::M30),
             60 => Some(Timescale::H1),
             240 => Some(Timescale::H4),
-            _ => None
+            _ => None,
         }
     }
 }

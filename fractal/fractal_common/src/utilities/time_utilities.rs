@@ -10,7 +10,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 // Package
 // use chrono::DateTime;
 
-
 pub fn get_current_epoch_time_ms() -> u64 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => duration.as_millis() as u64,

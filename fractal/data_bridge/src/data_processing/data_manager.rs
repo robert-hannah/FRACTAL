@@ -5,25 +5,24 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::sync::Arc as StdArc;
 use std::collections::HashMap;
+use std::sync::Arc as StdArc;
 
 // Package
-use fractal_common::messages::price::Price;
-use fractal_common::enums::timescale::Timescale;
 use fractal_common::enums::ticker::Ticker;
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
+use fractal_common::enums::timescale::Timescale;
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
+use fractal_common::messages::price::Price;
+use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 use fractal_common::utilities::time_utilities;
 
 // Local
-use crate::config::Config;
 use crate::component::MAX_CANDLE_HISTORY;
-use crate::data_processing::price_validator::PriceValidator;
-use crate::data_processing::price_history::PriceHistory;
+use crate::config::Config;
 use crate::data_processing::feature_registry_provider::FeatureRegistryProvider;
+use crate::data_processing::price_history::PriceHistory;
 use crate::data_processing::price_registry_provider::PriceRegistryProvider;
-
+use crate::data_processing::price_validator::PriceValidator;
 
 /// Responsibilities:
 /// Holds and drives all the classes which:
@@ -36,41 +35,60 @@ pub struct DataManager {
     data_validator: PriceValidator,
     price_histories: [PriceHistory; Timescale::SIZE],
     price_registry_provider: PriceRegistryProvider,
-    feature_registry_provider: FeatureRegistryProvider
+    feature_registry_provider: FeatureRegistryProvider,
 }
 
 impl DataManager {
     pub fn new(config: StdArc<Config>, ticker: Ticker) -> Self {
         Self {
             data_validator: PriceValidator::new(
-                config.component.price_data_validation.percentage_tolerance, 
-                config.component.price_data_validation.modified_z_score_threshold,
-                config.component.price_data_validation.min_history_size
+                config.component.price_data_validation.percentage_tolerance,
+                config
+                    .component
+                    .price_data_validation
+                    .modified_z_score_threshold,
+                config.component.price_data_validation.min_history_size,
             ),
-            price_histories: Timescale::ALL.map(
-                |ts| PriceHistory::new(ts, config.component.price_data_validation.validate_continuous_history)
-            ),  
-            price_registry_provider: PriceRegistryProvider::new(
-                ticker.clone()
-            ),
+            price_histories: Timescale::ALL.map(|ts| {
+                PriceHistory::new(
+                    ts,
+                    config
+                        .component
+                        .price_data_validation
+                        .validate_continuous_history,
+                )
+            }),
+            price_registry_provider: PriceRegistryProvider::new(ticker.clone()),
             feature_registry_provider: FeatureRegistryProvider::new(
                 ticker.clone(),
-                config.component.input_data_directive.securities
+                config
+                    .component
+                    .input_data_directive
+                    .securities
                     .iter()
                     .find(|s| s.ticker == ticker.to_string())
                     .expect("Ticker not found in securities")
-                    .clone()
-            )
+                    .clone(),
+            ),
         }
     }
 
-    pub fn handle_price_update(&mut self, mut price: Price) -> Option<(PriceSeriesRegistry, FeatureSetRegistry)> {
+    pub fn handle_price_update(
+        &mut self,
+        mut price: Price,
+    ) -> Option<(PriceSeriesRegistry, FeatureSetRegistry)> {
         // Only do validation on M1 scale as validity will propagte upwards
         // Set validation flag on price
-        price.set_is_valid(self.data_validator.validate(&price, self.price_histories[Timescale::M1.to_index()].get_first_count_prices(10)));
+        price.set_is_valid(self.data_validator.validate(
+            &price,
+            self.price_histories[Timescale::M1.to_index()].get_first_count_prices(10),
+        ));
 
-        if price.is_valid() { 
-            log::debug!("DataBridge validated price at {} for ticker BTCUSD", price.get_timestamp_ms());
+        if price.is_valid() {
+            log::debug!(
+                "DataBridge validated price at {} for ticker BTCUSD",
+                price.get_timestamp_ms()
+            );
 
             // Update price histories with the new price
             for history in self.price_histories.iter_mut() {
@@ -78,7 +96,10 @@ impl DataManager {
             }
 
             // Check if all histories are valid
-            let all_histories_valid = self.price_histories.iter().all(|history| history.is_valid_history());
+            let all_histories_valid = self
+                .price_histories
+                .iter()
+                .all(|history| history.is_valid_history());
 
             if all_histories_valid {
                 // If all histories are valid, extract data and generate registries
@@ -88,7 +109,10 @@ impl DataManager {
                         if let Some(prices) = self.price_histories[i].get_all_prices() {
                             all_prices.insert(*ts, prices);
                         } else {
-                            log::warn!("Price history for timescale {:?} is empty", Timescale::from_int(i));
+                            log::warn!(
+                                "Price history for timescale {:?} is empty",
+                                Timescale::from_int(i)
+                            );
                             return None;
                         }
                     }
@@ -105,8 +129,12 @@ impl DataManager {
                 let time_of_validity_ms = time_utilities::get_current_epoch_time_ms();
 
                 // Generate registries
-                let psr: PriceSeriesRegistry = self.price_registry_provider.generate_price_series_registry(all_prices.clone(), time_of_validity_ms)?;
-                let fsr: FeatureSetRegistry = self.feature_registry_provider.generate_feature_set_registry(all_prices.clone(), time_of_validity_ms)?;
+                let psr: PriceSeriesRegistry = self
+                    .price_registry_provider
+                    .generate_price_series_registry(all_prices.clone(), time_of_validity_ms)?;
+                let fsr: FeatureSetRegistry = self
+                    .feature_registry_provider
+                    .generate_feature_set_registry(all_prices.clone(), time_of_validity_ms)?;
                 Some((psr, fsr))
             } else {
                 log::warn!("Price histories are not complete, cannot generate registries");
@@ -116,6 +144,5 @@ impl DataManager {
             log::warn!("Price update failed validation: {:?}", price);
             None
         }
-        
     }
 }

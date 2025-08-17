@@ -5,35 +5,34 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
-
+use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
 #[derive(Clone, Debug)]
-pub struct Context {
-    latest_prices:      PriceSeriesRegistry,
-    latest_features:    FeatureSetRegistry
+pub struct AgentContext {
+    latest_prices: PriceSeriesRegistry,
+    latest_features: FeatureSetRegistry,
 }
 
-impl Default for Context {
+impl Default for AgentContext {
     fn default() -> Self {
-        Context {
+        AgentContext {
             latest_prices: PriceSeriesRegistry::default(),
-            latest_features: FeatureSetRegistry::default()
+            latest_features: FeatureSetRegistry::default(),
         }
     }
 }
 
-
-impl Context {
+impl AgentContext {
     pub fn validity_check(&self) -> bool {
         // If timestamps match, good to run ATP
-        log::debug!("Context validity check: latest_prices.time_of_validity_ms: {}, latest_features.time_of_validity_ms: {}",
+        log::debug!(
+            "Context validity check: latest_prices.time_of_validity_ms: {}, latest_features.time_of_validity_ms: {}",
             self.latest_prices.get_time_of_validity_ms(),
             self.latest_features.get_time_of_validity_ms()
         );
-        self.latest_prices.get_time_of_validity_ms() == self.latest_features.get_time_of_validity_ms()
-        
+        self.latest_prices.get_time_of_validity_ms()
+            == self.latest_features.get_time_of_validity_ms()
     }
 
     // Getters

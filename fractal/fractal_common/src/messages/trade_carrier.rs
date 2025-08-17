@@ -7,10 +7,9 @@
 // Local
 use crate::messages::trade::Trade;
 
-
 #[allow(dead_code)]
 pub struct TradeCarrier {
-    pub trades: Vec<Trade>
+    pub trades: Vec<Trade>,
 }
 
 #[allow(dead_code)]
@@ -18,9 +17,7 @@ impl TradeCarrier {
     // Constructor to create a new TradeCarrier with an empty list of trades
     pub fn new() -> Self {
         // This should be a default lol
-        TradeCarrier {
-            trades: Vec::new(),
-        }
+        TradeCarrier { trades: Vec::new() }
     }
 
     // Method to add a trade to the TradeCarrier

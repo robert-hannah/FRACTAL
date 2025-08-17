@@ -5,15 +5,14 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Serialize, Deserialize};
-
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum FeatureType {
-    SMA                 = 0,    
-    EMA                 = 1,
-    MACD                = 2,
-    RSI                 = 3
+    SMA = 0,
+    EMA = 1,
+    MACD = 2,
+    RSI = 3,
 }
 
 impl FeatureType {
@@ -23,7 +22,7 @@ impl FeatureType {
             "EMA" => Some(FeatureType::EMA),
             "MACD" => Some(FeatureType::MACD),
             "RSI" => Some(FeatureType::RSI),
-            _ => None
+            _ => None,
         }
     }
 
@@ -32,7 +31,7 @@ impl FeatureType {
             FeatureType::SMA => "SMA".to_string(),
             FeatureType::EMA => "EMA".to_string(),
             FeatureType::MACD => "MACD".to_string(),
-            FeatureType::RSI => "RSI".to_string()
+            FeatureType::RSI => "RSI".to_string(),
         }
     }
 }

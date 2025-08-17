@@ -5,15 +5,14 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Serialize, Deserialize};
-
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Ticker {
     BTCUSD = 0,
     ETHUSD = 1,
     LTCUSD = 2,
-    XRPUSD = 3
+    XRPUSD = 3,
 }
 
 impl Ticker {
@@ -22,7 +21,7 @@ impl Ticker {
             Ticker::BTCUSD => "BTCUSD".to_string(),
             Ticker::ETHUSD => "ETHUSD".to_string(),
             Ticker::LTCUSD => "LTCUSD".to_string(),
-            Ticker::XRPUSD => "XRPUSD".to_string()
+            Ticker::XRPUSD => "XRPUSD".to_string(),
         }
     }
 
@@ -32,7 +31,7 @@ impl Ticker {
             "ETHUSD" => Some(Ticker::ETHUSD),
             "LTCUSD" => Some(Ticker::LTCUSD),
             "XRPUSD" => Some(Ticker::XRPUSD),
-            _ => None
+            _ => None,
         }
     }
 }

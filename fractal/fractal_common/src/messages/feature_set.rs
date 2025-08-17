@@ -8,24 +8,23 @@
 use std::collections::HashMap;
 
 // Package
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Local
-use crate::enums::timescale::Timescale;
 use crate::SERIES_LENGTH;
-
+use crate::enums::timescale::Timescale;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSet {
-    timescale:      Timescale,
-    feature_map:    HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>,   // FeatureName -> FeatureElements
+    timescale: Timescale,
+    feature_map: HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>, // FeatureName -> FeatureElements
 }
 
 impl Default for FeatureSet {
     fn default() -> Self {
         Self {
             timescale: Timescale::H4,
-            feature_map: HashMap::new()
+            feature_map: HashMap::new(),
         }
     }
 }
@@ -38,10 +37,17 @@ impl FeatureSet {
         }
     }
 
-    pub fn add_feature(&mut self, feature_name: String, feature_elements: HashMap<String, [f32; SERIES_LENGTH]>) {
+    pub fn add_feature(
+        &mut self,
+        feature_name: String,
+        feature_elements: HashMap<String, [f32; SERIES_LENGTH]>,
+    ) {
         self.feature_map.insert(feature_name, feature_elements);
     }
-    pub fn get_feature(&self, feature_name: &str) -> Option<&HashMap<String, [f32; SERIES_LENGTH]>> {
+    pub fn get_feature(
+        &self,
+        feature_name: &str,
+    ) -> Option<&HashMap<String, [f32; SERIES_LENGTH]>> {
         self.feature_map.get(feature_name)
     }
 }

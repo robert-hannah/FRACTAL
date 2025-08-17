@@ -8,28 +8,27 @@
 use std::collections::HashMap;
 
 // Package
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Local
+use crate::SERIES_LENGTH;
 use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
 use crate::messages::feature_set::FeatureSet;
-use crate::SERIES_LENGTH;
-
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSetRegistry {
-    ticker:                 Ticker,
-    is_valid:               bool,       // Are all series complete
-    series_length:          usize,      // Length of a PriceSeries (all should be the same)
-    time_of_validity_ms:    u64,        // Time of creation
-    data:                   HashMap<Timescale, FeatureSet>
+    ticker: Ticker,
+    is_valid: bool,           // Are all series complete
+    series_length: usize,     // Length of a PriceSeries (all should be the same)
+    time_of_validity_ms: u64, // Time of creation
+    data: HashMap<Timescale, FeatureSet>,
 }
 
 impl Default for FeatureSetRegistry {
     fn default() -> Self {
-        let data: HashMap<Timescale, FeatureSet> = Timescale::ALL
-            .map(|ts| (ts, FeatureSet::default())).into();
+        let data: HashMap<Timescale, FeatureSet> =
+            Timescale::ALL.map(|ts| (ts, FeatureSet::default())).into();
 
         Self {
             ticker: Ticker::XRPUSD,
@@ -42,13 +41,18 @@ impl Default for FeatureSetRegistry {
 }
 
 impl FeatureSetRegistry {
-    pub fn new(ticker: Ticker, is_valid: bool, time_of_validity_ms: u64, data: HashMap<Timescale, FeatureSet>) -> Self {
+    pub fn new(
+        ticker: Ticker,
+        is_valid: bool,
+        time_of_validity_ms: u64,
+        data: HashMap<Timescale, FeatureSet>,
+    ) -> Self {
         Self {
             ticker,
             is_valid,
             series_length: SERIES_LENGTH,
             time_of_validity_ms,
-            data
+            data,
         }
     }
 
@@ -61,7 +65,7 @@ impl FeatureSetRegistry {
     pub fn get_ticker(&self) -> Ticker {
         self.ticker
     }
-    pub fn get_series_length(&self) -> usize{
+    pub fn get_series_length(&self) -> usize {
         self.series_length
     }
 }

@@ -5,27 +5,26 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use hyperion_framework::messages::container_directive::ContainerDirective;
-use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::containerisation::traits::HyperionContainerDirectiveMessage;
+use hyperion_framework::messages::component_directive::ComponentDirective;
+use hyperion_framework::messages::container_directive::ContainerDirective;
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Local
-use crate::messages::price_series_registry::PriceSeriesRegistry;
 use crate::messages::feature_set_registry::FeatureSetRegistry;
+use crate::messages::price_series_registry::PriceSeriesRegistry;
 
 // This will be the message that is sent between containers
 // Container and componnet directives are essential for the Hyperion Network
 // The rest are FRACTAL specific
 
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ContainerMessage {
-    ContainerDirectiveMsg       (ContainerDirective),
-    ComponentDirectiveMsg       (ComponentDirective),
-    PriceSeriesRegistryMsg      (PriceSeriesRegistry),
-    FeatureSetRegistryMsg       (FeatureSetRegistry),
+    ContainerDirectiveMsg(ContainerDirective),
+    ComponentDirectiveMsg(ComponentDirective),
+    PriceSeriesRegistryMsg(PriceSeriesRegistry),
+    FeatureSetRegistryMsg(FeatureSetRegistry),
     // Add more messages as needed
 }
 

@@ -12,11 +12,10 @@ use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
+use crate::component::MAX_CANDLE_HISTORY;
+use crate::component::SERIES_LENGTH;
 use crate::features::feature::Feature;
 use crate::features::sma::SMA;
-use crate::component::SERIES_LENGTH;
-use crate::component::MAX_CANDLE_HISTORY;
-
 
 /// Represents an Exponential Moving Average (EMA) feature used for technical analysis
 /// in the FRACTAL system. The EMA provides a smoothed price series that gives more
@@ -41,7 +40,7 @@ pub struct EMA {
     period: usize,
 
     /// The calculated EMA values for each candle in the series.
-    ema: [f32; SERIES_LENGTH]
+    ema: [f32; SERIES_LENGTH],
 }
 
 impl EMA {
@@ -74,7 +73,7 @@ impl EMA {
     /// The calculated EMA value for the current candle.
     ///
     /// # Formula
-    /// EMA = (Price × k) + (Previous_EMA × (1 − k)), 
+    /// EMA = (Price × k) + (Previous_EMA × (1 − k)),
     /// where k = 2 / (period + 1)
     /// and Previous_EMA is the SMA value for the period candles as an initialiser, and then the previous EMA after that
     pub fn calc_ema_for_candle(&self, current_price: &f32, previous_ema: &f32) -> f32 {
@@ -89,7 +88,7 @@ impl EMA {
             Ok(ema) => return Ok(ema),
             Err(e) => {
                 log::error!("Error calculating EMA: {}", e);
-                return Err(e)
+                return Err(e);
             }
         }
     }
@@ -104,7 +103,7 @@ impl Feature for EMA {
     /// Returns the calculated EMA series.
     fn get_feature_map(&self) -> HashMap<String, [f32; SERIES_LENGTH]> {
         let mut feature = HashMap::new();
-        feature.insert("EMA".to_string(), self.ema.clone()); 
+        feature.insert("EMA".to_string(), self.ema.clone());
         feature
     }
 
@@ -131,7 +130,8 @@ impl Feature for EMA {
     /// - The first EMA is seeded using a Simple Moving Average over the period.
     fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         if prices.len() < (self.period + SERIES_LENGTH) {
-            let error = format!("Not enough data to calculate {}. Required: {}, Provided: {}",
+            let error = format!(
+                "Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,
                 self.period + SERIES_LENGTH,
                 prices.len()
@@ -142,7 +142,8 @@ impl Feature for EMA {
 
         // Seed the EMA using a simple moving average over the oldest window
         // This will unpack the result and auto return error if there is one. Neat!
-        let mut previous_ema = self.calc_initial_ema_previous(&prices[SERIES_LENGTH - 1..SERIES_LENGTH + self.period])?;
+        let mut previous_ema = self
+            .calc_initial_ema_previous(&prices[SERIES_LENGTH - 1..SERIES_LENGTH + self.period])?;
 
         // Calculate the EMA values in reverse order (from oldest to newest)
         // SERIES_LENGTH-1..0

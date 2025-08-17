@@ -5,38 +5,37 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Local
-use crate::messages::price::Price;
-use crate::enums::timescale::Timescale;
-use crate::enums::ohlc::OHLC;
-use crate::utilities::time_utilities;
 use crate::SERIES_LENGTH;
-
+use crate::enums::ohlc::OHLC;
+use crate::enums::timescale::Timescale;
+use crate::messages::price::Price;
+use crate::utilities::time_utilities;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PriceSeries {
-    series_length:          usize,
-    timescale:              Timescale,
-    newest_candle_time_ms:  u64,
-    oldest_candle_time_ms:  u64,
+    series_length: usize,
+    timescale: Timescale,
+    newest_candle_time_ms: u64,
+    oldest_candle_time_ms: u64,
     // "prices" is estimated to be about 1KB if SERIS_LENGTH is 32
     // Max for each thread is usually 1MB but can gho up to 8MB
     // Not worrying about stack overflow here
-    prices:                 [Price; SERIES_LENGTH],
+    prices: [Price; SERIES_LENGTH],
 }
 
 impl Default for PriceSeries {
     fn default() -> Self {
         // Generate an array of SERIES_LENGTH default prices
-        let prices: [Price; SERIES_LENGTH] = [Price::default(); SERIES_LENGTH];  
+        let prices: [Price; SERIES_LENGTH] = [Price::default(); SERIES_LENGTH];
         Self {
             series_length: SERIES_LENGTH,
             timescale: Timescale::M1,
-            newest_candle_time_ms: time_utilities::get_current_epoch_time_ms(), 
-            oldest_candle_time_ms: time_utilities::get_current_epoch_time_ms(), 
-            prices
+            newest_candle_time_ms: time_utilities::get_current_epoch_time_ms(),
+            oldest_candle_time_ms: time_utilities::get_current_epoch_time_ms(),
+            prices,
         }
     }
 }
@@ -48,7 +47,7 @@ impl PriceSeries {
             timescale,
             newest_candle_time_ms: prices[0].get_timestamp_ms(),
             oldest_candle_time_ms: prices[prices.len() - 1].get_timestamp_ms(),
-            prices
+            prices,
         }
     }
 

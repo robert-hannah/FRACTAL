@@ -4,21 +4,19 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-
 #[cfg(test)]
 mod rsi_tests {
-    use fractal_common::enums::feature_type::FeatureType;
-    use fractal_common::enums::timescale::Timescale;
+    use crate::component::MAX_CANDLE_HISTORY;
+    use crate::component::SERIES_LENGTH;
     use crate::features::feature::Feature;
     use crate::features::rsi::RSI;
-    use crate::component::SERIES_LENGTH;
-    use crate::component::MAX_CANDLE_HISTORY;
-
+    use fractal_common::enums::feature_type::FeatureType;
+    use fractal_common::enums::timescale::Timescale;
 
     #[test]
     fn test_rsi_constant_input() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let prices:[f32; MAX_CANDLE_HISTORY] = [50.0; MAX_CANDLE_HISTORY]; // All prices are the same
+        let prices: [f32; MAX_CANDLE_HISTORY] = [50.0; MAX_CANDLE_HISTORY]; // All prices are the same
         let result = rsi.calculate(&prices);
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
@@ -85,7 +83,7 @@ mod rsi_tests {
     #[test]
     fn test_rsi_feature_type_and_map() {
         let mut rsi = RSI::new(Timescale::M1, 3);
-         let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
+        let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
         rsi.calculate(&prices).unwrap();
 
         assert_eq!(rsi.get_feature_type(), &FeatureType::RSI);

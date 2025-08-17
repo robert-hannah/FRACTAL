@@ -11,15 +11,14 @@ use std::collections::HashMap;
 
 // Package
 use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
-use serde::{Serialize, Deserialize};
-
+use serde::{Deserialize, Serialize};
 
 // Top level configuration
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Config {
     pub container: Container,
     pub logging: Logging,
-    pub component: Component
+    pub component: Component,
 }
 
 // Container configuration
@@ -28,12 +27,12 @@ pub struct Container {
     pub name: String,
     pub version: String,
     pub version_title: String,
-    pub software_collection: String
+    pub software_collection: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Logging {
-    pub level: String
+    pub level: String,
 }
 
 // Traits
@@ -42,8 +41,14 @@ impl ContainerIdentidy for Config {
         let mut identity = HashMap::new();
         identity.insert("name".to_string(), self.container.name.clone());
         identity.insert("version".to_string(), self.container.version.clone());
-        identity.insert("version_title".to_string(), self.container.version_title.clone());
-        identity.insert("software_collection".to_string(), self.container.software_collection.clone());
+        identity.insert(
+            "version_title".to_string(),
+            self.container.version_title.clone(),
+        );
+        identity.insert(
+            "software_collection".to_string(),
+            self.container.software_collection.clone(),
+        );
         identity
     }
 }
@@ -64,12 +69,12 @@ pub struct Component {
     pub kraken_ws_params: KrakenWsParams,
     pub csv_reader_params: CSVReaderParams,
     pub input_data_directive: InputDataDirective,
-    pub price_data_validation: PriceDataValidation
+    pub price_data_validation: PriceDataValidation,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct KrakenWsParams {
-    pub url: String
+    pub url: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -78,13 +83,13 @@ pub struct CSVReaderParams {
     pub delimiter: char,
     pub fast_forward: bool,
     pub fast_forward_minute_count: usize,
-    pub delay_ms: u64
+    pub delay_ms: u64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InputDataDirective {
     #[serde(rename = "security")]
-    pub securities: Vec<Security>
+    pub securities: Vec<Security>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -93,7 +98,7 @@ pub struct Security {
     pub ticker: String,
 
     #[serde(rename = "timescale")]
-    pub timescales: Vec<Timescale>
+    pub timescales: Vec<Timescale>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -102,7 +107,7 @@ pub struct Timescale {
     pub name: String,
 
     #[serde(rename = "feature")]
-    pub features: Vec<Feature>
+    pub features: Vec<Feature>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -111,7 +116,7 @@ pub struct Feature {
     pub name: String,
 
     #[serde(rename = "feature_parameter")]
-    pub params: Vec<FeatureParameter>
+    pub params: Vec<FeatureParameter>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -120,7 +125,7 @@ pub struct FeatureParameter {
     pub name: String,
 
     #[serde(rename = "#text")]
-    pub value: usize
+    pub value: usize,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -128,5 +133,5 @@ pub struct PriceDataValidation {
     pub percentage_tolerance: f32,
     pub modified_z_score_threshold: f32,
     pub min_history_size: usize,
-    pub validate_continuous_history: bool
+    pub validate_continuous_history: bool,
 }

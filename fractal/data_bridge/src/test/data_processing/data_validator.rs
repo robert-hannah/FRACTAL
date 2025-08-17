@@ -4,31 +4,18 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-
 #[cfg(test)]
 mod tests {
-    use fractal_common::messages::price::Price;
-    use fractal_common::enums::ohlc::OHLC;
     use crate::data_processing::price_validator::PriceValidator;
+    use fractal_common::enums::ohlc::OHLC;
+    use fractal_common::messages::price::Price;
 
     fn make_price(val: f32, timestamp: u64) -> Price {
-        Price::new(
-            timestamp, 
-            val, 
-            val, 
-            val, 
-            val, 
-            val,
-            0
-        )
+        Price::new(timestamp, val, val, val, val, val, 0)
     }
 
     fn default_validator() -> PriceValidator {
-        PriceValidator::new(
-            10.0, 
-            3.0, 
-            3
-        )
+        PriceValidator::new(10.0, 3.0, 3)
     }
 
     #[test]

@@ -1,55 +1,56 @@
-  // -----------------------------------------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------------------------------------------
 // Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc as StdArc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
-use hyperion_framework::messages::container_directive::ContainerDirective;
-use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::hyperion_container::HyperionContainer;
 use hyperion_framework::containerisation::hyperion_container_factory;
+use hyperion_framework::messages::component_directive::ComponentDirective;
+use hyperion_framework::messages::container_directive::ContainerDirective;
 use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 
 use tokio::io::{AsyncBufReadExt, BufReader, stdin};
-use tokio::sync::{mpsc, Notify};
-use tokio::time::{sleep, Duration};
+use tokio::sync::{Notify, mpsc};
 use tokio::task;
+use tokio::time::{Duration, sleep};
 
 // Local
+mod component;
+mod config;
 mod data_processing;
 mod features;
 mod interfaces;
 mod test;
-mod component;
-mod config;
 use component::Component;
 use config::Config;
-
 
 #[tokio::main]
 async fn main() {
     // Create container status and notify
-    let container_state: StdArc<AtomicUsize> = StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
+    let container_state: StdArc<AtomicUsize> =
+        StdArc::new(AtomicUsize::new(ContainerState::Running as usize));
     let container_state_notify: StdArc<Notify> = StdArc::new(Notify::new());
 
     // Build HyperionContainer from configs, start comms, and wrap Component
     let (main_tx, main_rx) = mpsc::channel::<ContainerMessage>(32);
-    let mut container: HyperionContainer<Component, ContainerMessage> = 
+    let mut container: HyperionContainer<ContainerMessage> =
         hyperion_container_factory::create::<Component, Config, ContainerMessage>(
-            "data_bridge/config/configuration.xml", 
-            "data_bridge/config/network_topology.xml", 
-            container_state.clone(), 
-            container_state_notify.clone(), 
-            main_rx
-        ).await;
+            "data_bridge/config/configuration.xml",
+            "data_bridge/config/network_topology.xml",
+            container_state.clone(),
+            container_state_notify.clone(),
+            main_rx,
+        )
+        .await;
 
     // Run HyperionContainer and nested Component
     task::spawn(async move {

@@ -12,27 +12,26 @@ use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
-use crate::features::feature::Feature;
-use crate::component::SERIES_LENGTH;
 use crate::component::MAX_CANDLE_HISTORY;
-
+use crate::component::SERIES_LENGTH;
+use crate::features::feature::Feature;
 
 /// The Relative Strength Index (RSI) is a momentum oscillator that measures the speed
 /// and change of price movements, typically used to identify overbought or oversold conditions.
 ///
-/// RSI values range from 0 to 100, and are calculated using the average gains and losses over a specified period. 
+/// RSI values range from 0 to 100, and are calculated using the average gains and losses over a specified period.
 /// Common thresholds for interpreting RSI are:
 /// - Overbought: RSI > 70
 /// - Oversold:  RSI < 30
-/// 
-/// This implementation calculates the RSI using a standard 14-period lookback window, which is typical for many 
+///
+/// This implementation calculates the RSI using a standard 14-period lookback window, which is typical for many
 /// trading strategies. The formula used is:
-/// 
+///
 /// ```text
 /// RSI = 100 - (100 / (1 + RS))
 /// where RS = average gain / average loss
 /// ```
-/// 
+///
 /// A neutral RSI value is typically around 50, indicating neither overbought nor oversold conditions.
 #[derive(Debug, Clone)]
 pub struct RSI {

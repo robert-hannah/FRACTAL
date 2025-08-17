@@ -14,11 +14,10 @@ use fractal_common::messages::price::Price;
 // Local
 use crate::component::MAX_CANDLE_HISTORY;
 
-
 #[derive(Clone, Debug)]
 pub struct PriceHistory {
     timescale: Timescale,
-    all_price_data: VecDeque<Price>,  // Additionally, good to avoid arrays here as this could lead to stack overflow
+    all_price_data: VecDeque<Price>, // Additionally, good to avoid arrays here as this could lead to stack overflow
     current_candle_time: u64,
     validate_continuous_history: bool,
 }
@@ -29,18 +28,18 @@ impl PriceHistory {
             timescale,
             all_price_data: VecDeque::with_capacity(MAX_CANDLE_HISTORY),
             current_candle_time: 0,
-            validate_continuous_history
+            validate_continuous_history,
         }
     }
 
     pub fn get_first_count_prices(&self, count: usize) -> Vec<Price> {
-        log::trace!("Fetching last {} prices for timescale: {} for data cleaning", count, self.timescale.to_string());
+        log::trace!(
+            "Fetching last {} prices for timescale: {} for data cleaning",
+            count,
+            self.timescale.to_string()
+        );
         // to_vec perfroms deep copies <3
-        self.all_price_data
-            .iter()
-            .take(count)
-            .cloned()
-            .collect()
+        self.all_price_data.iter().take(count).cloned().collect()
     }
 
     pub fn handle_price_update(&mut self, mut price: Price) {
@@ -52,7 +51,7 @@ impl PriceHistory {
             self.current_candle_time = price.get_timestamp_ms();
 
             // Add new candle to the history
-            // Remove the oldest candle if we have reached the max history size 
+            // Remove the oldest candle if we have reached the max history size
             self.all_price_data.push_front(price.clone());
             if self.all_price_data.len() > MAX_CANDLE_HISTORY {
                 self.all_price_data.pop_back();
@@ -67,24 +66,35 @@ impl PriceHistory {
     pub fn is_valid_history(&self) -> bool {
         // Check if the history is empty
         if self.all_price_data.is_empty() {
-            log::warn!("Price history is empty for timescale: {}", self.timescale.to_string());
+            log::warn!(
+                "Price history is empty for timescale: {}",
+                self.timescale.to_string()
+            );
             return false;
         }
 
         if self.all_price_data.len() != MAX_CANDLE_HISTORY {
-            log::warn!("Price history for {}: {}/{}", 
-                self.timescale.to_string(), self.all_price_data.len(), MAX_CANDLE_HISTORY);
+            log::warn!(
+                "Price history for {}: {}/{}",
+                self.timescale.to_string(),
+                self.all_price_data.len(),
+                MAX_CANDLE_HISTORY
+            );
             return false;
         }
 
         let time_delta = (self.timescale.as_secs() * 1000) as u64;
         for i in 1..self.all_price_data.len() {
-
             // Check the candle timestamps are continuous
             // Will disable this for test data as it's not always continuous
             if self.validate_continuous_history {
-                if self.all_price_data[i].get_timestamp_ms() != self.all_price_data[i - 1].get_timestamp_ms() - time_delta {
-                    log::warn!("Price history timestamps are not continuous for timescale: {}", self.timescale.to_string());
+                if self.all_price_data[i].get_timestamp_ms()
+                    != self.all_price_data[i - 1].get_timestamp_ms() - time_delta
+                {
+                    log::warn!(
+                        "Price history timestamps are not continuous for timescale: {}",
+                        self.timescale.to_string()
+                    );
                     return false;
                 }
             }

@@ -4,16 +4,14 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-
 #[cfg(test)]
 mod sma_tests {
-    use fractal_common::enums::feature_type::FeatureType;
-    use fractal_common::enums::timescale::Timescale;
+    use crate::component::MAX_CANDLE_HISTORY;
+    use crate::component::SERIES_LENGTH;
     use crate::features::feature::Feature;
     use crate::features::sma::SMA;
-    use crate::component::SERIES_LENGTH;
-    use crate::component::MAX_CANDLE_HISTORY;
-
+    use fractal_common::enums::feature_type::FeatureType;
+    use fractal_common::enums::timescale::Timescale;
 
     #[test]
     fn test_sma_basic_calculation() {
@@ -22,7 +20,10 @@ mod sma_tests {
 
         // Price series: 3-period SMA of [3, 2, 1] = 2.0
         let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
-        let price_vec: Vec<f32> = (1..=(period + SERIES_LENGTH) as u32).rev().map(|x| x as f32).collect();
+        let price_vec: Vec<f32> = (1..=(period + SERIES_LENGTH) as u32)
+            .rev()
+            .map(|x| x as f32)
+            .collect();
         for (i, v) in price_vec.iter().enumerate() {
             prices[i] = *v;
         }

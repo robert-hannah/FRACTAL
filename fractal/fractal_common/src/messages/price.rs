@@ -6,37 +6,36 @@
 
 // Package
 use rand::Rng;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Local
-use crate::utilities::time_utilities;
 use crate::enums::ohlc::OHLC;
 use crate::enums::timescale::Timescale;
-
+use crate::utilities::time_utilities;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Price {
-    timestamp_ms:   u64,
-    open:           f32,
-    close:          f32,
-    high:           f32,
-    low:            f32,
-    volume:         f32,
-    trades:         u32,
-    is_valid:       bool
+    timestamp_ms: u64,
+    open: f32,
+    close: f32,
+    high: f32,
+    low: f32,
+    volume: f32,
+    trades: u32,
+    is_valid: bool,
 }
 
 impl Default for Price {
     fn default() -> Self {
         Self {
-            timestamp_ms:   time_utilities::get_current_epoch_time_ms(),
-            open:           0.0, 
-            close:          0.0, 
-            high:           0.0, 
-            low:            0.0, 
-            volume:         0.0,
-            trades:         0,
-            is_valid:       false
+            timestamp_ms: time_utilities::get_current_epoch_time_ms(),
+            open: 0.0,
+            close: 0.0,
+            high: 0.0,
+            low: 0.0,
+            volume: 0.0,
+            trades: 0,
+            is_valid: false,
         }
     }
 }
@@ -45,18 +44,26 @@ impl Price {
     pub fn random() -> Self {
         let mut rng = rand::rng();
         Self {
-            timestamp_ms:   time_utilities::get_current_epoch_time_ms(), 
-            open:           rng.random_range(1_000_f32..10_000_f32), 
-            close:          rng.random_range(1_000_f32..10_000_f32), 
-            high:           rng.random_range(1_000_f32..10_000_f32), 
-            low:            rng.random_range(1_000_f32..10_000_f32), 
-            volume:         rng.random_range(1_000_f32..10_000_f32),
-            trades:         rng.random_range(1..100),
-            is_valid:       false
+            timestamp_ms: time_utilities::get_current_epoch_time_ms(),
+            open: rng.random_range(1_000_f32..10_000_f32),
+            close: rng.random_range(1_000_f32..10_000_f32),
+            high: rng.random_range(1_000_f32..10_000_f32),
+            low: rng.random_range(1_000_f32..10_000_f32),
+            volume: rng.random_range(1_000_f32..10_000_f32),
+            trades: rng.random_range(1..100),
+            is_valid: false,
         }
     }
 
-    pub fn new(timestamp_ms: u64, open: f32, close: f32, high: f32, low: f32, volume: f32, trades: u32) -> Self {
+    pub fn new(
+        timestamp_ms: u64,
+        open: f32,
+        close: f32,
+        high: f32,
+        low: f32,
+        volume: f32,
+        trades: u32,
+    ) -> Self {
         Self {
             timestamp_ms,
             open,
@@ -65,7 +72,7 @@ impl Price {
             low,
             volume,
             trades,
-            is_valid: false
+            is_valid: false,
         }
     }
 
@@ -75,7 +82,7 @@ impl Price {
             OHLC::Close => self.close,
             OHLC::High => self.high,
             OHLC::Low => self.low,
-            OHLC::Volume => self.volume
+            OHLC::Volume => self.volume,
         }
     }
 
@@ -108,27 +115,27 @@ impl Price {
     //         .and_then(|v| v.as_u64())
     //         .and_then(|ts| Timescale::from_interval(ts as u16))
     //         .ok_or("Missing or invalid 'interval'")?;
-    
+
     //     let raw_open = record.get("open")
     //         .and_then(|v| v.as_f64())
     //         .ok_or("Missing or invalid 'open' price")?;
-            
+
     //     let raw_close = record.get("close")
     //         .and_then(|v| v.as_f64())
     //         .ok_or("Missing or invalid 'close' price")?;
-            
+
     //     let raw_high = record.get("high")
     //         .and_then(|v| v.as_f64())
     //         .ok_or("Missing or invalid 'high' price")?;
-            
+
     //     let raw_low = record.get("low")
     //         .and_then(|v| v.as_f64())
     //         .ok_or("Missing or invalid 'low' price")?;
-            
+
     //     let raw_volume = record.get("volume")
     //         .and_then(|v| v.as_f64())
     //         .ok_or("Missing or invalid 'volume'")?;
-    
+
     //     Ok(Price {
     //         timestamp: raw_time,
     //         timescale: raw_timecale,

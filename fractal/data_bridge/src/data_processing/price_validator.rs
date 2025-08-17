@@ -5,9 +5,8 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use fractal_common::messages::price::Price;
 use fractal_common::enums::ohlc::OHLC;
-
+use fractal_common::messages::price::Price;
 
 /// Responsibilities:
 ///     - Validate incoming message schema (e.g., price and timestamp are present and correct).
@@ -16,12 +15,20 @@ use fractal_common::enums::ohlc::OHLC;
 pub struct PriceValidator {
     percentage_tolerance: f32,
     modified_z_score_threshold: f32,
-    min_history_size: usize
+    min_history_size: usize,
 }
 
 impl PriceValidator {
-    pub fn new(percentage_tolerance: f32, modified_z_score_threshold: f32, min_history_size: usize) -> Self {
-        PriceValidator { percentage_tolerance, modified_z_score_threshold, min_history_size }
+    pub fn new(
+        percentage_tolerance: f32,
+        modified_z_score_threshold: f32,
+        min_history_size: usize,
+    ) -> Self {
+        PriceValidator {
+            percentage_tolerance,
+            modified_z_score_threshold,
+            min_history_size,
+        }
     }
 
     /// Validate incoming message (e.g., price and timestamp are present and correct).
@@ -37,7 +44,6 @@ impl PriceValidator {
 
         // Require a minimum number of prices to make a valid judgment
         if filtered_past_prices.len() > self.min_history_size {
-
             // Check for statistical outliers
             if !self.check_for_statistical_outliers(price, filtered_past_prices.clone()) {
                 log::warn!("Price validation failed: Statistical outlier detected.");
@@ -59,7 +65,7 @@ impl PriceValidator {
     pub fn check_for_statistical_outliers(&self, price: &Price, past_prices: Vec<Price>) -> bool {
         // TODO: Temporary measure until this can be calibrated
         if self.modified_z_score_threshold == 666f32 {
-            return true // If the threshold is set to 666, skip outlier detection
+            return true; // If the threshold is set to 666, skip outlier detection
         }
 
         let mut results: Vec<bool> = Vec::new();
@@ -104,7 +110,9 @@ impl PriceValidator {
             if modified_z > self.modified_z_score_threshold {
                 log::warn!(
                     "MAD-Z for {:?} = {} exceeds threshold {}, rejecting update",
-                    ohlc, modified_z, self.modified_z_score_threshold
+                    ohlc,
+                    modified_z,
+                    self.modified_z_score_threshold
                 );
                 results.push(false);
                 break;
@@ -114,32 +122,35 @@ impl PriceValidator {
         }
         // Check if all results are true
         return results.iter().all(|&result| result);
-
     }
 
     pub fn check_for_percentage_change(&self, price: &Price, previous_price: Price) -> bool {
         let upper = 1.0 + (self.percentage_tolerance / 100.0);
         let lower = 1.0 - (self.percentage_tolerance / 100.0);
-        previous_price.get(OHLC::Open) * lower <= price.get(OHLC::Open)  && price.get(OHLC::Open) <= previous_price.get(OHLC::Open) * upper &&
-        previous_price.get(OHLC::High) * lower <= price.get(OHLC::High)  && price.get(OHLC::High) <= previous_price.get(OHLC::High) * upper &&
-        previous_price.get(OHLC::Low) * lower <= price.get(OHLC::Low)  && price.get(OHLC::Low) <= previous_price.get(OHLC::Low) * upper &&
-        previous_price.get(OHLC::Close) * lower <= price.get(OHLC::Close)  && price.get(OHLC::Close) <= previous_price.get(OHLC::Close) * upper
+        previous_price.get(OHLC::Open) * lower <= price.get(OHLC::Open)
+            && price.get(OHLC::Open) <= previous_price.get(OHLC::Open) * upper
+            && previous_price.get(OHLC::High) * lower <= price.get(OHLC::High)
+            && price.get(OHLC::High) <= previous_price.get(OHLC::High) * upper
+            && previous_price.get(OHLC::Low) * lower <= price.get(OHLC::Low)
+            && price.get(OHLC::Low) <= previous_price.get(OHLC::Low) * upper
+            && previous_price.get(OHLC::Close) * lower <= price.get(OHLC::Close)
+            && price.get(OHLC::Close) <= previous_price.get(OHLC::Close) * upper
     }
 
     pub fn check_for_zero_values(&self, price: &Price) -> bool {
-        price.get_timestamp_ms() != 0 &&
-        price.get(OHLC::Open) != 0.0 &&
-        price.get(OHLC::Close) != 0.0 &&
-        price.get(OHLC::High) != 0.0 &&
-        price.get(OHLC::Low) != 0.0
+        price.get_timestamp_ms() != 0
+            && price.get(OHLC::Open) != 0.0
+            && price.get(OHLC::Close) != 0.0
+            && price.get(OHLC::High) != 0.0
+            && price.get(OHLC::Low) != 0.0
     }
 
     pub fn filter_past_prices(&self, past_prices: Vec<Price>) -> Vec<Price> {
         // Remove zero values from past prices
-        let filtered_prices: Vec<Price> = past_prices.into_iter()
+        let filtered_prices: Vec<Price> = past_prices
+            .into_iter()
             .filter(|price| self.check_for_zero_values(price))
             .collect();
         filtered_prices
     }
-
 }

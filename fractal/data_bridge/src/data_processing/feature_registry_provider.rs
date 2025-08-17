@@ -4,35 +4,34 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// Standard 
+// Standard
 use std::collections::HashMap;
 
 // Package
-use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
-use fractal_common::messages::feature_set::FeatureSet;
-use fractal_common::messages::price::Price;
-use fractal_common::enums::timescale::Timescale;
-use fractal_common::enums::ticker::Ticker;
-use fractal_common::enums::ohlc::OHLC;
 use fractal_common::enums::feature_type::FeatureType;
+use fractal_common::enums::ohlc::OHLC;
+use fractal_common::enums::ticker::Ticker;
+use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::feature_set::FeatureSet;
+use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
+use fractal_common::messages::price::Price;
 
 // Local
 // use crate::component::SERIES_LENGTH;
 use crate::component::MAX_CANDLE_HISTORY;
-use crate::features::feature::FeatureClone;
 use crate::config::Security;
 use crate::features::ema::EMA;
-use crate::features::sma::SMA;
+use crate::features::feature::FeatureClone;
 use crate::features::macd::MACD;
 use crate::features::rsi::RSI;
-
+use crate::features::sma::SMA;
 
 /// Responsibilities:
 ///     - Generate feature set registries from price history
 #[derive(Clone, Debug)]
 pub struct FeatureRegistryProvider {
     ticker: Ticker,
-    features: Vec<Box<dyn FeatureClone>>
+    features: Vec<Box<dyn FeatureClone>>,
 }
 
 impl FeatureRegistryProvider {
@@ -50,7 +49,8 @@ impl FeatureRegistryProvider {
                 let feature_type = FeatureType::from_string(&feature.name)
                     .unwrap_or_else(|| panic!("Invalid feature type: {}", feature.name));
 
-                let feature_param_map: HashMap<&str, usize> = feature.params
+                let feature_param_map: HashMap<&str, usize> = feature
+                    .params
                     .iter()
                     .map(|param| (param.name.as_str(), param.value))
                     .collect();
@@ -68,34 +68,60 @@ impl FeatureRegistryProvider {
         feature_type: FeatureType,
         ts: Timescale,
         feature_param_map: HashMap<&str, usize>,
-        feature_name: &str
+        feature_name: &str,
     ) -> Box<dyn FeatureClone> {
         match feature_type {
-            FeatureType::SMA => Box::new(SMA::new(ts, *feature_param_map.get("period")
-                .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)))),
-            FeatureType::EMA => Box::new(EMA::new(ts, *feature_param_map.get("period")
-                .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)))),
-            FeatureType::RSI => Box::new(RSI::new(ts, *feature_param_map.get("period")
-                .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)))),
+            FeatureType::SMA => Box::new(SMA::new(
+                ts,
+                *feature_param_map
+                    .get("period")
+                    .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)),
+            )),
+            FeatureType::EMA => Box::new(EMA::new(
+                ts,
+                *feature_param_map
+                    .get("period")
+                    .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)),
+            )),
+            FeatureType::RSI => Box::new(RSI::new(
+                ts,
+                *feature_param_map
+                    .get("period")
+                    .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)),
+            )),
             FeatureType::MACD => Box::new(MACD::new(
                 ts,
-                *feature_param_map.get("fast_period")
-                    .unwrap_or_else(|| panic!("Missing 'fast_period' for MACD feature '{}'", feature_name)),
-                *feature_param_map.get("slow_period")
-                    .unwrap_or_else(|| panic!("Missing 'slow_period' for MACD feature '{}'", feature_name)),
-                *feature_param_map.get("signal_period")
-                    .unwrap_or_else(|| panic!("Missing 'signal_period' for MACD feature '{}'", feature_name)),
+                *feature_param_map.get("fast_period").unwrap_or_else(|| {
+                    panic!("Missing 'fast_period' for MACD feature '{}'", feature_name)
+                }),
+                *feature_param_map.get("slow_period").unwrap_or_else(|| {
+                    panic!("Missing 'slow_period' for MACD feature '{}'", feature_name)
+                }),
+                *feature_param_map.get("signal_period").unwrap_or_else(|| {
+                    panic!(
+                        "Missing 'signal_period' for MACD feature '{}'",
+                        feature_name
+                    )
+                }),
             )),
         }
     }
 
-
     /// Generate feature set registries from price history
-    pub fn generate_feature_set_registry(&mut self, all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>, time_of_validity_ms: u64) -> Option<FeatureSetRegistry> {
+    pub fn generate_feature_set_registry(
+        &mut self,
+        all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
+        time_of_validity_ms: u64,
+    ) -> Option<FeatureSetRegistry> {
         // Extract close prices for each timescale
         let mut close_prices: HashMap<Timescale, [f32; MAX_CANDLE_HISTORY]> = HashMap::new();
         for (ts, prices) in all_prices.iter() {
-            let close_prices_for_ts: [f32; MAX_CANDLE_HISTORY] = prices.iter().map(|p| p.get(OHLC::Close)).collect::<Vec<f32>>().try_into().unwrap();
+            let close_prices_for_ts: [f32; MAX_CANDLE_HISTORY] = prices
+                .iter()
+                .map(|p| p.get(OHLC::Close))
+                .collect::<Vec<f32>>()
+                .try_into()
+                .unwrap();
             close_prices.insert(*ts, close_prices_for_ts);
         }
 
@@ -108,10 +134,16 @@ impl FeatureRegistryProvider {
             match feature.calculate(prices_for_feature) {
                 Ok(_) => {
                     if feature_sets.get(&feature.get_timescale()).is_none() {
-                        feature_sets.insert(feature.get_timescale(), FeatureSet::new(feature.get_timescale()));
+                        feature_sets.insert(
+                            feature.get_timescale(),
+                            FeatureSet::new(feature.get_timescale()),
+                        );
                     }
                     // Feature calculated successfully, add to feature set
-                    feature_sets.get_mut(&feature.get_timescale()).unwrap().add_feature(feature.get_name(), feature.get_feature_map());
+                    feature_sets
+                        .get_mut(&feature.get_timescale())
+                        .unwrap()
+                        .add_feature(feature.get_name(), feature.get_feature_map());
                 }
                 Err(e) => {
                     // Handle error
@@ -123,9 +155,14 @@ impl FeatureRegistryProvider {
 
         // Create and return FeatureSetRegistry
         // log::info!("FeatureRegistryProvider: Generated feature set registry for ticker: {}, {} features calculated!", self.ticker.to_string(), feature_sets.len());
-        // log::warn!("FeatureRegistryProvider: FeatureSetRegistry is {} KB in size!", 
+        // log::warn!("FeatureRegistryProvider: FeatureSetRegistry is {} KB in size!",
         //               std::mem::size_of_val(FeatureSetRegistry::new(self.ticker.clone(), true, time_of_validity_ms, feature_sets)) as f64 / 1024.0);
         //            Note: This was about 0.08KB last time I checked! ...this might be wrong actually. Either way, this is about 1/5 of the size of a PriceSeriesRegistry
-        Some(FeatureSetRegistry::new(self.ticker.clone(), true, time_of_validity_ms, feature_sets))
+        Some(FeatureSetRegistry::new(
+            self.ticker.clone(),
+            true,
+            time_of_validity_ms,
+            feature_sets,
+        ))
     }
 }

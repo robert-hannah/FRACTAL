@@ -8,16 +8,15 @@
 use std::fmt::Debug;
 
 // Package
-use serde::{Serialize, Deserialize};
-
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Trade {
-    pub id:         u32,
-    pub value:      f64,
+    pub id: u32,
+    pub value: f64,
 }
 
-impl Default for Trade{
+impl Default for Trade {
     fn default() -> Self {
         Self { id: 0, value: 1.0 }
     }

@@ -7,7 +7,6 @@
 // // Package
 // use serde::{Serialize, Deserialize};
 
-
 // #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 // pub struct InterfaceCommand {
 //     pub command: i8,

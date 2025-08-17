@@ -4,26 +4,17 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-
 #[cfg(test)]
 mod tests {
+    use crate::component::MAX_CANDLE_HISTORY;
     use crate::data_processing::price_history::PriceHistory;
+    use fractal_common::enums::ohlc::OHLC;
     use fractal_common::enums::timescale::Timescale;
     use fractal_common::messages::price::Price;
-    use fractal_common::enums::ohlc::OHLC;
-    use crate::component::MAX_CANDLE_HISTORY;
 
     // Helper: create a dummy valid price with given timestamp and prices
     fn make_price(timestamp: u64, open: f32, close: f32, high: f32, low: f32) -> Price {
-        Price::new(
-            timestamp, 
-            open,
-            close,
-            high, 
-            low,
-            10.,
-            0
-        )
+        Price::new(timestamp, open, close, high, low, 10., 0)
     }
 
     #[test]
@@ -37,13 +28,16 @@ mod tests {
             p.set_is_valid(true);
             ph.handle_price_update(p);
         }
-        
+
         let mut p1 = make_price(30_000_0000, 100.0, 101.0, 102.0, 99.0);
         ph.handle_price_update(p1.clone());
 
         p1.round_down_timestamp(Timescale::M1);
         assert_eq!(ph.get_all_prices().unwrap().len(), 250);
-        assert_eq!(ph.get_all_prices().unwrap()[0].get_timestamp_ms(), p1.get_timestamp_ms());
+        assert_eq!(
+            ph.get_all_prices().unwrap()[0].get_timestamp_ms(),
+            p1.get_timestamp_ms()
+        );
 
         // Adding a new candle with different timestamp pushes to front
         let mut p2 = make_price(40_000_000, 100.0, 101.0, 102.0, 99.0);
@@ -51,8 +45,14 @@ mod tests {
 
         p2.round_down_timestamp(Timescale::M1);
         assert_eq!(ph.get_all_prices().unwrap().len(), 250);
-        assert_eq!(ph.get_all_prices().unwrap()[0].get_timestamp_ms(), p2.get_timestamp_ms());
-        assert_eq!(ph.get_all_prices().unwrap()[1].get_timestamp_ms(), p1.get_timestamp_ms());
+        assert_eq!(
+            ph.get_all_prices().unwrap()[0].get_timestamp_ms(),
+            p2.get_timestamp_ms()
+        );
+        assert_eq!(
+            ph.get_all_prices().unwrap()[1].get_timestamp_ms(),
+            p1.get_timestamp_ms()
+        );
     }
 
     #[test]
@@ -101,7 +101,8 @@ mod tests {
         }
         let first_3 = ph.get_first_count_prices(3);
         assert_eq!(first_3.len(), 3);
-        let latest_ts = ((1000 + 4 * 60000) / Timescale::M1.as_secs() as u64) * Timescale::M1.as_secs() as u64;
+        let latest_ts =
+            ((1000 + 4 * 60000) / Timescale::M1.as_secs() as u64) * Timescale::M1.as_secs() as u64;
         assert_eq!(first_3[0].get_timestamp_ms(), latest_ts); // newest first
     }
 
@@ -132,7 +133,8 @@ mod tests {
         let ts_base = 1_000_000;
 
         // Insert a valid continuous sequence
-        for i in 0..MAX_CANDLE_HISTORY - 1 {  // one price short of valid history
+        for i in 0..MAX_CANDLE_HISTORY - 1 {
+            // one price short of valid history
             let ts = ts_base + i * 60_000;
             let mut p = make_price(ts as u64, 100.0, 101.0, 102.0, 99.0);
             p.set_is_valid(true);
@@ -170,13 +172,25 @@ mod tests {
         }
 
         // Insert a candle with a timestamp gap
-        let mut p_gap = make_price((ts_base + (MAX_CANDLE_HISTORY * 60_000) + 60_000) as u64, 100.0, 101.0, 102.0, 99.0); // skipped a minute
+        let mut p_gap = make_price(
+            (ts_base + (MAX_CANDLE_HISTORY * 60_000) + 60_000) as u64,
+            100.0,
+            101.0,
+            102.0,
+            99.0,
+        ); // skipped a minute
         p_gap.set_is_valid(true);
         ph.handle_price_update(p_gap);
         assert!(!ph.is_valid_history());
 
         // Add another as if nothing happened...
-        let mut p_resume = make_price((ts_base + (MAX_CANDLE_HISTORY * 60_000) + 120_000) as u64, 100.0, 101.0, 102.0, 99.0);
+        let mut p_resume = make_price(
+            (ts_base + (MAX_CANDLE_HISTORY * 60_000) + 120_000) as u64,
+            100.0,
+            101.0,
+            102.0,
+            99.0,
+        );
         p_resume.set_is_valid(true);
         ph.handle_price_update(p_resume);
         assert!(!ph.is_valid_history());
@@ -193,7 +207,7 @@ mod tests {
             p.set_is_valid(true);
             ph.handle_price_update(p);
         }
-        
+
         let mut p1 = make_price(1000, 100.0, 101.0, 102.0, 99.0);
         ph.handle_price_update(p1.clone());
 

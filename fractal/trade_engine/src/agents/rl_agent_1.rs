@@ -5,34 +5,28 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
+use fractal_common::enums::trade_direction::TradeDirection;
 
 // Local
-use crate::trade_engine::context::Context;
+use crate::agents::agent_context::AgentContext;
+use crate::agents::agent_trait::AgentTrait;
 use crate::config::Agent as ConfigAgent;
 
-
 #[derive(Clone, Debug)]
-pub struct Agent {
+pub struct RLAgent1 {
     pub name: String,
-    // pub class: String,
-    // pub version: String,
-    // pub location: String
 }
 
-
-impl Agent {
-    pub fn new(config: &ConfigAgent) -> Self {
-        Self {
+impl RLAgent1 {
+    fn new(config: &ConfigAgent) -> RLAgent1 {
+        RLAgent1 {
             name: config.name.clone(),
-            // class: config.class,
-            // version: config.version,
-            // location: config.location
         }
     }
-
-    pub async fn run(&self, _context: &Context) {
-        log::debug!("{:?} is running", self.name);
-        // log::debug!("Prices: {:?}", context.get_latest_prices().get_ticker());
-        // log::debug!("Features: {:?}", context.get_latest_features().get_ticker());
-    }
 }
+
+// impl AgentTrait for RLAgent1 {
+//     fn run(self, context: AgentContext) -> TradeDirection {
+//         todo!()
+//     }
+// }

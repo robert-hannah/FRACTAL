@@ -5,35 +5,33 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::collections::HashMap;
 use std::sync::Arc as StdArc;
 
 // Package
 
 // Local
-use crate::trade_engine::agent::Agent;
-use crate::trade_engine::context::Context;
+use crate::agents::agent_context::AgentContext;
+use crate::agents::agent_trait::AgentTrait;
 use crate::config::Config;
 
+// Agents
+use crate::agents::logic_agent_1::LogicAgent1;
+use crate::agents::rl_agent_1::RLAgent1;
 
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone)]
 pub struct AgentTradingPit {
-    agents: Vec<Agent>
+    // agents: Vec<Box<dyn AgentTrait>>
 }
 
 impl AgentTradingPit {
-    pub fn new(config: StdArc<Config>) -> Self {
-        let agents = config.component.agents.agent_vec
-        .iter()
-        .inspect(|agent| log::debug!("AgentTradingPit created agent {}, v{}", agent.name, agent.version))
-        .map(Agent::new)
-        .collect();
+    // pub fn new(config: StdArc<Config>) -> Self {
+    //     AgentTradingPit { agents: Vec::new() }
+    // }
 
-        AgentTradingPit { agents }
-    }
-
-    pub async fn run(&self, context: Context) {
-        for agent in &self.agents {
-            agent.run(&context).await;
-        }
-    }
+    // pub fn run(&self, context: AgentContext) {
+    // for agent in &self.agents {
+    //     agent.run(context.clone());
+    // }
+    // }
 }

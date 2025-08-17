@@ -4,22 +4,20 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-
 #[cfg(test)]
 mod ema_tests {
+    use crate::component::MAX_CANDLE_HISTORY;
+    use crate::component::SERIES_LENGTH;
+    use crate::features::ema::EMA;
+    use crate::features::feature::Feature;
     use fractal_common::enums::feature_type::FeatureType;
     use fractal_common::enums::timescale::Timescale;
-    use crate::features::feature::Feature;
-    use crate::features::ema::EMA;
-    use crate::component::SERIES_LENGTH;
-    use crate::component::MAX_CANDLE_HISTORY;
-
 
     #[test]
     fn test_ema_basic_calculation() {
         let period = 5;
         let mut ema = EMA::new(Timescale::M1, period);
-        
+
         // Increasing sequence for predictable output
         let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
         for (i, v) in (1..=(MAX_CANDLE_HISTORY as u32)).enumerate() {

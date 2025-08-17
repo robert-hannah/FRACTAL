@@ -8,33 +8,34 @@
 use std::collections::HashMap;
 
 // Package
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
-use fractal_common::messages::price_series::PriceSeries;
-use fractal_common::messages::price::Price;
-use fractal_common::enums::timescale::Timescale;
 use fractal_common::enums::ticker::Ticker;
+use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::price::Price;
+use fractal_common::messages::price_series::PriceSeries;
+use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
 // Local
-use crate::component::SERIES_LENGTH;
 use crate::component::MAX_CANDLE_HISTORY;
-
+use crate::component::SERIES_LENGTH;
 
 /// Responsibilities:
 ///     - Generate price series registries from price history
 #[derive(Clone, Debug)]
 pub struct PriceRegistryProvider {
-    ticker: Ticker
+    ticker: Ticker,
 }
 
 impl PriceRegistryProvider {
     pub fn new(ticker: Ticker) -> Self {
-        Self {
-            ticker
-        }
+        Self { ticker }
     }
 
     /// Generate price series registries from price history
-    pub fn generate_price_series_registry(&self, all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>, time_of_validity_ms: u64) -> Option<PriceSeriesRegistry> {
+    pub fn generate_price_series_registry(
+        &self,
+        all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
+        time_of_validity_ms: u64,
+    ) -> Option<PriceSeriesRegistry> {
         let mut price_series: HashMap<Timescale, PriceSeries> = HashMap::new();
 
         for (timescale, prices) in all_prices.iter() {
@@ -44,10 +45,8 @@ impl PriceRegistryProvider {
             }
             // This creates a slice and then casts into an array
             // Not ideal but because it's an array and on stack it's highly efficient and this is basically the only way
-            let price_series_instance = PriceSeries::new(
-                *timescale,
-                prices[0..SERIES_LENGTH].try_into().unwrap()  
-            );
+            let price_series_instance =
+                PriceSeries::new(*timescale, prices[0..SERIES_LENGTH].try_into().unwrap());
             // Array is now on heap, great
             // May not matter though as data from here onwards is read only?
             price_series.insert(*timescale, price_series_instance);

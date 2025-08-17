@@ -12,10 +12,9 @@ use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
-use crate::features::feature::Feature;
-use crate::component::SERIES_LENGTH;
 use crate::component::MAX_CANDLE_HISTORY;
-
+use crate::component::SERIES_LENGTH;
+use crate::features::feature::Feature;
 
 /// A simple moving average (SMA) feature used for technical analysis of candlestick data.
 ///
@@ -76,7 +75,8 @@ impl SMA {
     /// * `Err(String)` - If the slice is too short to compute the SMA.
     pub fn calc_sma_for_candle(&self, prices: &[f32]) -> Result<f32, String> {
         if prices.len() < (self.period) {
-            let error = format!("Not enough data to calculate {}. Required: {}, Provided: {}",
+            let error = format!(
+                "Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,
                 self.period,
                 prices.len()
@@ -99,7 +99,7 @@ impl Feature for SMA {
     /// Returns the computed SMA values.
     fn get_feature_map(&self) -> HashMap<String, [f32; SERIES_LENGTH]> {
         let mut feature = HashMap::new();
-        feature.insert("SMA".to_string(), self.sma.clone()); 
+        feature.insert("SMA".to_string(), self.sma.clone());
         feature
     }
 
@@ -126,7 +126,8 @@ impl Feature for SMA {
     /// * `Err(String)` - If the input does not contain enough data.
     fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         if prices.len() < (self.period + SERIES_LENGTH) {
-            let error = format!("Not enough data to calculate {}. Required: {}, Provided: {}",
+            let error = format!(
+                "Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,
                 self.period + SERIES_LENGTH,
                 prices.len()

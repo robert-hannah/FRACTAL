@@ -10,33 +10,36 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
-use hyperion_framework::containerisation::traits::{Initialisable, Run};
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
+use hyperion_framework::containerisation::traits::{Initialisable, Run};
 use hyperion_framework::messages::client_broker_message::ClientBrokerMessage;
 use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 
 use async_trait::async_trait;
-use tokio::sync::mpsc::{Sender, Receiver};
 use tokio::sync::Notify;
+use tokio::sync::mpsc::{Receiver, Sender};
 
 // Local
 use crate::config::Config;
-
 
 #[derive(Clone, Debug)]
 pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
-    config: StdArc<Config>
+    config: StdArc<Config>,
 }
 
 // Hyperion Network Containerisation - Initialise Component
 impl Initialisable for Component {
     type ConfigType = Config;
-    fn initialise(container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, config: StdArc<Self::ConfigType>) -> Self {
+    fn initialise(
+        container_state: StdArc<AtomicUsize>,
+        container_state_notify: StdArc<Notify>,
+        config: StdArc<Self::ConfigType>,
+    ) -> Self {
         // Will panic if there's a problem, which we want seeing we do this on startup
         Component::new(container_state, container_state_notify, config)
     }
@@ -46,10 +49,16 @@ impl Initialisable for Component {
 #[async_trait]
 impl Run for Component {
     type Message = ContainerMessage;
-    async fn run(mut self, mut comp_in_rx: Receiver<Self::Message>, comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>) {
+    async fn run(
+        mut self,
+        mut comp_in_rx: Receiver<Self::Message>,
+        comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>,
+    ) {
         log::info!("{} has started successfully", self.config.container.name);
         loop {
-            if self.component_state == ComponentState::Dead { break; }
+            if self.component_state == ComponentState::Dead {
+                break;
+            }
             tokio::select! {
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
@@ -73,19 +82,30 @@ impl Run for Component {
 }
 
 impl Component {
-    fn new(container_state: StdArc<AtomicUsize>, container_state_notify: StdArc<Notify>, config: StdArc<Config>) -> Self {
-        Self { 
+    fn new(
+        container_state: StdArc<AtomicUsize>,
+        container_state_notify: StdArc<Notify>,
+        config: StdArc<Config>,
+    ) -> Self {
+        Self {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config 
+            config,
         }
     }
 
-    async fn process_incoming_message(&mut self, message: ContainerMessage) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    async fn process_incoming_message(
+        &mut self,
+        message: ContainerMessage,
+    ) -> Option<ClientBrokerMessage<ContainerMessage>> {
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
-                log::trace!("{} is processing a component directive: {:?}", self.config.container.name, comp_directive);
+                log::trace!(
+                    "{} is processing a component directive: {:?}",
+                    self.config.container.name,
+                    comp_directive
+                );
                 match comp_directive {
                     ComponentDirective::SetToActive => {
                         self.component_state = ComponentState::Active;
@@ -97,14 +117,21 @@ impl Component {
                     }
                     ComponentDirective::WriteToFile => {
                         // Handle writing to file if needed
-                        log::debug!("{} received a write to file directive, no file writing configured.", self.config.container.name);
+                        log::debug!(
+                            "{} received a write to file directive, no file writing configured.",
+                            self.config.container.name
+                        );
                     }
                 }
             }
             // Component specific message handlers go here!
             _ => {
-                if self.component_state == ComponentState::Active  {
-                    log::debug!("{} has received an unmapped message: {:?}", self.config.container.name, message); 
+                if self.component_state == ComponentState::Active {
+                    log::debug!(
+                        "{} has received an unmapped message: {:?}",
+                        self.config.container.name,
+                        message
+                    );
                 }
             }
         }

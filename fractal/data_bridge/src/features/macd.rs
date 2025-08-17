@@ -5,19 +5,18 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::collections::HashMap;
 use std::cmp::max;
+use std::collections::HashMap;
 
 // Package
 use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
-use crate::features::feature::Feature;
-use crate::features::ema::EMA;
-use crate::component::SERIES_LENGTH;
 use crate::component::MAX_CANDLE_HISTORY;
-
+use crate::component::SERIES_LENGTH;
+use crate::features::ema::EMA;
+use crate::features::feature::Feature;
 
 /// Represents the MACD (Moving Average Convergence Divergence) indicator,
 /// composed of the MACD line, signal line, and histogram.
@@ -65,9 +64,21 @@ impl MACD {
     ///
     /// # Returns
     /// A new `MACD` struct ready for calculation.
-    pub fn new(timescale: Timescale, macd_period_a: usize, macd_period_b: usize, signal_period: usize) -> Self {
+    pub fn new(
+        timescale: Timescale,
+        macd_period_a: usize,
+        macd_period_b: usize,
+        signal_period: usize,
+    ) -> Self {
         Self {
-            name: format!("MACD_{}_{}_{}_{}", macd_period_a, macd_period_b, signal_period, timescale.to_string()).into(),
+            name: format!(
+                "MACD_{}_{}_{}_{}",
+                macd_period_a,
+                macd_period_b,
+                signal_period,
+                timescale.to_string()
+            )
+            .into(),
             timescale,
             feature_type: FeatureType::MACD,
             macd_period_a,
@@ -119,9 +130,13 @@ impl Feature for MACD {
     ///     - or an internal EMA calculation fails,
     ///     - or slice-to-array conversion fails.
     fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
-        let max_period = max(self.macd_period_a, max(self.macd_period_b, self.signal_period));
+        let max_period = max(
+            self.macd_period_a,
+            max(self.macd_period_b, self.signal_period),
+        );
         if prices.len() < (max_period + SERIES_LENGTH) {
-            let error = format!( "Not enough data to calculate {}. Required: {}, Provided: {}",
+            let error = format!(
+                "Not enough data to calculate {}. Required: {}, Provided: {}",
                 self.name,
                 max_period + SERIES_LENGTH,
                 prices.len()
@@ -137,10 +152,14 @@ impl Feature for MACD {
 
         // To calculate the signal line, we need to calculate the EMA of the MACD line which is the difference between EMA_A and EMA_B
         // So we need extra MACD values so we can calculate the EMA for the first (oldest) candle
-        let start_point_count: usize = SERIES_LENGTH + self.signal_period;   // THIS IS COUNT, NOT INDEX!
+        let start_point_count: usize = SERIES_LENGTH + self.signal_period; // THIS IS COUNT, NOT INDEX!
         // -1 as first value must be an index, not count. Loops are inclusive -> exclusive
-        let mut previous_ema_a = ema_a.calc_initial_ema_previous(&prices[start_point_count - 1..start_point_count + self.macd_period_a])?;
-        let mut previous_ema_b = ema_b.calc_initial_ema_previous(&prices[start_point_count - 1..start_point_count + self.macd_period_b])?;
+        let mut previous_ema_a = ema_a.calc_initial_ema_previous(
+            &prices[start_point_count - 1..start_point_count + self.macd_period_a],
+        )?;
+        let mut previous_ema_b = ema_b.calc_initial_ema_previous(
+            &prices[start_point_count - 1..start_point_count + self.macd_period_b],
+        )?;
 
         // Calculate the MACD line
         let mut macd: Vec<f32> = vec![0.0; start_point_count];
@@ -151,11 +170,14 @@ impl Feature for MACD {
         }
 
         // Although this is index, it's technically within an exlusive loop so all good
-        self.macd = macd[0..SERIES_LENGTH].try_into().map_err(|_| "Slice conversion failed")?;
+        self.macd = macd[0..SERIES_LENGTH]
+            .try_into()
+            .map_err(|_| "Slice conversion failed")?;
 
         // Calculate EMA of MACD line (signal)
         let signal_ema: EMA = EMA::new(self.timescale, self.signal_period);
-        let mut previous_signal_ema = signal_ema.calc_initial_ema_previous(&macd[SERIES_LENGTH - 1..start_point_count])?;
+        let mut previous_signal_ema =
+            signal_ema.calc_initial_ema_previous(&macd[SERIES_LENGTH - 1..start_point_count])?;
         for i in (0..SERIES_LENGTH).rev() {
             previous_signal_ema = signal_ema.calc_ema_for_candle(&macd[i], &previous_signal_ema);
             self.signal[i] = previous_signal_ema

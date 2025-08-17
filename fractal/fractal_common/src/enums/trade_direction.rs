@@ -4,6 +4,12 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-pub mod agent_trading_pit;
-pub mod agent;
-pub mod context;
+// Package
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum TradeDirection {
+    Hold = 0,
+    Long = 1,
+    Short = 2,
+}

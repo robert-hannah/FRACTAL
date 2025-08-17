@@ -8,21 +8,21 @@
 use std::fmt::Debug;
 
 // Package
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 use serde_json::to_string as to_json_string;
-
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RegistryHistoryStore<T> {
-    records: Vec<T>
+    records: Vec<T>,
 }
 
-impl<T> RegistryHistoryStore<T> 
-where T: Clone + Serialize + Debug 
+impl<T> RegistryHistoryStore<T>
+where
+    T: Clone + Serialize + Debug,
 {
     pub fn new() -> Self {
         Self {
-            records: Vec::new()
+            records: Vec::new(),
         }
     }
 
@@ -30,7 +30,12 @@ where T: Clone + Serialize + Debug
         self.records.push(record);
     }
 
-    pub fn write_to_json(&self, name: &str, ticker: &str, time: &str) -> Result<(), std::io::Error> {
+    pub fn write_to_json(
+        &self,
+        name: &str,
+        ticker: &str,
+        time: &str,
+    ) -> Result<(), std::io::Error> {
         let file_path = format!("out/data_bridge/{}_{}_{}.json", name, ticker, time);
         let json_data = to_json_string(&self)?;
         std::fs::write(file_path, json_data)?;

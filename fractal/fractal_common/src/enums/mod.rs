@@ -8,3 +8,4 @@ pub mod feature_type;
 pub mod ohlc;
 pub mod ticker;
 pub mod timescale;
+pub mod trade_direction;

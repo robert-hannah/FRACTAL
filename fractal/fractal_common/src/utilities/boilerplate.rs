@@ -8,7 +8,6 @@
 // use termion::terminal_size;
 // use tokio::time::{sleep, Duration};
 
-
 // pub async fn write_boilerplate(version_name: &str) {
 //     let delay = 100;
 //     let (width, _height) = terminal_size().unwrap();
@@ -26,10 +25,10 @@
 //     }
 
 //     let ascii_art = r#"
-//       ______ ____   ___    ______ ______ ___     __  
-//      / ____// __ \ /   |  / ____//_  __//   |   / /  
-//     / /_   / /_/ // /| | / /      / /  / /| |  / /   
-//    / __/  / _, _// ___ |/ /___   / /  / ___ | / /___ 
+//       ______ ____   ___    ______ ______ ___     __
+//      / ____// __ \ /   |  / ____//_  __//   |   / /
+//     / /_   / /_/ // /| | / /      / /  / /| |  / /
+//    / __/  / _, _// ___ |/ /___   / /  / ___ | / /___
 //   /_/    /_/ |_|/_/  |_|\____/  /_/  /_/  |_|/_____/ "#;
 
 //     // Print the ASCII art and copyright notice
