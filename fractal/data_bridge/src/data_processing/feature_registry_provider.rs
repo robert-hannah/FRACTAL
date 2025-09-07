@@ -21,17 +21,17 @@ use fractal_common::messages::price::Price;
 use crate::component::MAX_CANDLE_HISTORY;
 use crate::config::Security;
 use crate::features::ema::EMA;
-use crate::features::feature::FeatureClone;
+use crate::features::feature::Feature;
 use crate::features::macd::MACD;
 use crate::features::rsi::RSI;
 use crate::features::sma::SMA;
 
 /// Responsibilities:
 ///     - Generate feature set registries from price history
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct FeatureRegistryProvider {
     ticker: Ticker,
-    features: Vec<Box<dyn FeatureClone>>,
+    features: Vec<Box<dyn Feature>>,
 }
 
 impl FeatureRegistryProvider {
@@ -39,7 +39,7 @@ impl FeatureRegistryProvider {
     // I don't want any missing values or parsing errors to go unnoticed as this could break everything
     pub fn new(ticker: Ticker, security: Security) -> Self {
         // Take feature information from config and initialise all features
-        let mut features: Vec<Box<dyn FeatureClone>> = Vec::new();
+        let mut features: Vec<Box<dyn Feature>> = Vec::new();
         for config_timsescale in security.timescales.iter() {
             let ts = Timescale::from_string(&config_timsescale.name)
                 .unwrap_or_else(|| panic!("Invalid timescale: {}", config_timsescale.name));
@@ -55,7 +55,7 @@ impl FeatureRegistryProvider {
                     .map(|param| (param.name.as_str(), param.value))
                     .collect();
 
-                let feature: Box<dyn FeatureClone> =
+                let feature: Box<dyn Feature> =
                     Self::build_feature(feature_type, ts, feature_param_map, &feature.name);
 
                 features.push(feature);
@@ -69,7 +69,7 @@ impl FeatureRegistryProvider {
         ts: Timescale,
         feature_param_map: HashMap<&str, usize>,
         feature_name: &str,
-    ) -> Box<dyn FeatureClone> {
+    ) -> Box<dyn Feature> {
         match feature_type {
             FeatureType::SMA => Box::new(SMA::new(
                 ts,

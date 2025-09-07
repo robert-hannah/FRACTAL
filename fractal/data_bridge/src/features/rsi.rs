@@ -8,7 +8,6 @@
 use std::collections::HashMap;
 
 // Package
-use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
@@ -41,9 +40,6 @@ pub struct RSI {
     // The timescale this RSI instance operates on.
     timescale: Timescale,
 
-    /// Enum describing the type of this feature.
-    feature_type: FeatureType,
-
     /// The lookback period used to calculate RSI (typically 14).
     period: usize,
 
@@ -66,7 +62,6 @@ impl RSI {
         Self {
             name: format!("RSI_{}_{}", period, timescale.to_string()).into(),
             timescale,
-            feature_type: FeatureType::RSI,
             period,
             rsi: [0.0; SERIES_LENGTH],
         }
@@ -74,13 +69,12 @@ impl RSI {
 }
 
 impl Feature for RSI {
-    /// Returns the feature type of this RSI indicator.
-    ///
-    /// # Returns
-    ///
-    /// A reference to the `FeatureType::RSI` enum variant.
-    fn get_feature_type(&self) -> &FeatureType {
-        &self.feature_type
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
     }
 
     /// Returns the computed RSI values.
@@ -94,14 +88,6 @@ impl Feature for RSI {
         let mut feature = HashMap::new();
         feature.insert("RSI".to_string(), self.rsi.clone());
         feature
-    }
-
-    fn get_name(&self) -> String {
-        self.name.clone()
-    }
-
-    fn get_timescale(&self) -> Timescale {
-        self.timescale
     }
 
     /// Computes the RSI values for the given price data.

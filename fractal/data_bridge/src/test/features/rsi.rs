@@ -10,7 +10,6 @@ mod rsi_tests {
     use crate::component::SERIES_LENGTH;
     use crate::features::feature::Feature;
     use crate::features::rsi::RSI;
-    use fractal_common::enums::feature_type::FeatureType;
     use fractal_common::enums::timescale::Timescale;
 
     #[test]
@@ -81,12 +80,10 @@ mod rsi_tests {
     }
 
     #[test]
-    fn test_rsi_feature_type_and_map() {
+    fn test_rsi_feature_map() {
         let mut rsi = RSI::new(Timescale::M1, 3);
         let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
         rsi.calculate(&prices).unwrap();
-
-        assert_eq!(rsi.get_feature_type(), &FeatureType::RSI);
 
         let map = rsi.get_feature_map();
         assert!(map.contains_key("RSI"));

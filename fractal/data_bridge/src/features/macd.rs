@@ -9,7 +9,6 @@ use std::cmp::max;
 use std::collections::HashMap;
 
 // Package
-use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
@@ -30,9 +29,6 @@ pub struct MACD {
 
     // The timescale this MACD instance operates on.
     timescale: Timescale,
-
-    /// Feature type (MACD)
-    feature_type: FeatureType,
 
     /// Period for the short-term EMA (typically 12).
     macd_period_a: usize,
@@ -80,7 +76,6 @@ impl MACD {
             )
             .into(),
             timescale,
-            feature_type: FeatureType::MACD,
             macd_period_a,
             macd_period_b,
             signal_period,
@@ -92,12 +87,12 @@ impl MACD {
 }
 
 impl Feature for MACD {
-    /// Returns the feature type enum variant corresponding to this feature.
-    ///
-    /// # Returns
-    /// A reference to `FeatureType::MACD`.
-    fn get_feature_type(&self) -> &FeatureType {
-        &self.feature_type
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
     }
 
     /// Returns the computed MACD feature.
@@ -107,14 +102,6 @@ impl Feature for MACD {
         feature.insert("SIGNAL".to_string(), self.signal.clone());
         feature.insert("HISTOGRAM".to_string(), self.histogram.clone());
         feature
-    }
-
-    fn get_name(&self) -> String {
-        self.name.clone()
-    }
-
-    fn get_timescale(&self) -> Timescale {
-        self.timescale
     }
 
     /// Calculates the MACD line, signal line, and histogram from a slice of historical price data.

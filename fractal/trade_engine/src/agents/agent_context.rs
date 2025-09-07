@@ -8,7 +8,7 @@
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct AgentContext {
     latest_prices: PriceSeriesRegistry,
     latest_features: FeatureSetRegistry,

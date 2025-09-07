@@ -30,7 +30,7 @@ use crate::data_processing::price_validator::PriceValidator;
 ///      - Send to price history
 ///      - Generate price series
 ///      - Generate feature sets
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct DataManager {
     data_validator: PriceValidator,
     price_histories: [PriceHistory; Timescale::SIZE],

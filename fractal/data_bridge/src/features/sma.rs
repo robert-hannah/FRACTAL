@@ -8,7 +8,6 @@
 use std::collections::HashMap;
 
 // Package
-use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
@@ -32,9 +31,6 @@ pub struct SMA {
     // The timescale this EMA instance operates on.
     timescale: Timescale,
 
-    /// Enum describing the type of feature (SMA in this case).
-    feature_type: FeatureType,
-
     /// The number of candles used in the moving average calculation.
     period: usize,
 
@@ -57,7 +53,6 @@ impl SMA {
         Self {
             name: format!("SMA_{}_{}", period, timescale.to_string()).into(),
             timescale,
-            feature_type: FeatureType::SMA,
             period,
             sma: [0.0; SERIES_LENGTH],
         }
@@ -91,9 +86,12 @@ impl SMA {
 }
 
 impl Feature for SMA {
-    /// Returns the type of this feature (SMA).
-    fn get_feature_type(&self) -> &FeatureType {
-        &self.feature_type
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
     }
 
     /// Returns the computed SMA values.
@@ -101,14 +99,6 @@ impl Feature for SMA {
         let mut feature = HashMap::new();
         feature.insert("SMA".to_string(), self.sma.clone());
         feature
-    }
-
-    fn get_name(&self) -> String {
-        self.name.clone()
-    }
-
-    fn get_timescale(&self) -> Timescale {
-        self.timescale
     }
 
     /// Computes the full SMA series from the provided historical price data.

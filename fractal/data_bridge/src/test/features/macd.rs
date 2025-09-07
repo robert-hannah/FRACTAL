@@ -10,7 +10,6 @@ mod macd_tests {
     use crate::component::SERIES_LENGTH;
     use crate::features::feature::Feature;
     use crate::features::macd::MACD;
-    use fractal_common::enums::feature_type::FeatureType;
     use fractal_common::enums::timescale::Timescale;
 
     #[test]
@@ -35,7 +34,7 @@ mod macd_tests {
 
         // MACD values should not all be zero
         for &val in feature_map["MACD"].iter() {
-            assert!(val != 0.0);
+            assert_ne!(val, 0.0);
         }
     }
 
@@ -69,12 +68,10 @@ mod macd_tests {
     }
 
     #[test]
-    fn test_macd_feature_type_and_map() {
+    fn test_macd_feature_map() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY]; // All prices are the same
         macd.calculate(&prices).unwrap();
-
-        assert_eq!(macd.get_feature_type(), &FeatureType::MACD);
 
         let map = macd.get_feature_map();
         assert!(map.contains_key("MACD"));

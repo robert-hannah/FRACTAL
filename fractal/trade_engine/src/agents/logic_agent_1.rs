@@ -12,7 +12,7 @@ use crate::agents::agent_context::AgentContext;
 use crate::agents::agent_trait::AgentTrait;
 use crate::config::Agent as ConfigAgent;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct LogicAgent1 {
     pub name: String,
 }

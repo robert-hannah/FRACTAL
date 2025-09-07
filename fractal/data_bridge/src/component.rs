@@ -36,7 +36,7 @@ use crate::interfaces::csv_reader::CSVReader;
 pub const MAX_CANDLE_HISTORY: usize = 250; // Maximum number of candles to keep in memory
 pub const SERIES_LENGTH: usize = 32; // Number of candles to use for feature/price generation
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,

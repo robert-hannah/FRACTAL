@@ -10,7 +10,6 @@ mod sma_tests {
     use crate::component::SERIES_LENGTH;
     use crate::features::feature::Feature;
     use crate::features::sma::SMA;
-    use fractal_common::enums::feature_type::FeatureType;
     use fractal_common::enums::timescale::Timescale;
 
     #[test]
@@ -59,15 +58,14 @@ mod sma_tests {
     }
 
     #[test]
-    fn test_sma_feature_type_and_map() {
+    fn test_sma_feature_map() {
         let mut sma = SMA::new(Timescale::M1, 3);
         let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
         for i in 0..(3 + SERIES_LENGTH) {
             prices[i] = 1.0;
         }
         let _ = sma.calculate(&prices);
-
-        assert_eq!(sma.get_feature_type(), &FeatureType::SMA);
+        
         let map = sma.get_feature_map();
         assert!(map.contains_key("SMA"));
         assert_eq!(map["SMA"].len(), SERIES_LENGTH);

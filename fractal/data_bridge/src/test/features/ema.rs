@@ -10,7 +10,6 @@ mod ema_tests {
     use crate::component::SERIES_LENGTH;
     use crate::features::ema::EMA;
     use crate::features::feature::Feature;
-    use fractal_common::enums::feature_type::FeatureType;
     use fractal_common::enums::timescale::Timescale;
 
     #[test]
@@ -80,15 +79,13 @@ mod ema_tests {
     }
 
     #[test]
-    fn test_ema_feature_type_and_map() {
+    fn test_ema_feature_map() {
         let mut ema = EMA::new(Timescale::M1, 3);
         let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
         for i in 0..(SERIES_LENGTH + 3) {
             prices[i] = 1.0;
         }
         ema.calculate(&prices).unwrap();
-
-        assert_eq!(ema.get_feature_type(), &FeatureType::EMA);
 
         let map = ema.get_feature_map();
         assert!(map.contains_key("EMA"));

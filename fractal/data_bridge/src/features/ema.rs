@@ -8,7 +8,6 @@
 use std::collections::HashMap;
 
 // Package
-use fractal_common::enums::feature_type::FeatureType;
 use fractal_common::enums::timescale::Timescale;
 
 // Local
@@ -33,9 +32,6 @@ pub struct EMA {
     // The timescale this EMA instance operates on.
     timescale: Timescale,
 
-    /// The type of feature, used to classify this as an EMA.
-    feature_type: FeatureType,
-
     /// The lookback period used to calculate the EMA.
     period: usize,
 
@@ -56,7 +52,6 @@ impl EMA {
         Self {
             name: format!("EMA_{}_{}", period, timescale.to_string()).into(),
             timescale,
-            feature_type: FeatureType::EMA,
             period,
             ema: [0.0; SERIES_LENGTH],
         }
@@ -85,19 +80,22 @@ impl EMA {
         // Find the first EMA value using the SMA
         let sma_feature = SMA::new(self.timescale, self.period);
         match sma_feature.calc_sma_for_candle(prices) {
-            Ok(ema) => return Ok(ema),
+            Ok(ema) => Ok(ema),
             Err(e) => {
                 log::error!("Error calculating EMA: {}", e);
-                return Err(e);
+                Err(e)
             }
         }
     }
 }
 
 impl Feature for EMA {
-    /// Returns the feature type of this struct (`FeatureType::EMA`).
-    fn get_feature_type(&self) -> &FeatureType {
-        &self.feature_type
+    fn get_name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn get_timescale(&self) -> Timescale {
+        self.timescale
     }
 
     /// Returns the calculated EMA series.
@@ -105,14 +103,6 @@ impl Feature for EMA {
         let mut feature = HashMap::new();
         feature.insert("EMA".to_string(), self.ema.clone());
         feature
-    }
-
-    fn get_name(&self) -> String {
-        self.name.clone()
-    }
-
-    fn get_timescale(&self) -> Timescale {
-        self.timescale
     }
 
     /// Calculates the full EMA series for a given slice of price data.

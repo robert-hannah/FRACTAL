@@ -27,7 +27,7 @@ use crate::agent_trading_pit::agent_trading_pit::AgentTradingPit;
 use crate::agents::agent_context::AgentContext;
 use crate::config::Config;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,

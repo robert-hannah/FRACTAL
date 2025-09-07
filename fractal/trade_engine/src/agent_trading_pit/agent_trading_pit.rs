@@ -19,7 +19,7 @@ use crate::config::Config;
 use crate::agents::logic_agent_1::LogicAgent1;
 use crate::agents::rl_agent_1::RLAgent1;
 
-#[derive(Debug, Clone)]
+
 pub struct AgentTradingPit {
     // agents: Vec<Box<dyn AgentTrait>>
 }
