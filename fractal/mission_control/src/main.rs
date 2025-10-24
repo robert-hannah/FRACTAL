@@ -25,8 +25,13 @@ use tokio::time::{Duration, sleep};
 // Local
 mod component;
 mod config;
+mod stores;
+mod metrics;
+mod visuals;
+
 use component::Component;
 use config::Config;
+
 
 #[tokio::main]
 async fn main() {

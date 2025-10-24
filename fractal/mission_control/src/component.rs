@@ -23,6 +23,9 @@ use tokio::sync::mpsc::{Receiver, Sender};
 
 // Local
 use crate::config::Config;
+use crate::stores::context::Context;
+use crate::visuals::real_time_visualiser::RealTimeVisualiser;
+
 
 #[derive(Debug)]
 pub struct Component {
@@ -30,6 +33,8 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
+    context: Context,
+    visualiser: RealTimeVisualiser
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -38,7 +43,7 @@ impl Initialisable for Component {
     fn initialise(
         container_state: StdArc<AtomicUsize>,
         container_state_notify: StdArc<Notify>,
-        config: StdArc<Self::ConfigType>,
+        config: StdArc<Self::ConfigType>
     ) -> Self {
         // Will panic if there's a problem, which we want seeing we do this on startup
         Component::new(container_state, container_state_notify, config)
@@ -92,6 +97,8 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config,
+            context: Context::default(),
+            visualiser: RealTimeVisualiser::new()
         }
     }
 
@@ -122,6 +129,26 @@ impl Component {
                             self.config.container.name
                         );
                     }
+                }
+            }
+            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
+                log::debug!(
+                    "{} has received a PriceSeriesRegistry",
+                    self.config.container.name
+                );
+                self.context.set_latest_prices(price_series_registry);
+                if self.context.validity_check() {
+                    // self.visualiser.update(&self.context)
+                }
+            }
+            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
+                log::debug!(
+                    "{} has received a FeatureSetRegistry",
+                    self.config.container.name
+                );
+                self.context.set_latest_features(feature_set_registry);
+                if self.context.validity_check() {
+                    // self.visualiser.update(&self.context)
                 }
             }
             // Component-specific message handlers go here!

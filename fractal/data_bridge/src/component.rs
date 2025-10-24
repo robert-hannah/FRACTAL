@@ -170,7 +170,7 @@ impl Component {
                         "Invalid ticker string: {:?}",
                         config.component.active_tickers
                     );
-                    // Provide a default Ticker variant here, e.g. Ticker::BTCUSD, adjust as needed:
+                    // Provide a default Ticker variant here, e.g., Ticker::BTCUSD, adjust as needed:
                     Ticker::BTCUSD
                 }),
             ),
@@ -254,18 +254,7 @@ impl Component {
                 }
             }
 
-            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                log::debug!(
-                    "{} has created a PriceSeriesRegistry",
-                    self.config.container.name
-                );
-                return Some(ClientBrokerMessage::new(
-                    vec!["TradeEngine"],
-                    ContainerMessage::PriceSeriesRegistryMsg(price_series_registry),
-                ));
-            }
-
-            // Component specific message handlers go here!
+            // Component-specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active {
                     log::debug!(
@@ -295,8 +284,8 @@ impl Component {
         // Generate price series
         // Generate features
 
-        // Will auto return None if there's any problems becasue of "?"
-        let update_tuple: (PriceSeriesRegistry, FeatureSetRegistry) =
+        // Will auto return None if there are any problems because of "?"
+        let (price_registry, feature_registry) =
             self.data_manager.handle_price_update(price)?;
         log::debug!(
             "{} has successfully created a PriceSeriesRegistry and FeatureSetRegistry",
@@ -305,20 +294,20 @@ impl Component {
 
         // Write to registry store if needed
         if self.record_registries_to_json {
-            self.registry_store.0.add_record(update_tuple.0.clone());
-            self.registry_store.1.add_record(update_tuple.1.clone());
+            self.registry_store.0.add_record(price_registry.clone());
+            self.registry_store.1.add_record(feature_registry.clone());
         }
 
         // Extract and send to TradeEngine
-        return Some(vec![
+        Some(vec![
             ClientBrokerMessage::new(
-                vec!["TradeEngine"],
-                ContainerMessage::PriceSeriesRegistryMsg(update_tuple.0),
+                vec!["TradeEngine", "MissionControl"],
+                ContainerMessage::PriceSeriesRegistryMsg(price_registry),
             ),
             ClientBrokerMessage::new(
-                vec!["TradeEngine"],
-                ContainerMessage::FeatureSetRegistryMsg(update_tuple.1),
+                vec!["TradeEngine", "MissionControl"],
+                ContainerMessage::FeatureSetRegistryMsg(feature_registry),
             ),
-        ]);
+        ])
     }
 }

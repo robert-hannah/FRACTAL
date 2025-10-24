@@ -23,8 +23,8 @@ use tokio::sync::mpsc::{Receiver, Sender};
 use tokio::time::{Duration, sleep};
 
 // Local
-use crate::agent_trading_pit::agent_trading_pit::AgentTradingPit;
-use crate::agents::agent_context::AgentContext;
+// use crate::agent_trading_pit::agent_trading_pit::AgentTradingPit;
+use crate::agent_trading_pit::context::Context;
 use crate::config::Config;
 
 #[derive(Debug)]
@@ -33,7 +33,7 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: AgentContext,
+    context: Context,
     // agent_trading_pit: AgentTradingPit
 }
 
@@ -97,7 +97,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config: config.clone(),
-            context: AgentContext::default(),
+            context: Context::default(),
             // agent_trading_pit: AgentTradingPit::new(config)
         }
     }
@@ -155,7 +155,7 @@ impl Component {
                     sleep(Duration::from_secs(1)).await; // Simulate some processing time
                 }
             }
-            // Component specific message handlers go here!
+            // Component-specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active {
                     log::debug!(

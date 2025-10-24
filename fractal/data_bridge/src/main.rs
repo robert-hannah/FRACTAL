@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::hyperion_container::HyperionContainer;
 use hyperion_framework::containerisation::hyperion_container_factory;
@@ -73,7 +72,6 @@ async fn main() {
                         println!("c.            - Delete and respawn all connections");
                         println!("s             - Graceful container shutdown");
                         println!("s.            - Graceful container network shutdown");
-                        println!("p             - Send a PriceSeriesRegistry message");
                     }
                     "start" => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ComponentDirectiveMsg(ComponentDirective::SetToActive), "Command line", "Container main").await;
@@ -92,9 +90,6 @@ async fn main() {
                     }
                     "s." => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown), "Command line", "Container main").await;
-                    }
-                    "p" => {
-                        add_to_tx_with_retry(&main_tx, &ContainerMessage::PriceSeriesRegistryMsg(PriceSeriesRegistry::default()), "Command line", "Container main").await;
                     }
                     _ => println!("Unknown command: {}", command),
                 }

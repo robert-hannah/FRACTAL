@@ -11,27 +11,27 @@ use std::sync::Arc as StdArc;
 // Package
 
 // Local
-use crate::agents::agent_context::AgentContext;
-use crate::agents::agent_trait::AgentTrait;
-use crate::config::Config;
+// use crate::agent_trading_pit::context::Context;
+// use crate::agents::agent_trait::AgentTrait;
+// use crate::config::Config;
 
 // Agents
-use crate::agents::logic_agent_1::LogicAgent1;
-use crate::agents::rl_agent_1::RLAgent1;
+// use crate::agents::logic_agent_1::LogicAgent1;
+// use crate::agents::rl_agent_1::RLAgent1;
 
 
-pub struct AgentTradingPit {
-    // agents: Vec<Box<dyn AgentTrait>>
-}
-
-impl AgentTradingPit {
-    // pub fn new(config: StdArc<Config>) -> Self {
-    //     AgentTradingPit { agents: Vec::new() }
-    // }
-
-    // pub fn run(&self, context: AgentContext) {
-    // for agent in &self.agents {
-    //     agent.run(context.clone());
-    // }
-    // }
-}
+// pub struct AgentTradingPit {
+//     // agents: Vec<Box<dyn AgentTrait>>
+// }
+// 
+// impl AgentTradingPit {
+//     // pub fn new(config: StdArc<Config>) -> Self {
+//     //     AgentTradingPit { agents: Vec::new() }
+//     // }
+// 
+//     // pub fn run(&self, context: AgentContext) {
+//     // for agent in &self.agents {
+//     //     agent.run(context.clone());
+//     // }
+//     // }
+// }

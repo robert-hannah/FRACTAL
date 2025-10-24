@@ -1,32 +1,30 @@
-// -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
-// Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2025 Robert Hannah - All rights reserved.
-// -----------------------------------------------------------------------------------------------------------------
-
-// Package
-use fractal_common::enums::trade_direction::TradeDirection;
-
-// Local
-use crate::agents::agent_context::AgentContext;
-use crate::agents::agent_trait::AgentTrait;
-use crate::config::Agent as ConfigAgent;
-
-#[derive(Debug)]
-pub struct RLAgent1 {
-    pub name: String,
-}
-
-impl RLAgent1 {
-    fn new(config: &ConfigAgent) -> RLAgent1 {
-        RLAgent1 {
-            name: config.name.clone(),
-        }
-    }
-}
-
-// impl AgentTrait for RLAgent1 {
-//     fn run(self, context: AgentContext) -> TradeDirection {
-//         todo!()
+// // -----------------------------------------------------------------------------------------------------------------
+// // Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+// // Reuse of this software or any components within without prior permission is strictly prohibited.
+// // Ⓒ 2025 Robert Hannah - All rights reserved.
+// // -----------------------------------------------------------------------------------------------------------------
+//
+// // Package
+// use fractal_common::enums::trade_direction::TradeDirection;
+//
+// // Local
+// use crate::config::Agent as ConfigAgent;
+//
+// #[derive(Debug)]
+// pub struct RLAgent1 {
+//     pub name: String,
+// }
+//
+// impl RLAgent1 {
+//     fn new(config: &ConfigAgent) -> RLAgent1 {
+//         RLAgent1 {
+//             name: config.name.clone(),
+//         }
 //     }
 // }
+//
+// // impl AgentTrait for RLAgent1 {
+// //     fn run(self, context: AgentContext) -> TradeDirection {
+// //         todo!()
+// //     }
+// // }
