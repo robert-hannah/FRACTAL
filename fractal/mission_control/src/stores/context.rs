@@ -9,21 +9,21 @@ use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
 #[derive(Debug)]
-pub struct AgentContext {
+pub struct Context {
     latest_prices: PriceSeriesRegistry,
     latest_features: FeatureSetRegistry,
 }
 
-impl Default for AgentContext {
+impl Default for Context {
     fn default() -> Self {
-        AgentContext {
+        Context {
             latest_prices: PriceSeriesRegistry::default(),
             latest_features: FeatureSetRegistry::default(),
         }
     }
 }
 
-impl AgentContext {
+impl Context {
     pub fn validity_check(&self) -> bool {
         // If timestamps match, good to run ATP
         log::debug!(
