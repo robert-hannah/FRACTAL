@@ -1,0 +1,6 @@
+[submodule "fractal/sub/hyperion-framework"]
+	path = fractal/sub/hyperion-framework
+	url = https://github.com/robert-hannah/hyperion-framework.git
+[submodule "fractal/sub/fractal_visual_tools"]
+	path = fractal/sub/fractal_visual_tools
+	url = git@github.com:robert-hannah/fractal_visual_tools.git
