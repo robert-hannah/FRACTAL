@@ -4,12 +4,12 @@
     <server_address>127.0.0.1:50504</server_address>
     <client_connections>
         <connection>
-            <name>TradeEngine</name>
-            <address>127.0.0.1:50502</address>
+            <name>MissionControl</name>
+            <address>127.0.0.1:50501</address>
         </connection>
         <connection>
-            <name>TradeController</name>
-            <address>127.0.0.1:50503</address>
+            <name>TradeEngine</name>
+            <address>127.0.0.1:50502</address>
         </connection>
     </client_connections>
 </network_config>

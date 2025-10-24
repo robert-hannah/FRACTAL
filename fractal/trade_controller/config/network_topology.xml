@@ -7,9 +7,5 @@
             <name>MissionControl</name>
             <address>127.0.0.1:50501</address>
         </connection>
-        <connection>
-            <name>DataBridge</name>
-            <address>127.0.0.1:50504</address>
-        </connection>
     </client_connections>
 </network_config>

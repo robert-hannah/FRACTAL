@@ -124,7 +124,7 @@ impl Component {
                     }
                 }
             }
-            // Component specific message handlers go here!
+            // Component-specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active {
                     log::debug!(

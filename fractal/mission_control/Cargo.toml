@@ -5,7 +5,6 @@ edition = "2024"
 
 [dependencies]
 fractal_common      = { workspace = true }
-fractal_visual_tools = { workspace = true }
 
 async-trait         = { workspace = true }
 hyperion-framework  = { workspace = true }
