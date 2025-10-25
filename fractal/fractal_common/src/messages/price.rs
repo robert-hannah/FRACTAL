@@ -82,7 +82,17 @@ impl Price {
             OHLC::Close => self.close,
             OHLC::High => self.high,
             OHLC::Low => self.low,
-            OHLC::Volume => self.volume,
+            OHLC::Volume => self.volume
+        }
+    }
+
+    pub fn set(&mut self, price_type: OHLC, value: f32) {
+        match price_type {
+            OHLC::Open => { self.open = value },
+            OHLC::Close => { self.close = value },
+            OHLC::High => { self.high = value },
+            OHLC::Low => { self.low = value },
+            OHLC::Volume => { self.volume = value }
         }
     }
 
@@ -101,8 +111,8 @@ impl Price {
     /// Overwrite timestamp so candle is exactly on the timescale
     /// Truncates price time to nearest candle -> since int, automatically does floor division
     pub fn round_down_timestamp(&mut self, timescale: Timescale) {
-        let factor = timescale.as_secs() as u64;
-        self.timestamp_ms = (self.timestamp_ms / factor) * factor;
+        let factor_ms = timescale.as_secs() as u64 * 1000;
+        self.timestamp_ms = (self.timestamp_ms / factor_ms) * factor_ms;
     }
 
     // pub fn populate_from_kraken_websocket(record: &serde_json::Value) -> Result<Price, String> {

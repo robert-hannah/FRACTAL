@@ -138,7 +138,7 @@ impl Component {
                 );
                 self.context.set_latest_prices(price_series_registry);
                 if self.context.validity_check() {
-                    // self.visualiser.update(&self.context)
+                    self.visualiser.update(&self.context)
                 }
             }
             ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
@@ -148,7 +148,7 @@ impl Component {
                 );
                 self.context.set_latest_features(feature_set_registry);
                 if self.context.validity_check() {
-                    // self.visualiser.update(&self.context)
+                    self.visualiser.update(&self.context)
                 }
             }
             // Component-specific message handlers go here!

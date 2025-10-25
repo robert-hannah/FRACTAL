@@ -11,3 +11,4 @@
 //  Local
 
 pub mod real_time_visualiser;
+mod mapping_functions;

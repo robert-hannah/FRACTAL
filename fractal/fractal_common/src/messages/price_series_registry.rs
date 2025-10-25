@@ -16,6 +16,7 @@ use crate::enums::ticker::Ticker;
 use crate::enums::timescale::Timescale;
 use crate::messages::price_series::PriceSeries;
 
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct PriceSeriesRegistry {
     ticker: Ticker,
@@ -57,7 +58,7 @@ impl PriceSeriesRegistry {
         }
     }
 
-    pub fn get_price_series(&self, timescale: Timescale) -> PriceSeries {
+    pub fn get_price_series(&self, timescale: &Timescale) -> PriceSeries {
         self.data.get(&timescale).unwrap().clone()
     }
     pub fn get_time_of_validity_ms(&self) -> u64 {

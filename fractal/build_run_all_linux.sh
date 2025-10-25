@@ -1,5 +1,28 @@
 #!/bin/bash
 
+# ============================================================
+#  FRACTAL Build & Launch Script
+#  Ensures correct Python environment for PyO3 integrations
+# ============================================================
+
+# --- SET PYTHON INTERPRETER FOR PyO3 ---
+export PYO3_PYTHON="/home/rob/Desktop/Projects/FRACTAL/ACT3/fractal/sub/fractal_visual_tools/venv/bin/python"
+echo "🐍 Using Python interpreter for PyO3: $PYO3_PYTHON"
+
+# --- Verify interpreter and version ---
+if [ ! -f "$PYO3_PYTHON" ]; then
+  echo "❌ Python interpreter not found at $PYO3_PYTHON"
+  exit 1
+fi
+
+python_version=$($PYO3_PYTHON -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')
+echo "✅ Python version detected: $python_version"
+
+
+# ============================================================
+#  BUILD PHASE
+# ============================================================
+
 # Array of package names (as defined in each Cargo.toml)
 packages=("mission_control" "data_bridge" "trade_engine" "trade_controller")
 # Matching display names for meta info (same order as packages)
@@ -22,6 +45,10 @@ for package in "${packages[@]}"; do
 done
 
 echo "✅ All packages built successfully. Launching executables..."
+
+# ============================================================
+#  LAUNCH PHASE
+# ============================================================
 
 # Window positioning (optional, gnome-terminal doesn't guarantee exact pixel position)
 start_x=0

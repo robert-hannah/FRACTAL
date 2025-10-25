@@ -6,7 +6,7 @@
 
 // Standard
 use std::collections::VecDeque;
-
+use fractal_common::enums::ohlc::OHLC;
 // Package
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::messages::price::Price;
@@ -58,7 +58,14 @@ impl PriceHistory {
             }
         } else {
             // Timestamps match, update the current candle
-            self.all_price_data[0] = price;
+            // Not updating open as open will be for the M1 candle, not whatever ts this is
+            if self.all_price_data[0].get(OHLC::High) < price.get(OHLC::High) {
+                self.all_price_data[0].set(OHLC::High, price.get(OHLC::High));
+            }
+            if self.all_price_data[0].get(OHLC::Low) > price.get(OHLC::Low) {
+                self.all_price_data[0].set(OHLC::Low, price.get(OHLC::Low));
+            }
+            self.all_price_data[0].set(OHLC::Close, price.get(OHLC::Close));
         }
     }
 
@@ -83,7 +90,7 @@ impl PriceHistory {
             return false;
         }
 
-        let time_delta = (self.timescale.as_secs() * 1000) as u64;
+        let time_delta = self.timescale.as_secs() as u64 * 1000;
         for i in 1..self.all_price_data.len() {
             // Check the candle timestamps are continuous
             // Will disable this for test data as it's not always continuous
