@@ -30,14 +30,7 @@ impl Default for Context {
 
 impl Context {
     pub fn validity_check(&self) -> bool {
-        // If timestamps match, good to run ATP
-        log::debug!(
-            "Context validity check: latest_prices.time_of_validity_ms: {}, latest_features.time_of_validity_ms: {}",
-            self.latest_prices.get_time_of_validity_ms(),
-            self.latest_features.get_time_of_validity_ms()
-        );
-        self.latest_prices.get_time_of_validity_ms()
-            == self.latest_features.get_time_of_validity_ms()
+        self.latest_prices.get_time_of_validity_ms() == self.latest_features.get_time_of_validity_ms()
     }
 
     // Getters

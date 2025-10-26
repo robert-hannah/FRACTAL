@@ -65,7 +65,7 @@ impl RealTimeVisualiser {
 
     // Push new candle data to the visualiser.
     pub fn update(&self, context: &Context) {
-        log::debug!("MC has received intact price/feature pair");
+        log::debug!("Updated visualiser with intact price/feature pair");
         Python::with_gil(|py| {
             let candles = price_series_to_py_dict(context.get_latest_prices(), py);
             self.controller.getattr(py, "update_data")

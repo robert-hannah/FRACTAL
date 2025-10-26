@@ -132,20 +132,12 @@ impl Component {
                 }
             }
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                log::debug!(
-                    "{} has received a PriceSeriesRegistry",
-                    self.config.container.name
-                );
                 self.context.set_latest_prices(price_series_registry);
                 if self.context.validity_check() {
                     self.visualiser.update(&self.context)
                 }
             }
             ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
-                log::debug!(
-                    "{} has received a FeatureSetRegistry",
-                    self.config.container.name
-                );
                 self.context.set_latest_features(feature_set_registry);
                 if self.context.validity_check() {
                     self.visualiser.update(&self.context)
