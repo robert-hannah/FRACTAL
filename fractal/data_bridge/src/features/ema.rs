@@ -43,14 +43,14 @@ impl EMA {
     /// Creates a new EMA instance with the specified name and lookback period.
     ///
     /// # Arguments
-    /// * `timescale`       - The time scale this MACD instance operates on.
+    /// * `timescale`       - The timescale this MACD instance operates on.
     /// * `period`          - The number of periods used to calculate the smoothing factor.
     ///
     /// # Returns
     /// A new `EMA` struct with zero-initialized values.
     pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
-            name: format!("EMA_{}_{}", period, timescale.to_string()).into(),
+            name: format!("EMA_{}", period).into(),
             timescale,
             period,
             ema: [0.0; SERIES_LENGTH],
@@ -112,7 +112,7 @@ impl Feature for EMA {
     ///   `SERIES_LENGTH + period`.
     ///
     /// # Returns
-    /// * `Ok(())` if the EMA values were successfully calculated.
+    /// * `OK(())` if the EMA values were successfully calculated.
     /// * `Err(String)` if there was insufficient data or a calculation error.
     ///
     /// # Notes

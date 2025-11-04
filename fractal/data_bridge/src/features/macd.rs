@@ -68,13 +68,11 @@ impl MACD {
     ) -> Self {
         Self {
             name: format!(
-                "MACD_{}_{}_{}_{}",
+                "MACD_{}_{}_{}",
                 macd_period_a,
                 macd_period_b,
                 signal_period,
-                timescale.to_string()
-            )
-            .into(),
+            ).into(),
             timescale,
             macd_period_a,
             macd_period_b,

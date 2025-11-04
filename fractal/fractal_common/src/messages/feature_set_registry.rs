@@ -56,7 +56,7 @@ impl FeatureSetRegistry {
         }
     }
 
-    pub fn get_feature_set(&self, timescale: Timescale) -> FeatureSet {
+    pub fn get_feature_set(&self, timescale: &Timescale) -> FeatureSet {
         self.data.get(&timescale).unwrap().clone()
     }
     pub fn get_time_of_validity_ms(&self) -> u64 {

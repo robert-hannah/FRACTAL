@@ -12,7 +12,7 @@ use pyo3::prelude::*;
 
 //  Local
 use crate::stores::context::Context;
-use crate::visuals::mapping_functions::price_series_to_py_dict;
+use crate::visuals::mapping_functions::{price_series_to_py_dict, feature_series_to_py_dict};
 
 
 #[derive(Debug)]
@@ -67,10 +67,11 @@ impl RealTimeVisualiser {
     pub fn update(&self, context: &Context) {
         log::debug!("Updated visualiser with intact price/feature pair");
         Python::with_gil(|py| {
-            let candles = price_series_to_py_dict(context.get_latest_prices(), py);
+            let candles = price_series_to_py_dict(&context.get_latest_prices(), py);
+            let features = feature_series_to_py_dict(context.get_latest_features(), py);
             self.controller.getattr(py, "update_data")
                 .unwrap()
-                .call1(py, (candles,))
+                .call1(py, (candles, features))
                 .unwrap();
         })
     }

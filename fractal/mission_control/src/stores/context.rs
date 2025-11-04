@@ -37,9 +37,9 @@ impl Context {
     pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
         &self.latest_prices
     }
-    // pub fn get_latest_features(&self) -> &FeatureSetRegistry {
-    //     &self.latest_features
-    // }
+    pub fn get_latest_features(&self) -> &FeatureSetRegistry {
+        &self.latest_features
+    }
 
     // Setters
     pub fn set_latest_prices(&mut self, latest_prices: PriceSeriesRegistry) {

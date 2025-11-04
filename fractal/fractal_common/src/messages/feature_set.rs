@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::SERIES_LENGTH;
 use crate::enums::timescale::Timescale;
 
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSet {
     timescale: Timescale,
@@ -49,5 +50,11 @@ impl FeatureSet {
         feature_name: &str,
     ) -> Option<&HashMap<String, [f32; SERIES_LENGTH]>> {
         self.feature_map.get(feature_name)
+    }
+
+    pub fn get_all_features(
+        &self
+    ) -> HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>> {
+        self.feature_map.clone()
     }
 }

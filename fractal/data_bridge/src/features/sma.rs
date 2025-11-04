@@ -43,7 +43,7 @@ impl SMA {
     ///
     /// # Arguments
     ///
-    /// * `timescale`   - The time scale this MACD instance operates on.
+    /// * `timescale`   - The timescale this MACD instance operates on.
     /// * `period`      - The number of candles over which to average each value.
     ///
     /// # Returns
@@ -51,7 +51,7 @@ impl SMA {
     /// A new `SMA` instance with an empty feature array.
     pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
-            name: format!("SMA_{}_{}", period, timescale.to_string()).into(),
+            name: format!("SMA_{}", period).into(),
             timescale,
             period,
             sma: [0.0; SERIES_LENGTH],

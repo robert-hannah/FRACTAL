@@ -21,7 +21,7 @@ use crate::features::feature::Feature;
 /// RSI values range from 0 to 100, and are calculated using the average gains and losses over a specified period.
 /// Common thresholds for interpreting RSI are:
 /// - Overbought: RSI > 70
-/// - Oversold:  RSI < 30
+/// - Oversold: RSI < 30
 ///
 /// This implementation calculates the RSI using a standard 14-period lookback window, which is typical for many
 /// trading strategies. The formula used is:
@@ -52,15 +52,15 @@ impl RSI {
     ///
     /// # Arguments
     ///
-    /// * `timescale`       - The time scale this MACD instance operates on.
+    /// * `timescale`       - The timescale this MACD instance operates on.
     /// * `period`          - The number of periods (typically 14) used in the RSI calculation. This defines the lookback window.
     ///
     /// # Returns
     ///
-    /// A new `RSI` instance initialized with the given `name` and `period`.
+    /// A new `RSI` instance initialised with the given `name` and `period`.
     pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
-            name: format!("RSI_{}_{}", period, timescale.to_string()).into(),
+            name: format!("RSI_{}", period).into(),
             timescale,
             period,
             rsi: [0.0; SERIES_LENGTH],
