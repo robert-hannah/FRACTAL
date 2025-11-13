@@ -2,8 +2,8 @@
 <configuration>
     <container>
         <name>TradeController</name>
-        <version>0.2</version>
-        <version_title>Mach-6</version_title>
+        <version>0.4</version>
+        <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
     <logging>

@@ -24,7 +24,7 @@ impl RealTimeVisualiser {
     pub fn new() -> Self {
         // This will fire on startup, allowing for instant crash if something is wrong
         // Set PYTHONPATH before Python attaches
-        let package_dir = std::env::current_exe()
+        let package_dir = env::current_exe()
             .expect("Failed to get current executable path")
             .parent()
             .expect("Failed to get executable directory")
