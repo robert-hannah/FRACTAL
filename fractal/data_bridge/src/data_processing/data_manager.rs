@@ -77,11 +77,11 @@ impl DataManager {
         &mut self,
         mut price: Price,
     ) -> Option<(PriceSeriesRegistry, FeatureSetRegistry)> {
-        // Only do validation on M1 scale as validity will propagte upwards
+        // Only does validation on M1 scale as validity will propagate upwards
         // Set validation flag on price
         price.set_is_valid(self.data_validator.validate(
             &price,
-            self.price_histories[Timescale::M1.to_index()].get_first_count_prices(10),
+            self.price_histories[Timescale::M1.to_index()].get_latest_prices(10),
         ));
 
         if price.is_valid() {

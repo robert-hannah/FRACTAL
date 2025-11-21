@@ -4,6 +4,14 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Modules
+mod data_processing;
+mod features;
+mod interfaces;
+mod component;
+mod config;
+mod test;
+
 // Standard
 use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -23,14 +31,9 @@ use tokio::task;
 use tokio::time::{Duration, sleep};
 
 // Local
-mod component;
-mod config;
-mod data_processing;
-mod features;
-mod interfaces;
-mod test;
 use component::Component;
 use config::Config;
+
 
 #[tokio::main]
 async fn main() {

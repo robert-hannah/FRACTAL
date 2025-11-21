@@ -21,7 +21,7 @@
         </kraken_ws_params>
         
         <csv_reader_params>
-            <file_path>data_bridge/src/test_data/BTCUSD_1.csv</file_path>
+            <file_path>data_bridge/src/test/test_data/BTCUSD_1.csv</file_path>
             <delimiter>,</delimiter>
             <fast_forward>true</fast_forward>
             <fast_forward_minute_count>59150</fast_forward_minute_count>

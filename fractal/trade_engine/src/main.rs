@@ -4,6 +4,12 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Modules
+mod agent_trading_pit;
+mod agents;
+mod component;
+mod config;
+
 // Standard
 use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -23,12 +29,9 @@ use tokio::task;
 use tokio::time::{Duration, sleep};
 
 // Local
-mod agent_trading_pit;
-mod agents;
-mod component;
-mod config;
 use component::Component;
 use config::Config;
+
 
 #[tokio::main]
 async fn main() {

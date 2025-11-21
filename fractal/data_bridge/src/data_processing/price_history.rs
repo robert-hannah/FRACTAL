@@ -7,12 +7,14 @@
 // Standard
 use std::collections::VecDeque;
 use fractal_common::enums::ohlc::OHLC;
+
 // Package
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::messages::price::Price;
 
 // Local
 use crate::component::MAX_CANDLE_HISTORY;
+
 
 #[derive(Clone, Debug)]
 pub struct PriceHistory {
@@ -32,13 +34,14 @@ impl PriceHistory {
         }
     }
 
-    pub fn get_first_count_prices(&self, count: usize) -> Vec<Price> {
+    /// Grab latest n prices/candles to be used in various validations
+    pub fn get_latest_prices(&self, count: usize) -> Vec<Price> {
         log::trace!(
             "Fetching last {} prices for timescale: {} for data cleaning",
             count,
             self.timescale.to_string()
         );
-        // to_vec perfroms deep copies <3
+        // to_vec performs deep copies <3
         self.all_price_data.iter().take(count).cloned().collect()
     }
 
