@@ -4,7 +4,7 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-mod ema;
-mod macd;
-mod rsi;
-mod sma;
+mod test_ema;
+mod test_macd;
+mod test_rsi;
+mod test_sma;

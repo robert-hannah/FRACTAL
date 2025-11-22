@@ -9,8 +9,8 @@ use fractal_common::enums::ohlc::OHLC;
 use fractal_common::messages::price::Price;
 
 /// Responsibilities:
-///     - Validate incoming message schema (e.g., price and timestamp are present and correct).
-///     - Filter out outliers using statistical thresholds (e.g., z-score or relative % change).
+///     - Validate incoming message schema (e.g. price and timestamp are present and correct).
+///     - Filter out outliers using statistical thresholds (e.g. z-score or relative % change).
 #[derive(Clone, Debug)]
 pub struct PriceValidator {
     percentage_tolerance: f32,
@@ -39,8 +39,8 @@ impl PriceValidator {
             return false;
         }
 
-        // Filter past prices to ensure they are also valid
-        let filtered_past_prices = self.filter_past_prices(past_prices);
+        // Filter prices which haven't been populated yet
+        let filtered_past_prices = self.filter_out_uninitialised_prices(past_prices);
 
         // Require a minimum number of prices to make a valid judgment
         if filtered_past_prices.len() > self.min_history_size {
@@ -60,8 +60,8 @@ impl PriceValidator {
         true
     }
 
-    /// Uses a modied z-score based on the median and median absolute deviation (MAD) to help account for the volatility of crypto prices.
-    /// This is a more robust method than the standard z-score, which can be heavily influenced by outliers.
+    /// Uses a modified z-score based on the median and median absolute deviation (MAD) to help account for the volatility of crypto prices.
+    /// This is a more robust method than the standard z-score, which outliers can heavily influence.
     pub fn check_for_statistical_outliers(&self, price: &Price, past_prices: Vec<Price>) -> bool {
         // TODO: Temporary measure until this can be calibrated
         if self.modified_z_score_threshold == 666f32 {
@@ -145,11 +145,10 @@ impl PriceValidator {
             && price.get(OHLC::Low) != 0.0
     }
 
-    pub fn filter_past_prices(&self, past_prices: Vec<Price>) -> Vec<Price> {
-        // Remove zero values from past prices
+    pub fn filter_out_uninitialised_prices(&self, past_prices: Vec<Price>) -> Vec<Price> {
         let filtered_prices: Vec<Price> = past_prices
             .into_iter()
-            .filter(|price| self.check_for_zero_values(price))
+            .filter(|price| price.is_valid())
             .collect();
         filtered_prices
     }

@@ -24,6 +24,7 @@ use crate::data_processing::price_history::PriceHistory;
 use crate::data_processing::price_registry_provider::PriceRegistryProvider;
 use crate::data_processing::price_validator::PriceValidator;
 
+
 /// Responsibilities:
 /// Holds and drives all the classes which:
 ///      - Validate data
@@ -33,13 +34,28 @@ use crate::data_processing::price_validator::PriceValidator;
 #[derive(Debug)]
 pub struct DataManager {
     data_validator: PriceValidator,
-    price_histories: [PriceHistory; Timescale::SIZE],
+    price_histories: HashMap<Timescale, PriceHistory>,
     price_registry_provider: PriceRegistryProvider,
     feature_registry_provider: FeatureRegistryProvider,
 }
 
 impl DataManager {
     pub fn new(config: StdArc<Config>, ticker: Ticker) -> Self {
+        // Generate price history map
+        let mut price_histories = HashMap::new();
+        for ts in Timescale::ALL.iter() {
+            price_histories.insert(
+                *ts,
+                PriceHistory::new(
+                    *ts,
+                    config
+                        .component
+                        .price_data_validation
+                        .validate_continuous_history,
+                )
+            );
+        }
+
         Self {
             data_validator: PriceValidator::new(
                 config.component.price_data_validation.percentage_tolerance,
@@ -49,15 +65,7 @@ impl DataManager {
                     .modified_z_score_threshold,
                 config.component.price_data_validation.min_history_size,
             ),
-            price_histories: Timescale::ALL.map(|ts| {
-                PriceHistory::new(
-                    ts,
-                    config
-                        .component
-                        .price_data_validation
-                        .validate_continuous_history,
-                )
-            }),
+            price_histories,
             price_registry_provider: PriceRegistryProvider::new(ticker.clone()),
             feature_registry_provider: FeatureRegistryProvider::new(
                 ticker.clone(),
@@ -81,7 +89,7 @@ impl DataManager {
         // Set validation flag on price
         price.set_is_valid(self.data_validator.validate(
             &price,
-            self.price_histories[Timescale::M1.to_index()].get_latest_prices(10),
+            self.price_histories.get(&Timescale::M1).unwrap().get_latest_prices(10),
         ));
 
         if price.is_valid() {
@@ -91,27 +99,26 @@ impl DataManager {
             );
 
             // Update price histories with the new price
-            for history in self.price_histories.iter_mut() {
+            for (_, history) in self.price_histories.iter_mut() {
                 history.handle_price_update(price.clone());
             }
 
             // Check if all histories are valid
-            let all_histories_valid = self
-                .price_histories
+            let all_histories_valid = self.price_histories
                 .iter()
-                .all(|history| history.is_valid_history());
+                .all(|(_, history)| history.is_valid_history());
 
             if all_histories_valid {
                 // If all histories are valid, extract data and generate registries
                 let all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]> = {
                     let mut all_prices = HashMap::new();
-                    for (i, ts) in Timescale::ALL.iter().enumerate() {
-                        if let Some(prices) = self.price_histories[i].get_all_prices() {
+                    for ts in Timescale::ALL.iter() {
+                        if let Some(prices) = self.price_histories.get(ts).unwrap().get_all_prices() {
                             all_prices.insert(*ts, prices);
                         } else {
                             log::warn!(
                                 "Price history for timescale {:?} is empty",
-                                Timescale::from_int(i)
+                                ts
                             );
                             return None;
                         }
@@ -119,7 +126,7 @@ impl DataManager {
                     all_prices
                 };
 
-                // This could also be achieved like this but it would be harder to debug - untested!
+                // This could also be achieved like this, but it would be harder to debug - untested!
                 // let all_prices: [[Price; MAX_CANDLE_HISTORY]; Timescale::SIZE] = self.price_histories
                 //     .iter()
                 //     .map(|h| h.get_all_prices())

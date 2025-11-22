@@ -40,11 +40,11 @@ impl FeatureRegistryProvider {
     pub fn new(ticker: Ticker, security: Security) -> Self {
         // Take feature information from config and initialise all features
         let mut features: Vec<Box<dyn Feature>> = Vec::new();
-        for config_timsescale in security.timescales.iter() {
-            let ts = Timescale::from_string(&config_timsescale.name)
-                .unwrap_or_else(|| panic!("Invalid timescale: {}", config_timsescale.name));
+        for config_timescale in security.timescales.iter() {
+            let ts = Timescale::from_string(&config_timescale.name)
+                .unwrap_or_else(|| panic!("Invalid timescale: {}", config_timescale.name));
 
-            for feature in config_timsescale.features.iter() {
+            for feature in config_timescale.features.iter() {
                 // Init feature
                 let feature_type = FeatureType::from_string(&feature.name)
                     .unwrap_or_else(|| panic!("Invalid feature type: {}", feature.name));

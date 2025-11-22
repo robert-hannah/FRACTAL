@@ -49,11 +49,12 @@ mod tests {
     }
 
     #[test]
-    fn test_filter_past_prices_removes_invalid() {
+    fn test_filter_out_uninitialised_prices() {
         let validator = default_validator();
-        let valid = make_price(100.0, 123);
+        let mut valid = make_price(100.0, 123);
+        valid.set_is_valid(true);
         let invalid = make_price(0.0, 0);
-        let filtered = validator.filter_past_prices(vec![valid.clone(), invalid]);
+        let filtered = validator.filter_out_uninitialised_prices(vec![valid.clone(), invalid]);
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].get(OHLC::Close), 100.0);
     }
@@ -107,7 +108,9 @@ mod tests {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {
-            past.push(make_price(100.0 + i as f32, 1000 + i));
+            let mut price = make_price(100.0 + i as f32, 1000 + i);
+            price.set_is_valid(true);
+            past.push(price);
         }
         let bad = make_price(1000.0, 2000);
         assert!(!validator.validate(&bad, past));
@@ -118,7 +121,9 @@ mod tests {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {
-            past.push(make_price(100.0 + i as f32, 1000 + i));
+            let mut price = make_price(100.0 + i as f32, 1000 + i);
+            price.set_is_valid(true);
+            past.push(price);
         }
         let bad = make_price(120.0, 2000);
         assert!(!validator.validate(&bad, past));
