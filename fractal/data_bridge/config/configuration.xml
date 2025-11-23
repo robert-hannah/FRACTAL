@@ -13,7 +13,7 @@
     <component>
         <active_tickers>BTCUSD</active_tickers>
         <data_source>CSV</data_source>   <!-- CSV, WS -->
-        <record_registries_to_json>false</record_registries_to_json>
+        <record_registries_to_json>false</record_registries_to_json>  <!-- WARNING: fills up RAM when true lol -->
         <output_to_trade_engine>true</output_to_trade_engine>
 
         <kraken_ws_params>
@@ -248,7 +248,6 @@
                 </timescale>
             </security>
         </input_data_directive>
-
 
         <price_data_validation>
             <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->

@@ -24,12 +24,13 @@ use tokio::sync::mpsc::{Receiver, Sender};
 // Local
 use crate::config::Config;
 
+
 #[derive(Debug)]
 pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
-    config: StdArc<Config>,
+    config: StdArc<Config>
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -38,7 +39,7 @@ impl Initialisable for Component {
     fn initialise(
         container_state: StdArc<AtomicUsize>,
         container_state_notify: StdArc<Notify>,
-        config: StdArc<Self::ConfigType>,
+        config: StdArc<Self::ConfigType>
     ) -> Self {
         // Will panic if there's a problem, which we want seeing we do this on startup
         Component::new(container_state, container_state_notify, config)
@@ -62,10 +63,12 @@ impl Run for Component {
             tokio::select! {
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
-                    if let Some(result) = self.process_incoming_message(message).await {
+                    if let Some(results) = self.process_incoming_message(message).await {
                         let from_location = format!("{} main loop", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
-                        add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        for result in results.iter() {
+                            add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        }
                     }
                 }
                 _ = self.container_state_notify.notified() => {
@@ -85,20 +88,20 @@ impl Component {
     fn new(
         container_state: StdArc<AtomicUsize>,
         container_state_notify: StdArc<Notify>,
-        config: StdArc<Config>,
+        config: StdArc<Config>
     ) -> Self {
         Self {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config,
+            config
         }
     }
 
     async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
-    ) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
                 log::trace!(

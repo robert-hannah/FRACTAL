@@ -36,7 +36,10 @@ where
         ticker: &str,
         time: &str,
     ) -> Result<(), std::io::Error> {
-        let file_path = format!("out/data_bridge/{}_{}_{}.json", name, ticker, time);
+        // let cwd = std::env::current_dir()?;
+        // println!("Current working directory: {:?}", cwd);
+
+        let file_path = format!("../out/data_bridge/{}_{}_{}.json", name, ticker, time);
         let json_data = to_json_string(&self)?;
         std::fs::write(file_path, json_data)?;
         Ok(())

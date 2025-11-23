@@ -4,5 +4,10 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// pub mod agent_trading_pit;
-pub mod context;
+// Standard
+
+// Package
+
+//  Local
+mod test_trade_agent_manager;
+mod trade_agents;

@@ -8,7 +8,7 @@
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Context {
     latest_prices: PriceSeriesRegistry,
     latest_features: FeatureSetRegistry,
@@ -24,15 +24,17 @@ impl Default for Context {
 }
 
 impl Context {
-    pub fn validity_check(&self) -> bool {
-        // If timestamps match, good to run ATP
-        log::debug!(
-            "Context validity check: latest_prices.time_of_validity_ms: {}, latest_features.time_of_validity_ms: {}",
-            self.latest_prices.get_time_of_validity_ms(),
-            self.latest_features.get_time_of_validity_ms()
+    pub fn timestamp_validity_check(&self) -> bool {
+        let valid = self.latest_prices.get_time_of_validity_ms() == self.latest_features.get_time_of_validity_ms();
+        log::debug!("{}",
+            if valid {
+                "Context validity check passed. Running trade agents..."
+            } else {
+                "Context validity check failed."
+            }
         );
-        self.latest_prices.get_time_of_validity_ms()
-            == self.latest_features.get_time_of_validity_ms()
+
+        valid
     }
 
     // Getters
@@ -45,9 +47,11 @@ impl Context {
 
     // Setters
     pub fn set_latest_prices(&mut self, latest_prices: PriceSeriesRegistry) {
+        // log::debug!("Received PriceSeriesRegistry");
         self.latest_prices = latest_prices;
     }
     pub fn set_latest_features(&mut self, latest_features: FeatureSetRegistry) {
+        // log::debug!("Received FeatureSetRegistry");
         self.latest_features = latest_features;
     }
 }

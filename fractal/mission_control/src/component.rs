@@ -67,10 +67,12 @@ impl Run for Component {
             tokio::select! {
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
-                    if let Some(result) = self.process_incoming_message(message).await {
+                    if let Some(results) = self.process_incoming_message(message).await {
                         let from_location = format!("{} main loop", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
-                        add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        for result in results.iter() {
+                            add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        }
                     }
                 }
                 _ = self.container_state_notify.notified() => {
@@ -90,7 +92,7 @@ impl Component {
     fn new(
         container_state: StdArc<AtomicUsize>,
         container_state_notify: StdArc<Notify>,
-        config: StdArc<Config>,
+        config: StdArc<Config>
     ) -> Self {
         Self {
             container_state,
@@ -105,7 +107,7 @@ impl Component {
     async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
-    ) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
                 log::trace!(

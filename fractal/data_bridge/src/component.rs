@@ -48,7 +48,7 @@ pub struct Component {
         RegistryHistoryStore<FeatureSetRegistry>,
     ),
     output_to_trade_engine: bool,
-    config: StdArc<Config>,
+    config: StdArc<Config>
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -118,10 +118,12 @@ impl Run for Component {
                 // Handle incoming messages from the component interface
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
-                    if let Some(result) = self.process_incoming_message(message).await {
+                    if let Some(results) = self.process_incoming_message(message).await {
                         let from_location = format!("{} main loop", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
-                        add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        for result in results {
+                            add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        }
                     }
                 }
 
@@ -187,7 +189,7 @@ impl Component {
     async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
-    ) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
         // Handle component directives and other messages
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
@@ -206,50 +208,7 @@ impl Component {
                         log::info!("{} is now dormant", self.config.container.name);
                     }
                     ComponentDirective::WriteToFile => {
-                        // Write the registries to file
-                        if self.record_registries_to_json {
-                            log::info!(
-                                "{} is writing registries to file",
-                                self.config.container.name
-                            );
-
-                            let time = Utc::now().format("%Y%m%d%H%M%S").to_string();
-                            match self.registry_store.0.write_to_json(
-                                "PriceSeriesRegistries",
-                                &self.config.component.active_tickers,
-                                &time,
-                            ) {
-                                Ok(_) => log::info!(
-                                    "{} PriceSeriesRegistry written to file",
-                                    self.config.container.name
-                                ),
-                                Err(e) => log::error!(
-                                    "{} Error writing PriceSeriesRegistry to file: {}",
-                                    self.config.container.name,
-                                    e
-                                ),
-                            }
-                            match self.registry_store.1.write_to_json(
-                                "FeatureSetRegistries",
-                                &self.config.component.active_tickers,
-                                &time,
-                            ) {
-                                Ok(_) => log::info!(
-                                    "{} FeatureSetRegistry written to file",
-                                    self.config.container.name
-                                ),
-                                Err(e) => log::error!(
-                                    "{} Error writing FeatureSetRegistry to file: {}",
-                                    self.config.container.name,
-                                    e
-                                ),
-                            }
-                        } else {
-                            log::warn!(
-                                "{} is not configured to write registries to file",
-                                self.config.container.name
-                            );
-                        }
+                        self.write_to_file();
                     }
                 }
             }
@@ -309,5 +268,37 @@ impl Component {
                 ContainerMessage::FeatureSetRegistryMsg(feature_registry),
             ),
         ])
+    }
+
+    /// This function is manually fired once by console command "write" and will write both registry
+    /// histories to JSON. Only works after stores are valid. This will just fill up RAM though,
+    /// in future this should probably fire per cycle.
+    fn write_to_file(&self) {
+        if self.record_registries_to_json {
+            log::info!("{} is writing registries to file", self.config.container.name);
+
+            let time = Utc::now().format("%Y%m%d%H%M%S").to_string();
+            match self.registry_store.0.write_to_json(
+                "PriceSeriesRegistries",
+                &self.config.component.active_tickers,
+                &time
+            ) {
+                Ok(_) => log::info!("PriceSeriesRegistry written to file"),
+                Err(e) => log::error!("Error writing PriceSeriesRegistry to file: {}", e),
+            }
+            match self.registry_store.1.write_to_json(
+                "FeatureSetRegistries",
+                &self.config.component.active_tickers,
+                &time
+            ) {
+                Ok(_) => log::info!("FeatureSetRegistry written to file"),
+                Err(e) => log::error!("Error writing FeatureSetRegistry to file: {}", e),
+            }
+        } else {
+            log::warn!(
+                "{} is not configured to write registries to file",
+                self.config.container.name
+            );
+        }
     }
 }

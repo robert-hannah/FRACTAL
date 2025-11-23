@@ -23,9 +23,10 @@ use tokio::sync::mpsc::{Receiver, Sender};
 use tokio::time::{Duration, sleep};
 
 // Local
-// use crate::agent_trading_pit::agent_trading_pit::AgentTradingPit;
-use crate::agent_trading_pit::context::Context;
+use crate::trade_agent_management::trade_agent_manager::TradeAgentManager;
+use crate::structs::context::Context;
 use crate::config::Config;
+
 
 #[derive(Debug)]
 pub struct Component {
@@ -34,7 +35,7 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     context: Context,
-    // agent_trading_pit: AgentTradingPit
+    trade_agent_manager: TradeAgentManager
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -67,10 +68,12 @@ impl Run for Component {
             tokio::select! {
                 Some(message) = comp_in_rx.recv() => {
                     log::trace!("{} received message: {:?}", self.config.container.name, message);
-                    if let Some(result) = self.process_incoming_message(message).await {
+                    if let Some(results) = self.process_incoming_message(message).await {
                         let from_location = format!("{} main loop", self.config.container.name);
                         let to_location = format!("{} Container", self.config.container.name);
-                        add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        for result in results.iter() {
+                            add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
+                        }
                     }
                 }
                 _ = self.container_state_notify.notified() => {
@@ -90,7 +93,7 @@ impl Component {
     fn new(
         container_state: StdArc<AtomicUsize>,
         container_state_notify: StdArc<Notify>,
-        config: StdArc<Config>,
+        config: StdArc<Config>
     ) -> Self {
         Self {
             container_state,
@@ -98,14 +101,14 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: Context::default(),
-            // agent_trading_pit: AgentTradingPit::new(config)
+            trade_agent_manager: TradeAgentManager::new()
         }
     }
 
     async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
-    ) -> Option<ClientBrokerMessage<ContainerMessage>> {
+    ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
         match message {
             ContainerMessage::ComponentDirectiveMsg(comp_directive) => {
                 log::trace!(
@@ -132,28 +135,12 @@ impl Component {
                 }
             }
             ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                log::debug!(
-                    "{} has received a PriceSeriesRegistry",
-                    self.config.container.name
-                );
                 self.context.set_latest_prices(price_series_registry);
-                if self.context.validity_check() {
-                    // Run ATP
-                    // self.agent_trading_pit.run(self.context.clone()).await;
-                    sleep(Duration::from_secs(1)).await; // Simulate some processing time
-                }
+                return self.handle_context_update()
             }
             ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
-                log::debug!(
-                    "{} has received a FeatureSetRegistry",
-                    self.config.container.name
-                );
                 self.context.set_latest_features(feature_set_registry);
-                if self.context.validity_check() {
-                    // Run ATP
-                    // self.agent_trading_pit.run(self.context.clone()).await;
-                    sleep(Duration::from_secs(1)).await; // Simulate some processing time
-                }
+                return self.handle_context_update();
             }
             // Component-specific message handlers go here!
             _ => {
@@ -168,5 +155,36 @@ impl Component {
         }
         // Do nothing
         None
+    }
+
+    /// Will check if context is valid (matching timestamps) and will trigger trade_agent_manager
+    /// and handle any results if required.
+    fn handle_context_update(&self) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
+        // Check for valid context
+        if self.context.timestamp_validity_check() {
+            // Run agent cycles and collect trades (if any)
+            let results = self.trade_agent_manager.run_trade_agent_cycles(
+                self.context.clone()
+            );
+            if results.len() > 0 {
+                let messages = results
+                    .into_iter()
+                    .map(|trade_proposal| {
+                        ClientBrokerMessage::new(
+                            vec!["TradeController"],
+                            ContainerMessage::TradeProposalMsg(trade_proposal)
+                        )
+                    })
+                    .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
+
+                Some(messages)
+            } else {
+                // No trades generated from this cycle
+                None
+            }
+        } else {
+            // Timestamps within context didn't align
+            None
+        }
     }
 }

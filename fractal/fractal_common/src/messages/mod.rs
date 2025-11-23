@@ -10,4 +10,4 @@ pub mod feature_set_registry;
 pub mod price;
 pub mod price_series;
 pub mod price_series_registry;
-mod trade_proposal;
+pub mod trade_proposal;

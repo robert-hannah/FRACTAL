@@ -5,8 +5,8 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::collections::HashMap;
 use std::fmt::Debug;
+use std::collections::HashMap;
 
 // Package
 use fractal_common::enums::timescale::Timescale;

@@ -5,10 +5,11 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Modules
-mod agent_trading_pit;
-mod agents;
 mod component;
 mod config;
+mod structs;
+mod test;
+mod trade_agent_management;
 
 // Standard
 use std::sync::Arc as StdArc;

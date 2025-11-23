@@ -4,16 +4,10 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
-// // Package
-// use serde::{Serialize, Deserialize};
+// Standard
 
-// #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-// pub struct InterfaceCommand {
-//     pub command: i8,
-// }
+// Package
 
-// impl InterfaceCommand {
-//     pub fn new(command: i8) -> Self {
-//         Self { command }
-//     }
-// }
+//  Local
+pub mod trade_agent_manager;
+pub mod trade_agents;

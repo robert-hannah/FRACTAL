@@ -20,11 +20,9 @@ use tokio::time::{Duration, sleep};
 
 // Local
 use crate::config::Config;
-// use crate::interfaces::interface_command::InterfaceCommand;
 
 pub struct CSVReader {
     container_state: StdArc<AtomicUsize>,
-    // command_rx: Receiver<InterfaceCommand>,
     price_tx: Sender<Price>,
     file_path: String,
     delimiter: char,
@@ -37,12 +35,10 @@ impl CSVReader {
     pub fn new(
         container_state: StdArc<AtomicUsize>,
         config: StdArc<Config>,
-        // command_rx: Receiver<InterfaceCommand>,
         price_tx: Sender<Price>,
     ) -> Self {
         Self {
             container_state,
-            // command_rx,
             price_tx,
             file_path: config.component.csv_reader_params.file_path.clone(),
             delimiter: config.component.csv_reader_params.delimiter,
