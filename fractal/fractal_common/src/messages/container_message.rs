@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use crate::messages::feature_set_registry::FeatureSetRegistry;
 use crate::messages::price_series_registry::PriceSeriesRegistry;
 
-// This will be the message that is sent between containers
-// Container and componnet directives are essential for the Hyperion Network
+// This will be the message sent between containers
+// Container and component directives are essential for the Hyperion Network
 // The rest are FRACTAL specific
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -29,7 +29,7 @@ pub enum ContainerMessage {
 }
 
 impl HyperionContainerDirectiveMessage for ContainerMessage {
-    // Gets ContainerDirective if is instance
+    // Gets ContainerDirective if is an instance
     fn get_container_directive_message(&self) -> Option<&ContainerDirective> {
         if let ContainerMessage::ContainerDirectiveMsg(directive) = self {
             Some(directive)

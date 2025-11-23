@@ -11,5 +11,9 @@
             <name>TradeEngine</name>
             <address>127.0.0.1:50502</address>
         </connection>
+        <connection>
+            <name>TradeController</name>
+            <address>127.0.0.1:50503</address>
+        </connection>
     </client_connections>
 </network_config>

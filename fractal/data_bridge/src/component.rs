@@ -301,11 +301,11 @@ impl Component {
         // Extract and send to TradeEngine
         Some(vec![
             ClientBrokerMessage::new(
-                vec!["TradeEngine", "MissionControl"],
+                vec!["TradeEngine", "TradeController", "MissionControl"],
                 ContainerMessage::PriceSeriesRegistryMsg(price_registry),
             ),
             ClientBrokerMessage::new(
-                vec!["TradeEngine", "MissionControl"],
+                vec!["TradeEngine", "TradeController", "MissionControl"],
                 ContainerMessage::FeatureSetRegistryMsg(feature_registry),
             ),
         ])

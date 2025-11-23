@@ -7,6 +7,10 @@
 // Modules
 mod component;
 mod config;
+mod structs;
+mod test;
+mod trade_sizing_council;
+mod trade_validation_council;
 
 // Standard
 use std::sync::Arc as StdArc;
