@@ -11,27 +11,32 @@ use fractal_common::messages::trade_proposal::TradeProposal;
 
 //  Local
 use crate::structs::trade_agent::TradeAgent;
+use crate::structs::context::Context;
+use crate::trade_agent_management::trade_agents::mock_agent_two::{
+    mock_bound_strategy,
+    mock_signal_strategy
+};
 
 
 #[derive(Debug)]
 pub struct MockAgentTwo {
-    name: String
+    name: &'static str
 }
 
 impl MockAgentTwo {
     pub fn new() -> Self {
         Self {
-            name: "MockAgentTwo".to_string()
+            name: "MockAgentTwo"
         }
     }
 }
 
 impl TradeAgent for MockAgentTwo {
-    fn run_agent(&self) -> Option<TradeProposal> {
+    fn run_agent(&self, context: &Context) -> Option<TradeProposal> {
         None
     }
 
-    fn get_name(&self) -> String {
-        self.name.clone()
+    fn get_name(&self) -> &str {
+        self.name
     }
 }

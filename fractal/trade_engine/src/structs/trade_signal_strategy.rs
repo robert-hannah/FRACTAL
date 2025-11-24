@@ -5,7 +5,15 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::fmt::Debug;
 
 // Package
+use fractal_common::messages::trade_proposal::TradeProposal;
 
 //  Local
+use crate::structs::context::Context;
+
+// Traits
+pub trait TradeSignalStrategy: Debug + 'static + Send + Sync {
+    fn run_strategy(&self, context: &Context) -> Option<TradeProposal>;
+}

@@ -164,7 +164,7 @@ impl Component {
         if self.context.timestamp_validity_check() {
             // Run agent cycles and collect trades (if any)
             let results = self.trade_agent_manager.run_trade_agent_cycles(
-                self.context.clone()
+                &self.context
             );
             if results.len() > 0 {
                 let messages = results

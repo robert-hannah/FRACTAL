@@ -5,10 +5,10 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::collections::HashMap;
 
 // Package
 use fractal_common::messages::trade_proposal::TradeProposal;
+use rayon::prelude::*;  // par_iter() import
 
 //  Local
 use crate::structs::trade_agent::TradeAgent;
@@ -48,7 +48,13 @@ impl TradeAgentManager {
         }
     }
 
-    pub fn run_trade_agent_cycles(&self, context: Context) -> Vec<TradeProposal> {
-        Vec::new()
+    pub fn run_trade_agent_cycles(&self, context: &Context) -> Vec<TradeProposal> {
+        // This is literally peak rust, I am in awe.
+        // Context is an immutable borrow, so no need to clone it
+        // par_iter runs the loop concurrently with a super lightweight multithread framework, easy :)
+        self.active_agents
+            .par_iter()
+            .filter_map(|agent| agent.run_agent(context))
+            .collect::<Vec<TradeProposal>>()
     }
 }

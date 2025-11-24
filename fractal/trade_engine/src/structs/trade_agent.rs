@@ -11,9 +11,10 @@ use std::fmt::Debug;
 use fractal_common::messages::trade_proposal::TradeProposal;
 
 // Local
+use crate::structs::context::Context;
 
 // Traits
 pub trait TradeAgent: Debug + 'static + Send + Sync {
-    fn run_agent(&self) -> Option<TradeProposal>;
-    fn get_name(&self) -> String;
+    fn run_agent(&self, context: &Context) -> Option<TradeProposal>;
+    fn get_name(&self) -> &str;
 }
