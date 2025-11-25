@@ -42,7 +42,8 @@ impl MockAgentOne {
 impl TradeAgent for MockAgentOne {
     fn run_agent(&self, context: &Context) -> Option<TradeProposal> {
         if let Some(mut trade_proposal) = self.trade_signal_strategy.run_strategy(context) {
-            Some(self.trade_bound_strategy.run_strategy(context, &mut trade_proposal))
+            self.trade_bound_strategy.run_strategy(context, &mut trade_proposal);
+            Some(trade_proposal)
         } else {
             None
         }

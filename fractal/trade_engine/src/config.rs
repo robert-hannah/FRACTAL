@@ -62,26 +62,12 @@ impl LogLevel for Config {
 // Component configuration
 #[derive(Debug, Deserialize)]
 pub struct Component {
-    pub agents: Agents,
+    #[serde(rename = "active_agents")]
+    pub active_agents: ActiveAgents,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Agents {
+pub struct ActiveAgents {
     #[serde(rename = "agent")]
-    pub agent_vec: Vec<Agent>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct Agent {
-    pub name: String,
-    pub class: String,
-    pub version: String,
-    pub location: String,
-    pub configuration: AgentConfig,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct AgentConfig {
-    pub loss_factor: String,
-    pub profit_factor: String,
+    pub agents: Vec<String>,
 }

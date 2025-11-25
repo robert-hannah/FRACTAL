@@ -8,8 +8,12 @@
 
 // Package
 use fractal_common::messages::trade_proposal::TradeProposal;
-use fractal_common::enums::ticker::Ticker;
-use fractal_common::enums::trade_direction::TradeDirection;
+use fractal_common::enums::{
+    ohlc::OHLC,
+    ticker::Ticker,
+    timescale::Timescale,
+    trade_direction::TradeDirection
+};
 
 //  Local
 use crate::structs::trade_signal_strategy::TradeSignalStrategy;
@@ -21,21 +25,28 @@ pub struct MockSignalStrategy { }
 
 impl MockSignalStrategy {
     pub fn new() -> Self {
-        Self { }
+        Self {}
     }
 }
 
 impl TradeSignalStrategy for MockSignalStrategy {
-    fn run_strategy(&self, context: &Context) -> TradeProposal {
-        TradeProposal::new(
-            10,
-            Ticker::BTCUSD,
-            TradeDirection::Hold,
-            1_000_000f32,
-            1_000_000f32,
-            1_000_000f32,
-            0.5f32,
-            "MockAgentOne".to_string()  // Hm
-        )
+    fn run_strategy(&self, context: &Context) -> Option<TradeProposal> {
+        let latest_price = context.get_latest_prices().get_price_series(&Timescale::M1).get_prices()[0];
+
+        // Check if timestamp ends in a 6, cause why not
+        if latest_price.get_timestamp_ms() % 10 == 6 {
+            Some(TradeProposal::new(
+                10,
+                Ticker::BTCUSD,
+                TradeDirection::Hold,
+                latest_price.get(OHLC::Close),
+                0f32,
+                0f32,
+                0f32,
+                "MockAgentOne".to_string()
+            ))
+        } else {
+            None
+        }
     }
 }

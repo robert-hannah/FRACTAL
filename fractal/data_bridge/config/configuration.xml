@@ -6,6 +6,7 @@
         <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
+
     <logging>
         <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
@@ -255,6 +256,5 @@
             <min_history_size>3</min_history_size>
             <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->
         </price_data_validation>
-
     </component>
 </configuration>

@@ -6,42 +6,15 @@
         <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
+    
     <logging>
         <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
     
     <component>
-        <agents>
-            <agent>
-                <name>StatisticalArbitrage1</name>
-                <class>Logical</class>
-                <version>0.1</version>
-                <location>../../../here!</location>
-                <configuration>
-                    <loss_factor>0.5</loss_factor>
-                    <profit_factor>1.5</profit_factor>
-                </configuration>
-            </agent>
-            <!-- <agent>
-                <name>StatisticalArbitrage2</name>
-                <class>Logical</class>
-                <version>0.1</version>
-                <location>../../../here!</location>
-                <configuration>
-                    <loss_factor>0.5</loss_factor>
-                    <profit_factor>1.5</profit_factor>
-                </configuration>
-            </agent>
-            <agent>
-                <name>StatisticalArbitrage3</name>
-                <class>Logical</class>
-                <version>0.1</version>
-                <location>../../../here!</location>
-                <configuration>
-                    <loss_factor>0.5</loss_factor>
-                    <profit_factor>1.5</profit_factor>
-                </configuration>
-            </agent> -->
-        </agents>
+        <active_agents>
+            <agent>MockAgentOne</agent>
+            <agent>MockAgentTwo</agent>
+        </active_agents>
     </component>
 </configuration>

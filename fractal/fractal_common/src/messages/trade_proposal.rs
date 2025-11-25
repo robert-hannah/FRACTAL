@@ -48,4 +48,10 @@ impl TradeProposal {
             agent_name
         }
     }
+
+    pub fn set_trade_bounds(&mut self, stop_loss: f32, take_profit: f32) {
+        // TODO: Calc risk/reward ratio here
+        self.stop_loss = stop_loss;
+        self.take_profit = take_profit;
+    }
 }

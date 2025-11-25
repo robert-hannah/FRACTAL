@@ -20,7 +20,6 @@ use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 use async_trait::async_trait;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{Receiver, Sender};
-use tokio::time::{Duration, sleep};
 
 // Local
 use crate::trade_agent_management::trade_agent_manager::TradeAgentManager;
@@ -101,7 +100,7 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: Context::default(),
-            trade_agent_manager: TradeAgentManager::new()
+            trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone())
         }
     }
 

@@ -15,5 +15,5 @@ use crate::structs::context::Context;
 
 // Traits
 pub trait TradeBoundStrategy: Debug + 'static + Send + Sync {
-    fn run_strategy(&self, context: &Context, initial_trade_proposal: &mut TradeProposal) -> TradeProposal;
+    fn run_strategy(&self, context: &Context, initial_trade_proposal: &mut TradeProposal);
 }

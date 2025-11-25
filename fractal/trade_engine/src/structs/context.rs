@@ -38,9 +38,9 @@ impl Context {
     }
 
     // Getters
-    // pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
-    //     &self.latest_prices
-    // }
+    pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
+        &self.latest_prices
+    }
     // pub fn get_latest_features(&self) -> &FeatureSetRegistry {
     //     &self.latest_features
     // }

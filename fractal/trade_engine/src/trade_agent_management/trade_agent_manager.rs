@@ -24,16 +24,19 @@ pub struct TradeAgentManager {
     active_agents: Vec<Box<dyn TradeAgent>>,
 }
 
-// For now, just going to run agents in series but in future there'll be opportunity to run each agent
-// on its own thread and use tx/rx to send data and trade proposals to and from the TradeAgentManager.
-// Just keeping it simple until threading is really necessary.
 impl TradeAgentManager {
-    pub fn new() -> Self {
-        // TODO: Find active agents from config
-        let active_agents: Vec<Box<dyn TradeAgent>> = vec![
+    pub fn new(active_agent_names: Vec<String>) -> Self {
+        // Build and collect all agents
+        let available_agents: Vec<Box<dyn TradeAgent>> = vec![
             Box::new(MockAgentOne::new()), 
             Box::new(MockAgentTwo::new())
         ];
+
+        // Filter for active agents
+        let active_agents: Vec<Box<dyn TradeAgent>> = available_agents
+            .into_iter()
+            .filter(|agent| active_agent_names.contains(&agent.get_name().to_string()))
+            .collect();
 
         log::debug!("{} TradeAgents are ready!\n{}",
             active_agents.len(),
@@ -50,8 +53,10 @@ impl TradeAgentManager {
 
     pub fn run_trade_agent_cycles(&self, context: &Context) -> Vec<TradeProposal> {
         // This is literally peak rust, I am in awe.
-        // Context is an immutable borrow, so no need to clone it
-        // par_iter runs the loop concurrently with a super lightweight multithread framework, easy :)
+        // Context is an immutable borrow, so no need to clone and unlimited copies
+        // par_iter runs the loop concurrently with a super lightweight non-blocking multithread
+        // framework. Function returns when all threads (agents) are complete. Easy :)
+        // This will also unpack the optionals and return an empty vector if there are no trades
         self.active_agents
             .par_iter()
             .filter_map(|agent| agent.run_agent(context))

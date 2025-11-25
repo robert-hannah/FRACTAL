@@ -8,8 +8,6 @@
 
 // Package
 use fractal_common::messages::trade_proposal::TradeProposal;
-use fractal_common::enums::ticker::Ticker;
-use fractal_common::enums::trade_direction::TradeDirection;
 
 //  Local
 use crate::structs::trade_bound_strategy::TradeBoundStrategy;
@@ -26,7 +24,9 @@ impl MockBoundStrategy {
 }
 
 impl TradeBoundStrategy for MockBoundStrategy {
-    fn run_strategy(&self, context: &Context, initial_trade_proposal: &mut TradeProposal) -> TradeProposal {
-        initial_trade_proposal
+    fn run_strategy(&self, context: &Context, initial_trade_proposal: &mut TradeProposal) {
+        initial_trade_proposal.set_trade_bounds(
+            1_000_000f32, 1_000_000f32
+        );
     }
 }

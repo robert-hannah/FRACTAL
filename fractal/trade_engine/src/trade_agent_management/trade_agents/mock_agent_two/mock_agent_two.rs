@@ -10,30 +10,43 @@
 use fractal_common::messages::trade_proposal::TradeProposal;
 
 //  Local
-use crate::structs::trade_agent::TradeAgent;
-use crate::structs::context::Context;
+use crate::structs::{
+    trade_agent::TradeAgent,
+    context::Context,
+    trade_bound_strategy::TradeBoundStrategy,
+    trade_signal_strategy::TradeSignalStrategy
+};
 use crate::trade_agent_management::trade_agents::mock_agent_two::{
-    mock_bound_strategy,
-    mock_signal_strategy
+    mock_bound_strategy::MockBoundStrategy,
+    mock_signal_strategy::MockSignalStrategy
 };
 
 
 #[derive(Debug)]
 pub struct MockAgentTwo {
-    name: &'static str
+    name: &'static str,
+    trade_signal_strategy: Box<dyn TradeSignalStrategy>,
+    trade_bound_strategy: Box<dyn TradeBoundStrategy>
 }
 
 impl MockAgentTwo {
     pub fn new() -> Self {
         Self {
-            name: "MockAgentTwo"
+            name: "MockAgentTwo",
+            trade_signal_strategy: Box::new(MockSignalStrategy::new()),
+            trade_bound_strategy: Box::new(MockBoundStrategy::new())
         }
     }
 }
 
 impl TradeAgent for MockAgentTwo {
     fn run_agent(&self, context: &Context) -> Option<TradeProposal> {
-        None
+        if let Some(mut trade_proposal) = self.trade_signal_strategy.run_strategy(context) {
+            self.trade_bound_strategy.run_strategy(context, &mut trade_proposal);
+            Some(trade_proposal)
+        } else {
+            None
+        }
     }
 
     fn get_name(&self) -> &str {
