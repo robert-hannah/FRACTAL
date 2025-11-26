@@ -13,3 +13,13 @@ pub enum TradeDirection {
     Long = 1,
     Short = 2,
 }
+
+impl TradeDirection {
+    pub fn to_string(&self) -> String {
+        match self {
+            TradeDirection::Hold => "Hold".to_string(),
+            TradeDirection::Long => "Long".to_string(),
+            TradeDirection::Short => "Short".to_string(),
+        }
+    }
+}

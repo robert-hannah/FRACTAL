@@ -33,12 +33,14 @@ impl TradeSignalStrategy for MockSignalStrategy {
     fn run_strategy(&self, context: &Context) -> Option<TradeProposal> {
         let latest_price = context.get_latest_prices().get_price_series(&Timescale::M1).get_prices()[0];
 
-        // Check if timestamp ends in a 6, cause why not
-        if latest_price.get_timestamp_ms() % 10 == 6 {
+        // Check if timestamp is divisible by 3, cause why not
+        if latest_price.get_timestamp_ms() % 3 == 0 {
+
+            log::info!("Trade found!");
             Some(TradeProposal::new(
-                10,
+                latest_price.get_timestamp_ms(),
                 Ticker::BTCUSD,
-                TradeDirection::Hold,
+                TradeDirection::Long,
                 latest_price.get(OHLC::Close),
                 0f32,
                 0f32,

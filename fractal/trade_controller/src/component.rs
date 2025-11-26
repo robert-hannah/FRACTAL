@@ -127,6 +127,23 @@ impl Component {
                     }
                 }
             }
+
+            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => { }
+            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => { }
+
+            ContainerMessage::TradeProposalMsg(trade_proposal) => {
+                log::info!(
+                  "TradeProposal received! \
+                  \nAgent: {}, \
+                  \nValid for timestamp: {}, \
+                  \nTrade instruction: {} at {}",
+                    trade_proposal.get_agent_name(),
+                    trade_proposal.get_time_of_validity_ms(),
+                    trade_proposal.get_trade_direction().to_string(),
+                    trade_proposal.get_entry_price()
+                );
+            }
+
             // Component specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active {

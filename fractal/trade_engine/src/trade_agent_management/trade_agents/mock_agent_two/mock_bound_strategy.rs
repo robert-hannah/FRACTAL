@@ -26,7 +26,7 @@ impl MockBoundStrategy {
 impl TradeBoundStrategy for MockBoundStrategy {
     fn run_strategy(&self, context: &Context, initial_trade_proposal: &mut TradeProposal) {
         initial_trade_proposal.set_trade_bounds(
-            1_000_000f32, 1_000_000f32
+            2_000f32, 3_000f32
         );
     }
 }

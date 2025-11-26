@@ -54,4 +54,20 @@ impl TradeProposal {
         self.stop_loss = stop_loss;
         self.take_profit = take_profit;
     }
+
+    pub fn get_agent_name(&self) -> String {
+        self.agent_name.clone()
+    }
+
+    pub fn get_trade_direction(&self) -> TradeDirection {
+        self.trade_direction
+    }
+
+    pub fn get_time_of_validity_ms(&self) -> u64 {
+        self.time_of_validity_ms
+    }
+
+    pub fn get_entry_price(&self) -> f32 {
+        self.price_at_time_of_signal
+    }
 }
