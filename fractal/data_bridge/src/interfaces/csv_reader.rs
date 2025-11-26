@@ -104,7 +104,7 @@ impl CSVReader {
                     i,
                     self.fast_forward_minute_count
                 );
-                sleep(Duration::from_nanos(1)).await;
+                tokio::task::yield_now().await;  // As fast a CPU permits!
             } else {
                 sleep(Duration::from_millis(self.delay_ms)).await;
             }
