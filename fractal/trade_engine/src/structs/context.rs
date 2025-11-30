@@ -26,14 +26,13 @@ impl Default for Context {
 impl Context {
     pub fn timestamp_validity_check(&self) -> bool {
         let valid = self.latest_prices.get_time_of_validity_ms() == self.latest_features.get_time_of_validity_ms();
-        log::debug!("{}",
-            if valid {
-                "Context validity check passed. Running trade agents..."
-            } else {
-                "Context validity check failed."
-            }
-        );
-
+        // log::debug!("{}",
+        //     if valid {
+        //         "Context validity check passed. Running trade agents..."
+        //     } else {
+        //         "Context validity check failed."
+        //     }
+        // );
         valid
     }
 
@@ -41,9 +40,9 @@ impl Context {
     pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
         &self.latest_prices
     }
-    // pub fn get_latest_features(&self) -> &FeatureSetRegistry {
-    //     &self.latest_features
-    // }
+    pub fn get_latest_features(&self) -> &FeatureSetRegistry {
+        &self.latest_features
+    }
 
     // Setters
     pub fn set_latest_prices(&mut self, latest_prices: PriceSeriesRegistry) {
