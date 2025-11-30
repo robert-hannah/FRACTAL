@@ -14,16 +14,14 @@ pub struct Context {
     latest_features: FeatureSetRegistry,
 }
 
-impl Default for Context {
-    fn default() -> Self {
-        Context {
+impl Context {
+    pub fn new() -> Self {
+        Self {
             latest_prices: PriceSeriesRegistry::default(),
             latest_features: FeatureSetRegistry::default(),
         }
     }
-}
-
-impl Context {
+    
     pub fn timestamp_validity_check(&self) -> bool {
         let valid = self.latest_prices.get_time_of_validity_ms() == self.latest_features.get_time_of_validity_ms();
         // log::debug!("{}",

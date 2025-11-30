@@ -10,4 +10,5 @@ async-trait         = { workspace = true }
 hyperion-framework  = { workspace = true }
 log                 = { workspace = true }
 serde               = { workspace = true }
+rayon               = { workspace = true }
 tokio               = { workspace = true }

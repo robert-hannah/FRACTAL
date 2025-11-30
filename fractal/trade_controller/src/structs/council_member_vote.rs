@@ -8,4 +8,19 @@
 
 // Package
 
-// Local
+//  Local
+
+
+pub struct CouncilMemberVote {
+    pub value: f32,
+    pub pass: bool,
+    pub reasoning: String
+}
+
+impl CouncilMemberVote {
+    pub fn new(value: f32, pass: bool, reasoning: String) -> Self {
+        Self {
+            value, pass, reasoning
+        }
+    }
+}

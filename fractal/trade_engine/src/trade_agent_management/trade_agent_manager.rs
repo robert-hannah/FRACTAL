@@ -9,6 +9,7 @@
 // Package
 use fractal_common::messages::trade_proposal::TradeProposal;
 use rayon::prelude::*;  // par_iter() import
+use tokio::time::Instant;
 
 //  Local
 use crate::structs::trade_agent::TradeAgent;
@@ -52,14 +53,19 @@ impl TradeAgentManager {
     }
 
     pub fn run_trade_agent_cycles(&self, context: &Context) -> Vec<TradeProposal> {
+        let start = Instant::now();
         // This is literally peak rust, I am in awe.
         // Context is an immutable borrow, so no need to clone and unlimited copies
         // par_iter runs the loop concurrently with a super lightweight non-blocking multithread
         // framework. Function returns when all threads (agents) are complete. Easy :)
         // This will also unpack the optionals and return an empty vector if there are no trades
-        self.active_agents
+        let trade_proposals = self.active_agents
             .par_iter()
             .filter_map(|agent| agent.run_agent(context))
-            .collect::<Vec<TradeProposal>>()
+            .collect::<Vec<TradeProposal>>();
+
+        log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", start.elapsed());
+        trade_proposals
+
     }
 }

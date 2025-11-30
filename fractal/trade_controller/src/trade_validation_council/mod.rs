@@ -10,4 +10,4 @@
 
 // Local
 mod members;
-mod trade_validation_council;
+pub mod trade_validation_council;

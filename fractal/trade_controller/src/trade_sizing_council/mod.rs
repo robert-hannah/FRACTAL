@@ -9,5 +9,5 @@
 // Package
 
 // Local
-pub mod members;
+mod members;
 pub mod trade_sizing_council;

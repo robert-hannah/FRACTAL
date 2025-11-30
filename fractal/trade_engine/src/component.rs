@@ -99,7 +99,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config: config.clone(),
-            context: Context::default(),
+            context: Context::new(),
             trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone())
         }
     }

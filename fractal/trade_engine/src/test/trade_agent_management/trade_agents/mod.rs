@@ -10,3 +10,4 @@
 
 //  Local
 mod test_mock_agent_one;
+mod test_mock_agent_two;

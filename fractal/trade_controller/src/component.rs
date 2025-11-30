@@ -23,6 +23,7 @@ use tokio::sync::mpsc::{Receiver, Sender};
 
 // Local
 use crate::config::Config;
+use crate::structs::context::Context;
 
 
 #[derive(Debug)]
@@ -30,7 +31,8 @@ pub struct Component {
     container_state: StdArc<AtomicUsize>,
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
-    config: StdArc<Config>
+    config: StdArc<Config>,
+    context: Context
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -94,7 +96,8 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config
+            config,
+            context: Context::new()
         }
     }
 
@@ -128,9 +131,12 @@ impl Component {
                 }
             }
 
-            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => { }
-            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => { }
-
+            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => { 
+                self.context.set_latest_prices(price_series_registry);
+            }
+            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
+                self.context.set_latest_features(feature_set_registry);
+            }
             ContainerMessage::TradeProposalMsg(trade_proposal) => {
                 log::info!(
                   "TradeProposal received! \

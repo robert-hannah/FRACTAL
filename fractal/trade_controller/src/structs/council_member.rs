@@ -5,7 +5,17 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::fmt::Debug;
 
 // Package
+use fractal_common::messages::trade_proposal::TradeProposal;
 
-// Local
+//  Local
+use crate::structs::context::Context;
+use crate::structs::council_member_vote::CouncilMemberVote;
+
+// Traits
+pub trait CouncilMember: Debug + 'static + Send + Sync {
+    fn name(&self) -> &'static str;
+    fn request_vote(&self, context: &Context, trade_proposal: &TradeProposal) -> CouncilMemberVote;
+}

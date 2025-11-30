@@ -11,3 +11,4 @@ pub mod price;
 pub mod price_series;
 pub mod price_series_registry;
 pub mod trade_proposal;
+pub mod validated_trade;
