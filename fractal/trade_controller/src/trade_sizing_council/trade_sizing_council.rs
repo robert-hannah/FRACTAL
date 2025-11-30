@@ -5,24 +5,46 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::sync::Arc;
 
 // Package
-
 use fractal_common::messages::trade_proposal::TradeProposal;
+
 // Local
 use crate::structs::context::Context;
 use crate::structs::council::Council;
 use crate::structs::council_consensus::CouncilConsensus;
+use crate::structs::council_member::CouncilMember;
+use crate::trade_sizing_council::members::{
+    mock_member_one::MockMemberOne,
+    mock_member_two::MockMemberTwo
+};
 
 
+#[derive(Debug)]
 pub struct TradeSizingCouncil {
     council: Council
 }
 
 impl TradeSizingCouncil {
     pub fn new(active_council_members: Vec<String>) -> Self {
+        let available_members: Vec<Arc<dyn CouncilMember>> = vec![
+            Arc::new(MockMemberOne::new()),
+            Arc::new(MockMemberTwo::new())
+        ];
+
+        // Filter for active members
+        let active_members: Vec<Arc<dyn CouncilMember>> = available_members
+            .into_iter()
+            .filter(|member| 
+                active_council_members.contains(&member.get_name().to_string())
+            )
+            .collect::<Vec<Arc<dyn CouncilMember>>>();
+
         Self {
-            council: Council::new("TradeSizingCouncil", Vec::new())
+            council: Council::new(
+                "TradeSizingCouncil", active_members
+            )
         }
     }
 

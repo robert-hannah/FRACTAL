@@ -7,14 +7,15 @@
 // Standard
 
 // Package
-
 use fractal_common::messages::trade_proposal::TradeProposal;
+
 // Local
 use crate::structs::context::Context;
 use crate::structs::council::Council;
 use crate::structs::council_consensus::CouncilConsensus;
 
 
+#[derive(Debug)]
 pub struct TradeValidationCouncil {
     council: Council
 }

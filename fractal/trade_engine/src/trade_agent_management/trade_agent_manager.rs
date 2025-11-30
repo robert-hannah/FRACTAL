@@ -5,6 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::sync::Arc;
 
 // Package
 use fractal_common::messages::trade_proposal::TradeProposal;
@@ -22,28 +23,30 @@ use crate::trade_agent_management::trade_agents::{
 
 #[derive(Debug)]
 pub struct TradeAgentManager {
-    active_agents: Vec<Box<dyn TradeAgent>>,
+    active_agents: Vec<Arc<dyn TradeAgent>>,
 }
 
 impl TradeAgentManager {
     pub fn new(active_agent_names: Vec<String>) -> Self {
         // Build and collect all agents
-        let available_agents: Vec<Box<dyn TradeAgent>> = vec![
-            Box::new(MockAgentOne::new()), 
-            Box::new(MockAgentTwo::new())
+        let available_agents: Vec<Arc<dyn TradeAgent>> = vec![
+            Arc::new(MockAgentOne::new()), 
+            Arc::new(MockAgentTwo::new())
         ];
 
         // Filter for active agents
-        let active_agents: Vec<Box<dyn TradeAgent>> = available_agents
+        let active_agents: Vec<Arc<dyn TradeAgent>> = available_agents
             .into_iter()
-            .filter(|agent| active_agent_names.contains(&agent.get_name().to_string()))
-            .collect();
+            .filter(|agent| 
+                active_agent_names.contains(&agent.get_name().to_string())
+            )
+            .collect::<Vec<Arc<dyn TradeAgent>>>();
 
         log::debug!("{} TradeAgents are ready!\n{}",
             active_agents.len(),
             active_agents
                 .iter()
-                .map(|agent: &Box<dyn TradeAgent>| agent.get_name())
+                .map(|agent: &Arc<dyn TradeAgent>| agent.get_name())
                 .collect::<Vec<_>>()
                 .join(", ")
             );

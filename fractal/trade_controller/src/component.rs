@@ -24,7 +24,7 @@ use tokio::sync::mpsc::{Receiver, Sender};
 // Local
 use crate::config::Config;
 use crate::structs::context::Context;
-
+use crate::structs::trade_proposal_manager::TradeProposalManager;
 
 #[derive(Debug)]
 pub struct Component {
@@ -32,7 +32,8 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: Context
+    context: Context,
+    trade_proposal_manager: TradeProposalManager
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -96,8 +97,9 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config,
-            context: Context::new()
+            config: config.clone(),
+            context: Context::new(),
+            trade_proposal_manager: TradeProposalManager::new(config.component.councils.clone())
         }
     }
 

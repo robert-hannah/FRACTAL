@@ -6,10 +6,26 @@
         <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
     </container>
+    
     <logging>
         <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
 
     <component>
+        <councils>
+            <trade_sizing_council>
+                <members>
+                    <member>MockMemberOne</member>
+                    <member>MockMemberTwo</member>
+                </members>
+            </trade_sizing_council>
+            
+            <trade_validation_council>
+                <members>
+                    <member>MockMemberOne</member>
+                    <member>MockMemberTwo</member>
+                </members>
+            </trade_validation_council>
+        </councils>
     </component>
 </configuration>

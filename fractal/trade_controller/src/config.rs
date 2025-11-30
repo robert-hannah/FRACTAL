@@ -13,11 +13,14 @@ use std::collections::HashMap;
 use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
 use serde::Deserialize;
 
+// Local
+
 // Config
 #[derive(Debug, Deserialize)]
 pub struct Config {
     pub container: ContainerID,
     pub logging: Logging,
+    pub component: Component
 }
 
 #[derive(Debug, Deserialize)]
@@ -55,4 +58,27 @@ impl LogLevel for Config {
     fn log_level(&self) -> &str {
         &self.logging.level
     }
+}
+
+// Component configuration
+#[derive(Debug, Deserialize)]
+pub struct Component {
+    pub councils: Councils,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct Councils {
+    pub trade_sizing_council: CouncilWrapper,
+    pub trade_validation_council: CouncilWrapper
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct CouncilWrapper {
+    pub members: Members,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct Members {
+    #[serde(rename = "member")]
+    pub members: Vec<String>
 }

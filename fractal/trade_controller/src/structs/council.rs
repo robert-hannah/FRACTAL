@@ -19,6 +19,7 @@ use crate::structs::council_member_vote::CouncilMemberVote;
 use crate::structs::vote_mediator::VoteMediator;
 
 
+#[derive(Debug)]
 pub struct Council {
     name: &'static str,
     members: Vec<Arc<dyn CouncilMember>>
@@ -26,6 +27,16 @@ pub struct Council {
 
 impl Council {
     pub fn new(name: &'static str, members: Vec<Arc<dyn CouncilMember>>) -> Self {
+        log::debug!("{} of {} members is ready!\n{}",
+            name,
+            members.len(),
+            members
+                .iter()
+                .map(|agent: &Arc<dyn CouncilMember>| agent.get_name())
+                .collect::<Vec<_>>()
+                .join(", ")
+            );
+
         Self {
             name, members
         }

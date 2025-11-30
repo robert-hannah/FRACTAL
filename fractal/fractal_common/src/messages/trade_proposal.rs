@@ -67,6 +67,10 @@ impl TradeProposal {
         self.time_of_validity_ms
     }
 
+    pub fn get_ticker(&self) -> Ticker {
+        self.ticker
+    }
+
     pub fn get_entry_price(&self) -> f32 {
         self.price_at_time_of_signal
     }
