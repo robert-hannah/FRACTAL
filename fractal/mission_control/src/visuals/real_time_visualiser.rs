@@ -10,7 +10,7 @@ use std::env;
 // Package
 use pyo3::prelude::*;
 
-//  Local
+// Local
 use crate::stores::context::Context;
 use crate::visuals::mapping_functions::{price_series_to_py_dict, feature_series_to_py_dict};
 

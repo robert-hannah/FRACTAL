@@ -8,7 +8,7 @@
 
 // Package
 
-//  Local
+// Local
 pub mod trade_agent;
 pub mod context;
 pub mod trade_bound_strategy;

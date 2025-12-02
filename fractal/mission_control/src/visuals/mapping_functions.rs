@@ -16,7 +16,7 @@ use pyo3::prelude::*;
 use pyo3::{Python, Bound};
 use pyo3::types::{PyDict, PyList};
 
-//  Local
+// Local
 
 
 pub fn price_series_to_py_dict<'py>(

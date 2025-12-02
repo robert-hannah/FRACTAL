@@ -4,22 +4,27 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Standard
+
 // Package
 use serde::{Deserialize, Serialize};
+
+// Local
+
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum TradeDirection {
     Hold = 0,
     Long = 1,
-    Short = 2,
+    Short = 2
 }
 
 impl TradeDirection {
-    pub fn to_string(&self) -> String {
+    pub fn to_string(&self, abbreviate: bool) -> String {
         match self {
-            TradeDirection::Hold => "Hold".to_string(),
-            TradeDirection::Long => "Long".to_string(),
-            TradeDirection::Short => "Short".to_string(),
+            TradeDirection::Hold => if abbreviate {"H".to_string()} else {"Hold".to_string()},
+            TradeDirection::Long => if abbreviate {"L".to_string()} else {"Long".to_string()},
+            TradeDirection::Short => if abbreviate {"S".to_string()} else {"Short".to_string()}
         }
     }
 }

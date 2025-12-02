@@ -8,7 +8,7 @@
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
-
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Context {
     latest_prices: PriceSeriesRegistry,
@@ -16,10 +16,12 @@ pub struct Context {
     total_account_value: f32,
     account_value_available: f32,
     value_in_trades: f32,
+    value_in_pending_trades: f32,
     active_trade_count: u16,
     margin_call_percentage: f32
 }
 
+#[allow(dead_code)]
 impl Context {
     pub fn new() -> Self {
         Self {
@@ -28,6 +30,7 @@ impl Context {
             total_account_value: 0f32,
             account_value_available: 0f32,
             value_in_trades: 0f32,
+            value_in_pending_trades: 0f32,
             active_trade_count: 0,
             margin_call_percentage: 0f32
         }

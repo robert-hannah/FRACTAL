@@ -7,10 +7,11 @@
 // Standard
 
 // Package
+use fractal_common::traits::trade::Trade;
 use fractal_common::messages::validated_trade::ValidatedTrade;
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 
-//  Local
+// Local
 use crate::config::Councils;
 use crate::structs::context::Context;
 use crate::trade_sizing_council::trade_sizing_council::TradeSizingCouncil;
@@ -18,12 +19,12 @@ use crate::trade_validation_council::trade_validation_council::TradeValidationCo
 
 
 #[derive(Debug)]
-pub struct TradeProposalManager {
+pub struct ProposedTradeHandler {
     trade_sizing_council: TradeSizingCouncil,
     trade_validation_council: TradeValidationCouncil
 }
 
-impl TradeProposalManager {
+impl ProposedTradeHandler {
     pub fn new(councils_config: Councils) -> Self {
         Self {
             trade_sizing_council: TradeSizingCouncil::new(
@@ -35,24 +36,24 @@ impl TradeProposalManager {
         }
     }
 
-    pub fn handle_trade_proposal(&self, context: &Context, trade_proposal: &TradeProposal) -> Option<ValidatedTrade> {
-        if self.trade_validation_council.get_council_consensus(context, trade_proposal) {
+    pub fn run_cycle(&self, context: &Context, proposed_trade: &ProposedTrade) -> Option<ValidatedTrade> {
+        if self.trade_validation_council.get_council_consensus(context, proposed_trade) {
             let sizing_consensus = self.trade_sizing_council.get_council_consensus(
-                context, trade_proposal
+                context, proposed_trade
             );
-            Some(self.b)
+            log::info!("ProposedTrade ({}) approved! -> Building ValidatedTrade for execution", proposed_trade.get_uid());
+            Some(ProposedTradeHandler::build_validated_trade(proposed_trade, sizing_consensus))
         } else {
-            log::info!("TradeProposal denied");
+            log::info!("ProposedTrade ({}) denied", proposed_trade.get_uid());
             None
         }
     }
     
-    fn build_validated_trade(trade_proposal: TradeProposal, sizing_consensus: f32) -> ValidatedTrade {
+    fn build_validated_trade(proposed_trade: &ProposedTrade, sizing_consensus: f32) -> ValidatedTrade {
         ValidatedTrade::new(
-            trade_proposal.get_time_of_validity_ms(),
-            trade_proposal.get_ticker(),
-            trade_proposal.get_trade_direction(),
-            
+            true,
+            sizing_consensus,
+            proposed_trade
         )
     }
 }

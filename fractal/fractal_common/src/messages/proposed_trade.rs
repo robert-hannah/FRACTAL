@@ -1,0 +1,125 @@
+// -----------------------------------------------------------------------------------------------------------------
+// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+// Reuse of this software or any components within without prior permission is strictly prohibited.
+// Ⓒ 2025 Robert Hannah - All rights reserved.
+// -----------------------------------------------------------------------------------------------------------------
+
+// Standard
+
+// Package
+use serde::{Deserialize, Serialize};
+
+// Local
+use crate::enums::ticker::Ticker;
+use crate::enums::trade_direction::TradeDirection;
+use crate::traits::trade::Trade;
+use crate::structs::uid::UID;
+use crate::utilities::time_utilities::get_current_epoch_time_ms;
+use crate::utilities::uid_generator::UIDGenerator;
+
+
+/// ProposedTrade is a trade proposed to be executed by a trading agent within SignalEngine.
+/// This IS NOT a valid trade.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ProposedTrade {
+    uid: UID,
+    time_of_candle_ms: u64,         // Time on the candle
+    time_of_signal_ms: u64,         // Time of proposed trade signal
+    ticker: Ticker,
+    trade_direction: TradeDirection,
+    target_entry_price: f32,
+    stop_loss_value: f32,
+    stop_loss_percentage: f32,
+    take_profit_value: f32,
+    take_profit_percentage: f32,
+    risk_reward_ratio: f32,
+    signal_agent_name: String
+}
+
+impl ProposedTrade {
+    pub fn new(
+        time_of_candle_ms: u64,
+        ticker: Ticker,
+        trade_direction: TradeDirection,
+        target_entry_price: f32,
+        signal_agent_name: &str
+    ) -> Self {
+        Self {
+            uid: UIDGenerator::create_uid(ticker, trade_direction),
+            time_of_candle_ms,
+            time_of_signal_ms: get_current_epoch_time_ms(),
+            ticker,
+            trade_direction,
+            target_entry_price,
+            stop_loss_value: 0f32,
+            stop_loss_percentage: 0f32,
+            take_profit_value: 0f32,
+            take_profit_percentage: 0f32,
+            risk_reward_ratio: 0f32,
+            signal_agent_name: signal_agent_name.to_string()
+        }
+    }
+
+    pub fn set_trade_bounds(&mut self, stop_loss_value: f32, take_profit_value: f32) {
+        self.stop_loss_value = stop_loss_value;
+        self.take_profit_value = take_profit_value;
+
+        let risk  = (self.target_entry_price - stop_loss_value).abs();
+        let reward = (take_profit_value - self.target_entry_price).abs();
+
+        self.stop_loss_percentage  = risk / self.target_entry_price;        // How much of our original position we can lose
+        self.take_profit_percentage = reward / self.target_entry_price;     // How much of our original position we can gain
+
+        self.risk_reward_ratio = reward / risk;
+    }
+}
+
+impl Trade for ProposedTrade {
+    fn get_uid(&self) -> UID {
+        self.uid.clone()
+    }
+    
+    fn get_time_of_candle_ms(&self) -> u64 {
+        self.time_of_candle_ms
+    }
+    
+    fn get_time_of_signal_ms(&self) -> u64 {
+        self.time_of_signal_ms
+    }
+
+    fn get_ticker(&self) -> Ticker {
+        self.ticker
+    }
+
+    fn get_trade_direction(&self) -> TradeDirection {
+        self.trade_direction
+    }
+
+    fn get_target_entry_price(&self) -> f32 {
+        self.target_entry_price
+    }
+
+    fn get_stop_loss_value(&self) -> f32 {
+        self.stop_loss_value
+    }
+
+    fn get_stop_loss_percentage(&self) -> f32 {
+        self.stop_loss_percentage
+    }
+
+    fn get_take_profit_value(&self) -> f32 {
+        self.take_profit_value
+    }
+
+    fn get_take_profit_percentage(&self) -> f32 {
+        self.take_profit_percentage
+    }
+
+    fn get_risk_reward_ratio(&self) -> f32 {
+        self.risk_reward_ratio
+    }
+
+    fn get_signal_agent_name(&self) -> &str {
+        &self.signal_agent_name
+    }
+}

@@ -7,9 +7,9 @@
 // Standard
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 
-//  Local
+// Local
 use crate::structs::{
     trade_agent::TradeAgent,
     context::Context,
@@ -40,10 +40,10 @@ impl MockAgentTwo {
 }
 
 impl TradeAgent for MockAgentTwo {
-    fn run_agent(&self, context: &Context) -> Option<TradeProposal> {
-        if let Some(mut trade_proposal) = self.trade_signal_strategy.run_strategy(context) {
-            self.trade_bound_strategy.run_strategy(context, &mut trade_proposal);
-            Some(trade_proposal)
+    fn run_agent(&self, context: &Context) -> Option<ProposedTrade> {
+        if let Some(mut proposed_trade) = self.trade_signal_strategy.run_strategy(context) {
+            self.trade_bound_strategy.run_strategy(context, &mut proposed_trade);
+            Some(proposed_trade)
         } else {
             None
         }

@@ -8,7 +8,7 @@
 
 // Package
 
-//  Local
+// Local
 
 
 pub struct CouncilConsensus {

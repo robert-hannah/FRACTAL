@@ -9,3 +9,5 @@ pub const SERIES_LENGTH: usize = 32;
 pub mod enums;
 pub mod messages;
 pub mod utilities;
+pub mod traits;
+pub mod structs;

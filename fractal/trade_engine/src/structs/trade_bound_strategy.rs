@@ -8,12 +8,12 @@
 use std::fmt::Debug;
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 
-//  Local
+// Local
 use crate::structs::context::Context;
 
 // Traits
 pub trait TradeBoundStrategy: Debug + 'static + Send + Sync {
-    fn run_strategy(&self, context: &Context, initial_trade_proposal: &mut TradeProposal);
+    fn run_strategy(&self, context: &Context, initial_proposed_trade: &mut ProposedTrade);
 }

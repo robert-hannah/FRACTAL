@@ -7,9 +7,9 @@
 // Standard
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 
-//  Local
+// Local
 use crate::structs::trade_bound_strategy::TradeBoundStrategy;
 use crate::structs::context::Context;
 
@@ -24,8 +24,8 @@ impl MockBoundStrategy {
 }
 
 impl TradeBoundStrategy for MockBoundStrategy {
-    fn run_strategy(&self, _context: &Context, initial_trade_proposal: &mut TradeProposal) {
-        initial_trade_proposal.set_trade_bounds(
+    fn run_strategy(&self, _context: &Context, initial_proposed_trade: &mut ProposedTrade) {
+        initial_proposed_trade.set_trade_bounds(
             2_000f32, 3_000f32
         );
     }

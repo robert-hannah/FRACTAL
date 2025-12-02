@@ -8,10 +8,10 @@
 use std::sync::Arc;
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 use rayon::prelude::*;  // par_iter() import
 
-//  Local
+// Local
 use crate::structs::context::Context;
 use crate::structs::council_consensus::CouncilConsensus;
 use crate::structs::council_member::CouncilMember;
@@ -21,12 +21,11 @@ use crate::structs::vote_mediator::VoteMediator;
 
 #[derive(Debug)]
 pub struct Council {
-    name: &'static str,
     members: Vec<Arc<dyn CouncilMember>>
 }
 
 impl Council {
-    pub fn new(name: &'static str, members: Vec<Arc<dyn CouncilMember>>) -> Self {
+    pub fn new(name: &str, members: Vec<Arc<dyn CouncilMember>>) -> Self {
         log::debug!("{} of {} members is ready!\n{}",
             name,
             members.len(),
@@ -38,27 +37,27 @@ impl Council {
             );
 
         Self {
-            name, members
+            members
         }
     }
     
     pub fn request_council_consensus(
         &self,
         context: &Context,
-        trade_proposal: &TradeProposal
+        proposed_trade: &ProposedTrade
     ) -> CouncilConsensus {
-        VoteMediator::build_consensus(self.request_votes(context, trade_proposal))
+        VoteMediator::build_consensus(self.request_votes(context, proposed_trade))
     }
 
     fn request_votes(
         &self,
         context: &Context,
-        trade_proposal: &TradeProposal
+        proposed_trade: &ProposedTrade
     ) -> Vec<CouncilMemberVote> {
         self.members
             .par_iter()
             .map(|member|
-                member.request_vote(context, trade_proposal)
+                member.request_vote(context, proposed_trade)
             )
             .collect::<Vec<CouncilMemberVote>>()
     }

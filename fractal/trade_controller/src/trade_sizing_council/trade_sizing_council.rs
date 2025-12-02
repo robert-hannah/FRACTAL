@@ -8,7 +8,8 @@
 use std::sync::Arc;
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
+use fractal_common::traits::trade::Trade;
 
 // Local
 use crate::structs::context::Context;
@@ -50,10 +51,22 @@ impl TradeSizingCouncil {
 
     /// I think the intention for this will be to return the value assigned to the trade
     /// As in the size of the trade in GBP
-    pub fn get_council_consensus(&self, context: &Context, trade_proposal: &TradeProposal) -> f32 {
+    pub fn get_council_consensus(&self, context: &Context, proposed_trade: &ProposedTrade) -> f32 {
         let consensus: CouncilConsensus = self.council.request_council_consensus(
-            context, trade_proposal
+            context, proposed_trade
         );
-        consensus.mean_value
+
+        log::debug!(
+            "TradeSizingCouncil approved trade {} - consensus: £{}",
+            proposed_trade.get_uid(),
+            consensus.mean_value
+        );
+
+        // TODO: Consensus logic
+        if consensus.median_value > 0.0 {
+            consensus.mean_value
+        } else {
+            0.0
+        }
     }
 }

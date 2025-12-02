@@ -8,7 +8,7 @@
 
 // Package
 
-//  Local
+// Local
 pub mod mock_agent_two;
 mod mock_bound_strategy;
 mod mock_signal_strategy;

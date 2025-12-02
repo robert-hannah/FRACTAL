@@ -15,4 +15,4 @@ pub mod council_consensus;
 pub mod council_member;
 pub mod council_member_vote;
 pub mod vote_mediator;
-pub mod trade_proposal_manager;
+pub mod proposed_trade_handler;

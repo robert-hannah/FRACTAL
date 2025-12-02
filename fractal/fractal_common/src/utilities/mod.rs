@@ -6,3 +6,4 @@
 
 pub mod boilerplate;
 pub mod time_utilities;
+pub mod uid_generator;

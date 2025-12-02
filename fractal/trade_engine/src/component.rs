@@ -162,16 +162,16 @@ impl Component {
         // Check for valid context
         if self.context.timestamp_validity_check() {
             // Run agent cycles and collect trades (if any)
-            let results = self.trade_agent_manager.run_trade_agent_cycles(
+            let results = self.trade_agent_manager.run_cycle(
                 &self.context
             );
             if results.len() > 0 {
                 let messages = results
                     .into_iter()
-                    .map(|trade_proposal| {
+                    .map(|proposed_trade| {
                         ClientBrokerMessage::new(
                             vec!["TradeController"],
-                            ContainerMessage::TradeProposalMsg(trade_proposal)
+                            ContainerMessage::ProposedTradeMsg(proposed_trade)
                         )
                     })
                     .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();

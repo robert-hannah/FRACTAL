@@ -8,11 +8,12 @@
 use std::sync::Arc;
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::traits::trade::Trade;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 use rayon::prelude::*;  // par_iter() import
 use tokio::time::Instant;
 
-//  Local
+// Local
 use crate::structs::trade_agent::TradeAgent;
 use crate::structs::context::Context;
 use crate::trade_agent_management::trade_agents::{
@@ -23,7 +24,7 @@ use crate::trade_agent_management::trade_agents::{
 
 #[derive(Debug)]
 pub struct TradeAgentManager {
-    active_agents: Vec<Arc<dyn TradeAgent>>,
+    active_agents: Vec<Arc<dyn TradeAgent>>
 }
 
 impl TradeAgentManager {
@@ -55,20 +56,27 @@ impl TradeAgentManager {
         }
     }
 
-    pub fn run_trade_agent_cycles(&self, context: &Context) -> Vec<TradeProposal> {
+    pub fn run_cycle(&self, context: &Context) -> Vec<ProposedTrade> {
         let start = Instant::now();
         // This is literally peak rust, I am in awe.
         // Context is an immutable borrow, so no need to clone and unlimited copies
         // par_iter runs the loop concurrently with a super lightweight non-blocking multithread
         // framework. Function returns when all threads (agents) are complete. Easy :)
         // This will also unpack the optionals and return an empty vector if there are no trades
-        let trade_proposals = self.active_agents
+        let proposed_trades = self.active_agents
             .par_iter()
             .filter_map(|agent| agent.run_agent(context))
-            .collect::<Vec<TradeProposal>>();
+            .collect::<Vec<ProposedTrade>>();
 
         log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", start.elapsed());
-        trade_proposals
+        for proposed_trade in proposed_trades.iter() {
+            log::info!(
+                "{}: Trade signal found! New proposed trade generated: {}", 
+                proposed_trade.get_signal_agent_name(),
+                proposed_trade.get_uid()
+            );
+        }
 
+        proposed_trades
     }
 }

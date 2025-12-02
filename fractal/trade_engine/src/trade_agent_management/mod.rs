@@ -8,6 +8,6 @@
 
 // Package
 
-//  Local
+// Local
 pub mod trade_agent_manager;
 pub mod trade_agents;

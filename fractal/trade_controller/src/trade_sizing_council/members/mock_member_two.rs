@@ -7,7 +7,7 @@
 // Standard
 
 // Package
-use fractal_common::messages::trade_proposal::TradeProposal;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 
 // Local
 use crate::structs::council_member::CouncilMember;
@@ -31,9 +31,9 @@ impl CouncilMember for MockMemberTwo {
         self.name
     }
 
-    fn request_vote(&self, _context: &Context, _trade_proposal: &TradeProposal) -> CouncilMemberVote {
+    fn request_vote(&self, _context: &Context, _proposed_trade: &ProposedTrade) -> CouncilMemberVote {
         CouncilMemberVote::new(
-            0f32, true, "This is good".to_string()
+            0f32, true
         )
     }
 }

@@ -8,6 +8,6 @@
 
 // Package
 
-//  Local
+// Local
 mod trade_agent_management;
 mod structs;

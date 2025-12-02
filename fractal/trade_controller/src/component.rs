@@ -24,7 +24,8 @@ use tokio::sync::mpsc::{Receiver, Sender};
 // Local
 use crate::config::Config;
 use crate::structs::context::Context;
-use crate::structs::trade_proposal_manager::TradeProposalManager;
+use crate::structs::proposed_trade_handler::ProposedTradeHandler;
+
 
 #[derive(Debug)]
 pub struct Component {
@@ -33,7 +34,7 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     context: Context,
-    trade_proposal_manager: TradeProposalManager
+    proposed_trade_handler: ProposedTradeHandler
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -99,7 +100,7 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: Context::new(),
-            trade_proposal_manager: TradeProposalManager::new(config.component.councils.clone())
+            proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone())
         }
     }
 
@@ -139,17 +140,19 @@ impl Component {
             ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
                 self.context.set_latest_features(feature_set_registry);
             }
-            ContainerMessage::TradeProposalMsg(trade_proposal) => {
-                log::info!(
-                  "TradeProposal received! \
-                  \nAgent: {}, \
-                  \nValid for timestamp: {}, \
-                  \nTrade instruction: {} at {}",
-                    trade_proposal.get_agent_name(),
-                    trade_proposal.get_time_of_validity_ms(),
-                    trade_proposal.get_trade_direction().to_string(),
-                    trade_proposal.get_entry_price()
-                );
+            ContainerMessage::ProposedTradeMsg(proposed_trade) => {
+                return if let Some(validated_trade) = self.proposed_trade_handler.run_cycle(
+                    &self.context, &proposed_trade
+                ) {
+                    Some(vec![
+                        ClientBrokerMessage::new(
+                            vec!["MissionControl", "DataBridge"],
+                            ContainerMessage::ValidatedTradeMsg(validated_trade.clone())
+                        )
+                    ])
+                } else {
+                    None
+                }
             }
 
             // Component specific message handlers go here!

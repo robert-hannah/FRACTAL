@@ -12,40 +12,126 @@ use serde::{Deserialize, Serialize};
 // Local
 use crate::enums::ticker::Ticker;
 use crate::enums::trade_direction::TradeDirection;
+use crate::messages::proposed_trade::ProposedTrade;
+use crate::structs::uid::UID;
+use crate::traits::trade::Trade;
+use crate::utilities::time_utilities::get_current_epoch_time_ms;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct ValidatedTrade {
-    time_of_validity_ms: u64,
+    uid: UID,
+    is_valid: bool,
+    trade_size_value: f32,
+    time_of_candle_ms: u64,         // Time on the candle
+    time_of_signal_ms: u64,         // Time of proposed trade signal
+    time_of_validation_ms: u64,     // Time trade was marked for execution
     ticker: Ticker,
     trade_direction: TradeDirection,
-    price_at_time_of_signal: f32,
-    stop_loss: f32,
-    take_profit: f32,
+    target_entry_price: f32,
+    stop_loss_value: f32,
+    stop_loss_percentage: f32,
+    take_profit_value: f32,
+    take_profit_percentage: f32,
     risk_reward_ratio: f32,
-    agent_name: String
+    signal_agent_name: String
 }
 
 impl ValidatedTrade {
     pub fn new(
-        time_of_validity_ms: u64,
-        ticker: Ticker,
-        trade_direction: TradeDirection,
-        price_at_time_of_signal: f32,
-        stop_loss: f32,
-        take_profit: f32,
-        risk_reward_ratio: f32,
-        agent_name: String
+        is_valid: bool,
+        trade_size_value: f32,
+        proposed_trade: &ProposedTrade
     ) -> Self {
         Self {
-            time_of_validity_ms,
-            ticker,
-            trade_direction,
-            price_at_time_of_signal,
-            stop_loss,
-            take_profit,
-            risk_reward_ratio,
-            agent_name
+            uid: proposed_trade.get_uid(),
+            is_valid,
+            trade_size_value,
+            time_of_candle_ms: proposed_trade.get_time_of_candle_ms(),
+            time_of_signal_ms: proposed_trade.get_time_of_signal_ms(),
+            time_of_validation_ms: get_current_epoch_time_ms(),
+            ticker: proposed_trade.get_ticker(),
+            trade_direction: proposed_trade.get_trade_direction(),
+            target_entry_price: proposed_trade.get_target_entry_price(),
+            stop_loss_value: proposed_trade.get_stop_loss_value(),
+            stop_loss_percentage: proposed_trade.get_stop_loss_percentage(),
+            take_profit_value: proposed_trade.get_take_profit_value(),
+            take_profit_percentage: proposed_trade.get_take_profit_percentage(),
+            risk_reward_ratio: proposed_trade.get_risk_reward_ratio(),
+            signal_agent_name: proposed_trade.get_signal_agent_name().to_string()
         }
+    }
+
+    pub fn get_is_valid(&self) -> bool {
+        self.is_valid
+    }
+    
+    pub fn get_trade_size_value(&self) -> f32 {
+        self.trade_size_value
+    }
+
+    pub fn get_time_from_trade_signal(&self) -> u64 {
+        // Time since the signal was produced
+        get_current_epoch_time_ms() - self.time_of_signal_ms
+    }
+    
+    pub fn get_time_from_trade_validity(&self) -> u64 {
+        // Time since trade was marked for execution
+        get_current_epoch_time_ms() - self.time_of_validation_ms
+    }
+
+    pub fn get_price_drift(&self, current_price: f32) -> f32 {
+        // Positive if we are over the target price, negative if we are under
+        current_price - self.target_entry_price
+    }
+}
+
+impl Trade for ValidatedTrade {
+    fn get_uid(&self) -> UID {
+        self.uid.clone()
+    }
+
+    fn get_time_of_candle_ms(&self) -> u64 {
+        self.time_of_candle_ms
+    }
+    
+    fn get_time_of_signal_ms(&self) -> u64 {
+        self.time_of_signal_ms
+    }
+
+    fn get_ticker(&self) -> Ticker {
+        self.ticker
+    }
+
+    fn get_trade_direction(&self) -> TradeDirection {
+        self.trade_direction
+    }
+
+    fn get_target_entry_price(&self) -> f32 {
+        self.target_entry_price
+    }
+
+    fn get_stop_loss_value(&self) -> f32 {
+        self.stop_loss_value
+    }
+
+    fn get_stop_loss_percentage(&self) -> f32 {
+        self.stop_loss_percentage
+    }
+
+    fn get_take_profit_value(&self) -> f32 {
+        self.take_profit_value
+    }
+
+    fn get_take_profit_percentage(&self) -> f32 {
+        self.take_profit_percentage
+    }
+
+    fn get_risk_reward_ratio(&self) -> f32 {
+        self.risk_reward_ratio
+    }
+
+    fn get_signal_agent_name(&self) -> &str {
+        &self.signal_agent_name
     }
 }
