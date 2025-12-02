@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 // Package
 use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 // Local
 
@@ -20,6 +20,7 @@ use serde::Deserialize;
 pub struct Config {
     pub container: ContainerID,
     pub logging: Logging,
+    pub component: Component
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,4 +58,26 @@ impl LogLevel for Config {
     fn log_level(&self) -> &str {
         &self.logging.level
     }
+}
+
+// Component configuration
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Component {
+    pub data_source: String,
+    pub csv_reader_params: CSVReaderParams,
+    pub kraken_ws_params: KrakenWsParams
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct CSVReaderParams {
+    pub file_path: String,
+    pub delimiter: char,
+    pub fast_forward: bool,
+    pub fast_forward_minute_count: usize,
+    pub delay_ms: u64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct KrakenWsParams {
+    pub url: String,
 }

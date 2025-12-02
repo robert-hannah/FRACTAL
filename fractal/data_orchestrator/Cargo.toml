@@ -8,7 +8,6 @@ fractal_common      = { workspace = true }
 
 async-trait         = { workspace = true }
 chrono              = { workspace = true }
-csv                 = { workspace = true }
 hyperion-framework  = { workspace = true }
 log                 = { workspace = true }
 serde               = { workspace = true }

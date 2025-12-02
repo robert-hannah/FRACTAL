@@ -7,6 +7,7 @@
 // Modules
 mod component;
 mod config;
+mod interfaces;
 
 // Standard
 use std::sync::Arc as StdArc;
@@ -46,7 +47,7 @@ async fn main() {
             "backtest_engine/config/network_topology.xml",
             container_state.clone(),
             container_state_notify.clone(),
-            main_rx,
+            main_rx
         )
         .await;
 

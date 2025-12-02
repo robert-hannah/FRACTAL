@@ -13,21 +13,14 @@
     
     <component>
         <active_tickers>BTCUSD</active_tickers>
-        <data_source>CSV</data_source>   <!-- CSV, WS -->
         <record_registries_to_json>false</record_registries_to_json>  <!-- WARNING: fills up RAM when true lol -->
-        <output_to_signal_engine>true</output_to_signal_engine>
 
-        <kraken_ws_params>
-            <url>wss://ws.kraken.com</url>
-        </kraken_ws_params>
-        
-        <csv_reader_params>
-            <file_path>data_orchestrator/src/test/test_data/BTCUSD_1.csv</file_path>
-            <delimiter>,</delimiter>
-            <fast_forward>true</fast_forward>
-            <fast_forward_minute_count>59150</fast_forward_minute_count>
-            <delay_ms>1000</delay_ms>
-        </csv_reader_params>
+        <price_data_validation>
+            <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->
+            <modified_z_score_threshold>666</modified_z_score_threshold>  <!-- No idea how to calibrate this, 666 is a hardcoded bypass value -->
+            <min_history_size>3</min_history_size>
+            <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->
+        </price_data_validation>
 
         <input_data_directive>
             <security ticker="BTCUSD">
@@ -249,12 +242,5 @@
                 </timescale>
             </security>
         </input_data_directive>
-
-        <price_data_validation>
-            <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->
-            <modified_z_score_threshold>666</modified_z_score_threshold>  <!-- No idea how to calibrate this, 666 is a hardcoded bypass value -->
-            <min_history_size>3</min_history_size>
-            <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->
-        </price_data_validation>
     </component>
 </configuration>

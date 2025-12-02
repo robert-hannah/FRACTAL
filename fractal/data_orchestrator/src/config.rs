@@ -63,27 +63,17 @@ impl LogLevel for Config {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Component {
     pub active_tickers: String,
-    pub data_source: String,
     pub record_registries_to_json: bool,
-    pub output_to_signal_engine: bool,
-    pub kraken_ws_params: KrakenWsParams,
-    pub csv_reader_params: CSVReaderParams,
     pub input_data_directive: InputDataDirective,
     pub price_data_validation: PriceDataValidation,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct KrakenWsParams {
-    pub url: String,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct CSVReaderParams {
-    pub file_path: String,
-    pub delimiter: char,
-    pub fast_forward: bool,
-    pub fast_forward_minute_count: usize,
-    pub delay_ms: u64,
+pub struct PriceDataValidation {
+    pub percentage_tolerance: f32,
+    pub modified_z_score_threshold: f32,
+    pub min_history_size: usize,
+    pub validate_continuous_history: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -126,12 +116,4 @@ pub struct FeatureParameter {
 
     #[serde(rename = "#text")]
     pub value: usize,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct PriceDataValidation {
-    pub percentage_tolerance: f32,
-    pub modified_z_score_threshold: f32,
-    pub min_history_size: usize,
-    pub validate_continuous_history: bool,
 }

@@ -24,17 +24,17 @@ use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 use async_trait::async_trait;
 use chrono::Utc;
 use tokio::sync::Notify;
-use tokio::sync::mpsc::{self, Receiver, Sender};
+use tokio::sync::mpsc::{Receiver, Sender};
 
 // Local
 use crate::config::Config;
 use crate::data_processing::data_manager::DataManager;
 use crate::data_processing::registry_history_store::RegistryHistoryStore;
-use crate::interfaces::csv_reader::CSVReader;
 
 // Constants
 pub const MAX_CANDLE_HISTORY: usize = 250; // Maximum number of candles to keep in memory
 pub const SERIES_LENGTH: usize = 32; // Number of candles to use for feature/price generation
+
 
 #[derive(Debug)]
 pub struct Component {
@@ -47,7 +47,6 @@ pub struct Component {
         RegistryHistoryStore<PriceSeriesRegistry>,
         RegistryHistoryStore<FeatureSetRegistry>,
     ),
-    output_to_signal_engine: bool,
     config: StdArc<Config>
 }
 
@@ -74,42 +73,6 @@ impl Run for Component {
         comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>,
     ) {
         log::info!("{} has started successfully", self.config.container.name);
-
-        // Start data feed thread
-        let (price_data_tx, mut price_data_rx) = mpsc::channel::<Price>(64);
-        match self.config.component.data_source.as_str() {
-            "CSV" => {
-                // Start CSV reader
-                log::info!("{} is starting CSV reader", self.config.container.name);
-                let csv_reader = CSVReader::new(
-                    self.container_state.clone(),
-                    self.config.clone(),
-                    price_data_tx,
-                );
-                tokio::spawn(async move {
-                    csv_reader.start_interface_loop().await;
-                });
-            }
-            // "WebSocket" => {
-            //     // Grab data from AWS...
-            //     // Start WebSocket reader
-            //     log::info!("{} is starting WebSocket reader", self.config.container.name);
-            //     let websocket_reader = WebSocketReader::new(self.container_state.clone(), self.container_state_notify.clone(), self.config.clone());
-            //     tokio::spawn(async move {
-            //         websocket_reader.start_interface_loop().await;
-            //     });
-            // }
-            _ => {
-                log::error!(
-                    "{} has an invalid data source: {}",
-                    self.config.container.name,
-                    self.config.component.data_source
-                );
-                return;
-            }
-        }
-
-        // Main loop
         loop {
             if self.component_state == ComponentState::Dead {
                 break;
@@ -123,20 +86,6 @@ impl Run for Component {
                         let to_location = format!("{} Container", self.config.container.name);
                         for result in results {
                             add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
-                        }
-                    }
-                }
-
-                // Handle price data coming in from source
-                Some(message) = price_data_rx.recv() => {
-                    log::trace!("{} Price message from data feed: {:?}", self.config.container.name, message);
-                    if let Some(results) = self.process_price_update(message).await {
-                        if self.output_to_signal_engine {
-                            let from_location = format!("{} CSV reader", self.config.container.name);
-                            let to_location = format!("{} Container", self.config.container.name);
-                            for result in results {
-                                add_to_tx_with_retry(&comp_out_tx, &result, &from_location, &to_location).await;
-                            }
                         }
                     }
                 }
@@ -179,10 +128,9 @@ impl Component {
             record_registries_to_json: config.component.record_registries_to_json.clone(),
             registry_store: (
                 RegistryHistoryStore::<PriceSeriesRegistry>::new(),
-                RegistryHistoryStore::<FeatureSetRegistry>::new(),
+                RegistryHistoryStore::<FeatureSetRegistry>::new()
             ),
-            output_to_signal_engine: config.component.output_to_signal_engine.clone(),
-            config,
+            config
         }
     }
 
@@ -214,6 +162,16 @@ impl Component {
             }
 
             // Component-specific message handlers go here!
+            ContainerMessage::RawPriceMsg(raw_price) => {
+                return self.process_raw_price_update(raw_price).await;
+            }
+            ContainerMessage::RawPriceBatchMsg(raw_price_batch) => {
+                // Prices will be in oldest to newest order, so we can just iterate over the batch
+                for raw_price in raw_price_batch {
+                    self.process_raw_price_update(raw_price).await;
+                }
+            }
+
             _ => {
                 if self.component_state == ComponentState::Active {
                     log::debug!(
@@ -228,7 +186,7 @@ impl Component {
         None
     }
 
-    async fn process_price_update(
+    async fn process_raw_price_update(
         &mut self,
         price: Price,
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
@@ -261,11 +219,11 @@ impl Component {
         Some(vec![
             ClientBrokerMessage::new(
                 vec!["SignalEngine", "MarketExposureManager", "MissionControl"],
-                ContainerMessage::PriceSeriesRegistryMsg(price_registry),
+                ContainerMessage::PriceSeriesRegistryMsg(price_registry)
             ),
             ClientBrokerMessage::new(
                 vec!["SignalEngine", "MarketExposureManager", "MissionControl"],
-                ContainerMessage::FeatureSetRegistryMsg(feature_registry),
+                ContainerMessage::FeatureSetRegistryMsg(feature_registry)
             ),
         ])
     }

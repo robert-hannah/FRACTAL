@@ -12,10 +12,13 @@ use hyperion_framework::messages::container_directive::ContainerDirective;
 use serde::{Deserialize, Serialize};
 
 // Local
-use crate::messages::feature_set_registry::FeatureSetRegistry;
-use crate::messages::price_series_registry::PriceSeriesRegistry;
-use crate::messages::proposed_trade::ProposedTrade;
-use crate::messages::validated_trade::ValidatedTrade;
+use crate::messages::{
+    price::Price,
+    feature_set_registry::FeatureSetRegistry,
+    price_series_registry::PriceSeriesRegistry,
+    proposed_trade::ProposedTrade,
+    validated_trade::ValidatedTrade
+};
 
 // This will be the message sent between containers
 // Container and component directives are essential for the Hyperion Network
@@ -25,6 +28,8 @@ use crate::messages::validated_trade::ValidatedTrade;
 pub enum ContainerMessage {
     ContainerDirectiveMsg(ContainerDirective),
     ComponentDirectiveMsg(ComponentDirective),
+    RawPriceMsg(Price),
+    RawPriceBatchMsg(Vec<Price>),
     PriceSeriesRegistryMsg(PriceSeriesRegistry),
     FeatureSetRegistryMsg(FeatureSetRegistry),
     ProposedTradeMsg(ProposedTrade),

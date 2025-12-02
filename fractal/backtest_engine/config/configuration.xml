@@ -11,5 +11,19 @@
     </logging>
 
     <component>
+        <data_source>CSV</data_source>   <!-- CSV, WS -->
+
+        <csv_reader_params>
+            <file_path>backtest_engine/src/example_data/BTCUSD_1.csv</file_path>
+            <delimiter>,</delimiter>
+            <fast_forward>true</fast_forward>
+            <fast_forward_minute_count>59150</fast_forward_minute_count>
+            <delay_ms>1000</delay_ms>
+        </csv_reader_params>
+
+        <kraken_ws_params>
+            <url>wss://ws.kraken.com</url>
+        </kraken_ws_params>
+
     </component>
 </configuration>

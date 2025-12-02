@@ -7,7 +7,6 @@
 // Modules
 mod data_processing;
 mod features;
-mod interfaces;
 mod component;
 mod config;
 mod test;
@@ -50,7 +49,7 @@ async fn main() {
             "data_orchestrator/config/network_topology.xml",
             container_state.clone(),
             container_state_notify.clone(),
-            main_rx,
+            main_rx
         )
         .await;
 
@@ -94,7 +93,7 @@ async fn main() {
                     "s." => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown), "Command line", "Container main").await;
                     }
-                    _ => println!("Unknown command: {}", command),
+                    _ => println!("Unknown command: {}", command)
                 }
             }
             _ = container_state_notify.notified() => {
