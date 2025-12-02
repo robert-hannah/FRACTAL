@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <container>
+        <name>DataOrchestrator</name>
+        <version>0.5</version>
+        <version_title>DARK HORIZON</version_title>
+        <software_collection>FRACTAL</software_collection>
+    </container>
+
+    <logging>
+        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+    </logging>
+    
+    <component>
+        <active_tickers>BTCUSD</active_tickers>
+        <data_source>CSV</data_source>   <!-- CSV, WS -->
+        <record_registries_to_json>false</record_registries_to_json>  <!-- WARNING: fills up RAM when true lol -->
+        <output_to_signal_engine>true</output_to_signal_engine>
+
+        <kraken_ws_params>
+            <url>wss://ws.kraken.com</url>
+        </kraken_ws_params>
+        
+        <csv_reader_params>
+            <file_path>data_orchestrator/src/test/test_data/BTCUSD_1.csv</file_path>
+            <delimiter>,</delimiter>
+            <fast_forward>true</fast_forward>
+            <fast_forward_minute_count>59150</fast_forward_minute_count>
+            <delay_ms>1000</delay_ms>
+        </csv_reader_params>
+
+        <input_data_directive>
+            <security ticker="BTCUSD">
+                <timescale name="M1">
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">12</feature_parameter>
+                        <feature_parameter name="slow_period">26</feature_parameter>
+                        <feature_parameter name="signal_period">9</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">4</feature_parameter>
+                        <feature_parameter name="slow_period">8</feature_parameter>
+                        <feature_parameter name="signal_period">7</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">24</feature_parameter>
+                        <feature_parameter name="slow_period">50</feature_parameter>
+                        <feature_parameter name="signal_period">36</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">26</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                </timescale>
+                <timescale name="M5">
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">12</feature_parameter>
+                        <feature_parameter name="slow_period">26</feature_parameter>
+                        <feature_parameter name="signal_period">9</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">4</feature_parameter>
+                        <feature_parameter name="slow_period">8</feature_parameter>
+                        <feature_parameter name="signal_period">7</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">24</feature_parameter>
+                        <feature_parameter name="slow_period">50</feature_parameter>
+                        <feature_parameter name="signal_period">36</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">26</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                </timescale>
+                <timescale name="M15">
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">12</feature_parameter>
+                        <feature_parameter name="slow_period">26</feature_parameter>
+                        <feature_parameter name="signal_period">9</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">4</feature_parameter>
+                        <feature_parameter name="slow_period">8</feature_parameter>
+                        <feature_parameter name="signal_period">7</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">24</feature_parameter>
+                        <feature_parameter name="slow_period">50</feature_parameter>
+                        <feature_parameter name="signal_period">36</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">26</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                </timescale>
+                <timescale name="M30">
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">12</feature_parameter>
+                        <feature_parameter name="slow_period">26</feature_parameter>
+                        <feature_parameter name="signal_period">9</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">4</feature_parameter>
+                        <feature_parameter name="slow_period">8</feature_parameter>
+                        <feature_parameter name="signal_period">7</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">24</feature_parameter>
+                        <feature_parameter name="slow_period">50</feature_parameter>
+                        <feature_parameter name="signal_period">36</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">26</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                </timescale>
+                <timescale name="H1">
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">12</feature_parameter>
+                        <feature_parameter name="slow_period">26</feature_parameter>
+                        <feature_parameter name="signal_period">9</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">4</feature_parameter>
+                        <feature_parameter name="slow_period">8</feature_parameter>
+                        <feature_parameter name="signal_period">7</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">24</feature_parameter>
+                        <feature_parameter name="slow_period">50</feature_parameter>
+                        <feature_parameter name="signal_period">36</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">26</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                </timescale>
+                <timescale name="H4">
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">12</feature_parameter>
+                        <feature_parameter name="slow_period">26</feature_parameter>
+                        <feature_parameter name="signal_period">9</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">4</feature_parameter>
+                        <feature_parameter name="slow_period">8</feature_parameter>
+                        <feature_parameter name="signal_period">7</feature_parameter>
+                    </feature>
+                    <feature name="MACD">
+                        <feature_parameter name="fast_period">24</feature_parameter>
+                        <feature_parameter name="slow_period">50</feature_parameter>
+                        <feature_parameter name="signal_period">36</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="RSI">
+                        <feature_parameter name="period">26</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
+                    <feature name="EMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">200</feature_parameter>
+                    </feature>
+                    <feature name="SMA">
+                        <feature_parameter name="period">50</feature_parameter>
+                    </feature>
+                </timescale>
+            </security>
+        </input_data_directive>
+
+        <price_data_validation>
+            <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->
+            <modified_z_score_threshold>666</modified_z_score_threshold>  <!-- No idea how to calibrate this, 666 is a hardcoded bypass value -->
+            <min_history_size>3</min_history_size>
+            <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->
+        </price_data_validation>
+    </component>
+</configuration>

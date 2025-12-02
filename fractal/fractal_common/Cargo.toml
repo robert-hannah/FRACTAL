@@ -4,7 +4,6 @@ version         = "0.2.0"
 edition         = "2024"
 
 [dependencies]
-chrono              = { workspace = true }
 hyperion-framework  = { workspace = true }
 log                 = { workspace = true }
 rand                = { workspace = true }

@@ -1,6 +1,14 @@
 [workspace]
 resolver        = "2"
-members         = ["data_bridge", "fractal_common", "mission_control", "trade_controller", "trade_engine"]
+members         = [
+    "backtest_engine",
+    "data_orchestrator",
+    "fractal_common",
+    "market_exposure_manager",
+    "market_proxy",
+    "mission_control",
+    "signal_engine"
+]
 
 [workspace.dependencies]
 fractal_common      = { path = "fractal_common" }

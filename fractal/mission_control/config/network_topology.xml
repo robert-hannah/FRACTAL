@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <network_config>
     <container_name>MissionControl</container_name>
-    <server_address>127.0.0.1:50501</server_address>
+    <server_address>127.0.0.1:50500</server_address>
     <client_connections>
         <connection>
-            <name>TradeEngine</name>
+            <name>MarketProxy</name>
+            <address>127.0.0.1:50501</address>
+        </connection>
+        <connection>
+            <name>DataOrchestrator</name>
             <address>127.0.0.1:50502</address>
         </connection>
         <connection>
-            <name>TradeController</name>
+            <name>SignalEngine</name>
             <address>127.0.0.1:50503</address>
         </connection>
         <connection>
-            <name>DataBridge</name>
+            <name>MarketExposureManager</name>
             <address>127.0.0.1:50504</address>
         </connection>
     </client_connections>

@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------------------------------------------
-// Future-Ready Autonomous Crypto Trading Agent Laboratory (FRACTAL) : ACT3
+// Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
@@ -49,7 +49,7 @@ async fn main() {
             "mission_control/config/network_topology.xml",
             container_state.clone(),
             container_state_notify.clone(),
-            main_rx,
+            main_rx
         )
         .await;
 
@@ -89,7 +89,7 @@ async fn main() {
                     "s." => {
                         add_to_tx_with_retry(&main_tx, &ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown), "Command line", "Container main").await;
                     }
-                    _ => println!("Unknown command: {}", command),
+                    _ => println!("Unknown command: {}", command)
                 }
             }
             _ = container_state_notify.notified() => {

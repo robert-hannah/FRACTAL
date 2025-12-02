@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<network_config>
+    <container_name>MarketExposureManager</container_name>
+    <server_address>127.0.0.1:50504</server_address>
+    <client_connections>
+        <connection>
+            <name>MissionControl</name>
+            <address>127.0.0.1:50500</address>
+        </connection>
+        <connection>
+            <name>MarketProxy</name>
+            <address>127.0.0.1:50501</address>
+        </connection>
+    </client_connections>
+</network_config>

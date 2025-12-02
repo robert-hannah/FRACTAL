@@ -1,0 +1,82 @@
+// -----------------------------------------------------------------------------------------------------------------
+// Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
+// Reuse of this software or any components within without prior permission is strictly prohibited.
+// Ⓒ 2025 Robert Hannah - All rights reserved.
+// -----------------------------------------------------------------------------------------------------------------
+
+// Standard
+use std::sync::Arc;
+
+// Package
+use fractal_common::traits::trade::Trade;
+use fractal_common::messages::proposed_trade::ProposedTrade;
+use rayon::prelude::*;  // par_iter() import
+use tokio::time::Instant;
+
+// Local
+use crate::structs::trade_agent::TradeAgent;
+use crate::structs::context::Context;
+use crate::trade_agent_management::trade_agents::{
+    mock_agent_one::mock_agent_one::MockAgentOne,
+    mock_agent_two::mock_agent_two::MockAgentTwo
+};
+
+
+#[derive(Debug)]
+pub struct TradeAgentManager {
+    active_agents: Vec<Arc<dyn TradeAgent>>
+}
+
+impl TradeAgentManager {
+    pub fn new(active_agent_names: Vec<String>) -> Self {
+        // Build and collect all agents
+        let available_agents: Vec<Arc<dyn TradeAgent>> = vec![
+            Arc::new(MockAgentOne::new()), 
+            Arc::new(MockAgentTwo::new())
+        ];
+
+        // Filter for active agents
+        let active_agents: Vec<Arc<dyn TradeAgent>> = available_agents
+            .into_iter()
+            .filter(|agent| 
+                active_agent_names.contains(&agent.get_name().to_string())
+            )
+            .collect::<Vec<Arc<dyn TradeAgent>>>();
+
+        log::debug!("{} TradeAgents are ready!\n{}",
+            active_agents.len(),
+            active_agents
+                .iter()
+                .map(|agent: &Arc<dyn TradeAgent>| agent.get_name())
+                .collect::<Vec<_>>()
+                .join(", ")
+            );
+        Self {
+            active_agents
+        }
+    }
+
+    pub fn run_cycle(&self, context: &Context) -> Vec<ProposedTrade> {
+        let start = Instant::now();
+        // This is literally peak rust, I am in awe.
+        // Context is an immutable borrow, so no need to clone and unlimited copies
+        // par_iter runs the loop concurrently with a super lightweight non-blocking multithread
+        // framework. Function returns when all threads (agents) are complete. Easy :)
+        // This will also unpack the optionals and return an empty vector if there are no trades
+        let proposed_trades = self.active_agents
+            .par_iter()
+            .filter_map(|agent| agent.run_agent(context))
+            .collect::<Vec<ProposedTrade>>();
+
+        log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", start.elapsed());
+        for proposed_trade in proposed_trades.iter() {
+            log::info!(
+                "{}: Trade signal found! New proposed trade generated: {}", 
+                proposed_trade.get_signal_agent_name(),
+                proposed_trade.get_uid()
+            );
+        }
+
+        proposed_trades
+    }
+}

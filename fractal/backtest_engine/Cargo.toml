@@ -1,0 +1,13 @@
+[package]
+name = "backtest_engine"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+fractal_common      = { workspace = true }
+
+async-trait         = { workspace = true }
+hyperion-framework  = { workspace = true }
+log                 = { workspace = true }
+serde               = { workspace = true }
+tokio               = { workspace = true }
