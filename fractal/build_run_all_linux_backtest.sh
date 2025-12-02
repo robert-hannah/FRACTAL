@@ -53,9 +53,9 @@ echo "✅ All packages built successfully. Launching executables..."
 # Window positioning (optional, gnome-terminal doesn't guarantee exact pixel position)
 start_x=0
 start_y=0
-offset_x=800    # horizontal spacing
-width=845
-height=1200
+offset_x=640    # horizontal spacing
+width=690
+height=1250
 
 for i in "${!packages[@]}"; do
   package="${packages[$i]}"

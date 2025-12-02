@@ -136,6 +136,10 @@ impl Run for Component {
                         vec!["DataOrchestrator"],
                         ContainerMessage::RawPriceMsg(message)
                     );
+                    log::debug!(
+                        "Sending Price message to DataOrchestrator. Timestamp: {}",
+                        message.get_timestamp_ms()
+                    );
                     add_to_tx_with_retry(
                         &comp_out_tx, &client_broker_message, &from_location, &to_location
                     ).await;

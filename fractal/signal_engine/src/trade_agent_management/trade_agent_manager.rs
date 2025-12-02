@@ -71,7 +71,8 @@ impl TradeAgentManager {
         log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", start.elapsed());
         for proposed_trade in proposed_trades.iter() {
             log::info!(
-                "{}: Trade signal found! New proposed trade generated: {}", 
+                "{}: Trade signal found! New proposed trade generated:\n\
+                        UID: {}",
                 proposed_trade.get_signal_agent_name(),
                 proposed_trade.get_uid()
             );

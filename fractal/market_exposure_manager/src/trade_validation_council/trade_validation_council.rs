@@ -59,7 +59,8 @@ impl TradeValidationCouncil {
 
         // TODO: Consensus logic
         log::debug!(
-            "TradeValidationCouncil approved trade {} - consensus: {} APPROVED / {} REJECTED", 
+            "TradeValidationCouncil approved trade {} - \n\
+                    Consensus: {} APPROVED / {} REJECTED",
             proposed_trade.get_uid(),
             consensus.votes_for,
             consensus.votes_against
