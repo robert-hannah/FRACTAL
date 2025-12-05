@@ -23,7 +23,7 @@ use tokio::sync::mpsc::{Receiver, Sender};
 
 // Local
 use crate::config::Config;
-use crate::stores::context::Context;
+use crate::structs::context::Context;
 use crate::visuals::real_time_visualiser::RealTimeVisualiser;
 
 

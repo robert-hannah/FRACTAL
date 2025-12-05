@@ -7,9 +7,9 @@
 // Modules
 mod component;
 mod config;
-mod stores;
-mod metrics;
+mod structs;
 mod visuals;
+mod test;
 
 // Standard
 use std::sync::Arc as StdArc;

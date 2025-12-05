@@ -32,20 +32,41 @@ impl Context {
         Self {
             market_data_context,
             total_account_value: 0f32,
-            account_value_available: 0f32,
-            value_in_trades: 0f32,
-            value_in_pending_trades: 0f32,
-            active_trade_count: 0,
-            margin_call_percentage: 0f32
+            account_value_available: 1f32,
+            value_in_trades: 2f32,
+            value_in_pending_trades: 3f32,
+            active_trade_count: 4,
+            margin_call_percentage: 5f32
         }
     }
 
     // Getters
+    pub fn get_timestamp_ms(&self) -> u64 {
+        self.market_data_context.get_timestamp_ms()
+    }
     pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
         self.market_data_context.get_price_series_registry()
     }
     pub fn get_latest_features(&self) -> &FeatureSetRegistry {
         self.market_data_context.get_feature_set_registry()
+    }
+    pub fn get_total_account_value(&self) -> f32 {
+        self.total_account_value
+    }
+    pub fn get_account_value_available(&self) -> f32 {
+        self.account_value_available
+    }
+    pub fn get_value_in_trades(&self) -> f32 {
+        self.value_in_trades
+    }
+    pub fn get_value_in_pending_trades(&self) -> f32 {
+        self.value_in_pending_trades
+    }
+    pub fn get_active_trade_count(&self) -> u16 {
+        self.active_trade_count
+    }
+    pub fn get_margin_call_percentage(&self) -> f32 {
+        self.margin_call_percentage
     }
 
     // Setters

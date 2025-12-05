@@ -16,10 +16,11 @@ use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
 #[derive(Debug, Clone)]
 pub struct Context {
-    // Simple for now, leaving room for expansion 
+    // Simple for now, leaving room for expansion
     market_data_context: MarketDataContext
 }
 
+#[allow(dead_code)]
 impl Context {
     pub fn new(market_data_context: MarketDataContext) -> Self {
         Self {
@@ -28,6 +29,10 @@ impl Context {
     }
 
     // Getters
+    pub fn get_timestamp_ms(&self) -> u64 {
+        self.market_data_context.get_timestamp_ms()
+    }
+
     pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
         self.market_data_context.get_price_series_registry()
     }

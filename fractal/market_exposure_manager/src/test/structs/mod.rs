@@ -9,6 +9,6 @@
 // Package
 
 // Local
-mod test_score_mediator;
+mod test_vote_mediator;
 mod test_context;
 mod test_council;
