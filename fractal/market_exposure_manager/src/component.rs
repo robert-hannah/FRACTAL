@@ -20,7 +20,7 @@ use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 use async_trait::async_trait;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{Receiver, Sender};
-
+use fractal_common::messages::proposed_trade::ProposedTrade;
 // Local
 use crate::config::Config;
 use crate::structs::context::Context;
@@ -33,7 +33,7 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: Context,
+    context: Option<Context>,
     proposed_trade_handler: ProposedTradeHandler
 }
 
@@ -99,7 +99,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config: config.clone(),
-            context: Context::new(),
+            context: None,
             proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone())
         }
     }
@@ -134,25 +134,15 @@ impl Component {
                 }
             }
 
-            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => { 
-                self.context.set_latest_prices(price_series_registry);
-            }
-            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
-                self.context.set_latest_features(feature_set_registry);
+            ContainerMessage::MarketDataContextMsg(market_data_context) => {
+                // Check for context, update and run trade agent manager cycle
+                let context = self.context
+                    .get_or_insert_with(|| Context::new(market_data_context.clone()));
+
+                context.set_market_data_context(market_data_context.clone());
             }
             ContainerMessage::ProposedTradeMsg(proposed_trade) => {
-                return if let Some(validated_trade) = self.proposed_trade_handler.run_cycle(
-                    &self.context, &proposed_trade
-                ) {
-                    Some(vec![
-                        ClientBrokerMessage::new(
-                            vec!["MissionControl", "MarketProxy"],
-                            ContainerMessage::ValidatedTradeMsg(validated_trade.clone())
-                        )
-                    ])
-                } else {
-                    None
-                }
+                return self.run_proposed_trade_handler_cycle(&proposed_trade);
             }
 
             // Component specific message handlers go here!
@@ -168,5 +158,29 @@ impl Component {
         }
         // Do nothing
         None
+    }
+
+    fn run_proposed_trade_handler_cycle(
+        &self,
+        proposed_trade: &ProposedTrade
+    ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
+        // Quick bit of nonsense as context can in theory be None
+        let context = match &self.context {
+            Some(c) => c,
+            None => return None
+        };
+
+        if let Some(validated_trade) = self.proposed_trade_handler.run_cycle(
+            context, proposed_trade
+        ) {
+            Some(vec![
+                ClientBrokerMessage::new(
+                    vec!["MissionControl", "MarketProxy"],
+                    ContainerMessage::ValidatedTradeMsg(validated_trade.clone())
+                )
+            ])
+        } else {
+            None
+        }
     }
 }

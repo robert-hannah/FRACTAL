@@ -33,7 +33,7 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: Context,
+    context: Option<Context>,
     visualiser: RealTimeVisualiser
 }
 
@@ -99,7 +99,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config,
-            context: Context::default(),
+            context: None,
             visualiser: RealTimeVisualiser::new()
         }
     }
@@ -133,18 +133,15 @@ impl Component {
                     }
                 }
             }
-            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                self.context.set_latest_prices(price_series_registry);
-                if self.context.validity_check() {
-                    self.visualiser.update(&self.context)
-                }
+
+            ContainerMessage::MarketDataContextMsg(market_data_context) => {
+                let context = self.context
+                    .get_or_insert_with(|| Context::new(market_data_context.clone()));
+
+                context.set_market_data_context(market_data_context.clone());
+                self.visualiser.update(context)
             }
-            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
-                self.context.set_latest_features(feature_set_registry);
-                if self.context.validity_check() {
-                    self.visualiser.update(&self.context)
-                }
-            }
+
             // Component-specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active {

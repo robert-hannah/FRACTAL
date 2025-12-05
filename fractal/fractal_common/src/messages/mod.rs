@@ -7,6 +7,7 @@
 pub mod container_message;
 pub mod feature_set;
 pub mod feature_set_registry;
+pub mod market_data_context;
 pub mod price;
 pub mod price_series;
 pub mod price_series_registry;

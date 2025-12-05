@@ -33,7 +33,7 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: Context,
+    context: Option<Context>,
     trade_agent_manager: TradeAgentManager
 }
 
@@ -99,7 +99,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config: config.clone(),
-            context: Context::new(),
+            context: None,
             trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone())
         }
     }
@@ -133,13 +133,13 @@ impl Component {
                     }
                 }
             }
-            ContainerMessage::PriceSeriesRegistryMsg(price_series_registry) => {
-                self.context.set_latest_prices(price_series_registry);
-                return self.handle_context_update()
-            }
-            ContainerMessage::FeatureSetRegistryMsg(feature_set_registry) => {
-                self.context.set_latest_features(feature_set_registry);
-                return self.handle_context_update();
+            ContainerMessage::MarketDataContextMsg(market_data_context) => {
+                // Check for context, update and run trade agent manager cycle
+                let context = self.context
+                    .get_or_insert_with(|| Context::new(market_data_context.clone()));
+
+                context.set_market_data_context(market_data_context.clone());
+                return self.run_trade_agent_manager_cycle()
             }
             // Component-specific message handlers go here!
             _ => {
@@ -156,33 +156,30 @@ impl Component {
         None
     }
 
-    /// Will check if context is valid (matching timestamps) and will trigger trade_agent_manager
-    /// and handle any results if required.
-    fn handle_context_update(&self) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
-        // Check for valid context
-        if self.context.timestamp_validity_check() {
-            // Run agent cycles and collect trades (if any)
-            let results = self.trade_agent_manager.run_cycle(
-                &self.context
-            );
-            if results.len() > 0 {
-                let messages = results
-                    .into_iter()
-                    .map(|proposed_trade| {
-                        ClientBrokerMessage::new(
-                            vec!["MarketExposureManager"],
-                            ContainerMessage::ProposedTradeMsg(proposed_trade)
-                        )
-                    })
-                    .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
+    /// Will trigger trade_agent_manager and handle any results if required.
+    fn run_trade_agent_manager_cycle(&self) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
+        // Quick bit of nonsense as context can in theory be None
+        let context = match &self.context {
+            Some(c) => c,
+            None => return None
+        };
 
-                Some(messages)
-            } else {
-                // No trades generated from this cycle
-                None
-            }
+        // Run agent cycles and collect trades (if any)
+        let results = self.trade_agent_manager.run_cycle(context);
+        if results.len() > 0 {
+            let messages = results
+                .into_iter()
+                .map(|proposed_trade| {
+                    ClientBrokerMessage::new(
+                        vec!["MarketExposureManager"],
+                        ContainerMessage::ProposedTradeMsg(proposed_trade)
+                    )
+                })
+                .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
+
+            Some(messages)
         } else {
-            // Timestamps within context didn't align
+            // No trades generated from this cycle
             None
         }
     }

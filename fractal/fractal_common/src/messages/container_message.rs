@@ -14,8 +14,7 @@ use serde::{Deserialize, Serialize};
 // Local
 use crate::messages::{
     price::Price,
-    feature_set_registry::FeatureSetRegistry,
-    price_series_registry::PriceSeriesRegistry,
+    market_data_context::MarketDataContext,
     proposed_trade::ProposedTrade,
     validated_trade::ValidatedTrade
 };
@@ -30,8 +29,7 @@ pub enum ContainerMessage {
     ComponentDirectiveMsg(ComponentDirective),
     RawPriceMsg(Price),
     RawPriceBatchMsg(Vec<Price>),
-    PriceSeriesRegistryMsg(PriceSeriesRegistry),
-    FeatureSetRegistryMsg(FeatureSetRegistry),
+    MarketDataContextMsg(MarketDataContext),
     ProposedTradeMsg(ProposedTrade),
     ValidatedTradeMsg(ValidatedTrade)
     // Add more messages as needed

@@ -202,8 +202,7 @@ impl Component {
         // Generate features
 
         // Will auto return None if there are any problems because of "?"
-        let (price_registry, feature_registry) =
-            self.data_manager.handle_price_update(price)?;
+        let market_data_context = self.data_manager.handle_price_update(price)?;
         log::debug!(
             "{} has successfully created a PriceSeriesRegistry and FeatureSetRegistry",
             self.config.container.name
@@ -211,20 +210,20 @@ impl Component {
 
         // Write to registry store if needed
         if self.record_registries_to_json {
-            self.registry_store.0.add_record(price_registry.clone());
-            self.registry_store.1.add_record(feature_registry.clone());
+            self.registry_store.0.add_record(
+                market_data_context.get_price_series_registry().clone()
+            );
+            self.registry_store.1.add_record(
+                market_data_context.get_feature_set_registry().clone()
+            );
         }
 
         // Extract and send
         Some(vec![
             ClientBrokerMessage::new(
                 vec!["SignalEngine", "MarketExposureManager", "MissionControl"],
-                ContainerMessage::PriceSeriesRegistryMsg(price_registry)
-            ),
-            ClientBrokerMessage::new(
-                vec!["SignalEngine", "MarketExposureManager", "MissionControl"],
-                ContainerMessage::FeatureSetRegistryMsg(feature_registry)
-            ),
+                ContainerMessage::MarketDataContextMsg(market_data_context)
+            )
         ])
     }
 

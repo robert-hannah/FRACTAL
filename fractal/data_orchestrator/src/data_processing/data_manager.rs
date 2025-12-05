@@ -11,9 +11,8 @@ use std::sync::Arc as StdArc;
 // Package
 use fractal_common::enums::ticker::Ticker;
 use fractal_common::enums::timescale::Timescale;
-use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use fractal_common::messages::price::Price;
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
+use fractal_common::messages::market_data_context::MarketDataContext;
 use fractal_common::utilities::time_utilities;
 
 // Local
@@ -84,7 +83,7 @@ impl DataManager {
     pub fn handle_price_update(
         &mut self,
         mut price: Price,
-    ) -> Option<(PriceSeriesRegistry, FeatureSetRegistry)> {
+    ) -> Option<MarketDataContext> {
         // Only does validation on M1 scale as validity will propagate upwards
         // Set validation flag on price
         price.set_is_valid(self.data_validator.validate(
@@ -135,14 +134,18 @@ impl DataManager {
                 // Generate validity timestamp
                 let time_of_validity_ms = time_utilities::get_current_epoch_time_ms();
 
-                // Generate registries
-                let psr: PriceSeriesRegistry = self
-                    .price_registry_provider
-                    .generate_price_series_registry(all_prices.clone(), time_of_validity_ms)?;
-                let fsr: FeatureSetRegistry = self
-                    .feature_registry_provider
-                    .generate_feature_set_registry(all_prices.clone(), time_of_validity_ms)?;
-                Some((psr, fsr))
+                // Generate MarketDataContext
+                let mdc = MarketDataContext::new(
+                    time_of_validity_ms,
+                    self.price_registry_provider.generate_price_series_registry(
+                        all_prices.clone(), time_of_validity_ms
+                    )?,
+                    self.feature_registry_provider.generate_feature_set_registry(
+                        all_prices.clone(), time_of_validity_ms
+                    )?
+                );
+
+                Some(mdc)
             } else {
                 log::warn!("Price histories are not complete, cannot generate registries");
                 None

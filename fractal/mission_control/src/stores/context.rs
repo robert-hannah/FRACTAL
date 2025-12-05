@@ -8,44 +8,36 @@
 
 // Package
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
+use fractal_common::messages::market_data_context::MarketDataContext;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 
 // Local
 
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Context {
-    latest_prices: PriceSeriesRegistry,
-    latest_features: FeatureSetRegistry,
-}
-
-impl Default for Context {
-    fn default() -> Self {
-        Context {
-            latest_prices: PriceSeriesRegistry::default(),
-            latest_features: FeatureSetRegistry::default(),
-        }
-    }
+    // Simple for now, leaving room for expansion 
+    market_data_context: MarketDataContext
 }
 
 impl Context {
-    pub fn validity_check(&self) -> bool {
-        self.latest_prices.get_time_of_validity_ms() == self.latest_features.get_time_of_validity_ms()
+    pub fn new(market_data_context: MarketDataContext) -> Self {
+        Self {
+            market_data_context
+        }
     }
 
     // Getters
     pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
-        &self.latest_prices
+        self.market_data_context.get_price_series_registry()
     }
     pub fn get_latest_features(&self) -> &FeatureSetRegistry {
-        &self.latest_features
+        self.market_data_context.get_feature_set_registry()
     }
 
     // Setters
-    pub fn set_latest_prices(&mut self, latest_prices: PriceSeriesRegistry) {
-        self.latest_prices = latest_prices;
-    }
-    pub fn set_latest_features(&mut self, latest_features: FeatureSetRegistry) {
-        self.latest_features = latest_features;
+    pub fn set_market_data_context(&mut self, mdc: MarketDataContext) {
+        // log::debug!("Received MarketDataContext");
+        self.market_data_context = mdc;
     }
 }
