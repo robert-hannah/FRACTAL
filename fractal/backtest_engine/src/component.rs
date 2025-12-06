@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::traits::trade::Trade;
+use fractal_common::utilities::time_utilities::get_current_epoch_time_ms;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -55,7 +57,7 @@ impl Run for Component {
     async fn run(
         mut self,
         mut comp_in_rx: Receiver<Self::Message>,
-        comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>,
+        comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>
     ) {
         log::info!("{} has started successfully", self.config.container.name);
 
@@ -200,6 +202,15 @@ impl Component {
                         );
                     }
                 }
+            }
+
+            ContainerMessage::ValidatedTradeMsg(validated_trade) => {
+                log::info!(
+                    "{} received ValidatedTrade ({}) at {}",
+                    self.config.container.name,
+                    validated_trade.get_uid(),
+                    get_current_epoch_time_ms()
+                );
             }
 
             // Component-specific message handlers go here!

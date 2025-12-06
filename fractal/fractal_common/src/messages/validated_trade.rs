@@ -6,6 +6,7 @@
 
 // Standard
 
+use std::fmt::Debug;
 // Package
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +19,7 @@ use crate::traits::trade::Trade;
 use crate::utilities::time_utilities::get_current_epoch_time_ms;
 
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct ValidatedTrade {
     uid: UID,
     is_valid: bool,
@@ -35,6 +36,33 @@ pub struct ValidatedTrade {
     take_profit_percentage: f32,
     risk_reward_ratio: f32,
     signal_agent_name: String
+}
+
+impl Debug for ValidatedTrade {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "\n     ###  ValidatedTrade of UID {}  ###\
+            \n          -> Ticker: {:?}\
+            \n          -> Trade direction: {:?}\
+            \n          -> Value in trade: £{:.2}\
+            \n          -> Target entry price: ${:.2}\
+            \n          -> Stop loss price: ${:.2}\
+            \n          -> Take profit price: ${:.2}\
+            \n          -> Signal agent: {}\
+            \n          -> Time of signal: {}\
+            \n",
+            self.uid,
+            self.ticker,
+            self.trade_direction,
+            self.trade_size_value,
+            self.target_entry_price,
+            self.stop_loss_value,
+            self.take_profit_value,
+            self.signal_agent_name,
+            self.time_of_signal_ms
+        )
+    }
 }
 
 impl ValidatedTrade {

@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::utilities::time_utilities::get_current_epoch_time_ms;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -140,6 +141,14 @@ impl Component {
 
                 context.set_market_data_context(market_data_context.clone());
                 self.visualiser.update(context)
+            }
+            ContainerMessage::ValidatedTradeMsg(validated_trade) => {
+                log::info!(
+                    "{} received a validated trade at {}:\n{:?}",
+                    self.config.container.name,
+                    get_current_epoch_time_ms(),
+                    validated_trade
+                );
             }
 
             // Component-specific message handlers go here!
