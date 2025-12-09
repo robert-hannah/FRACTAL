@@ -10,5 +10,6 @@ async-trait         = { workspace = true }
 csv                 = { workspace = true }
 hyperion-framework  = { workspace = true }
 log                 = { workspace = true }
+rand                = { workspace = true }
 serde               = { workspace = true }
 tokio               = { workspace = true }

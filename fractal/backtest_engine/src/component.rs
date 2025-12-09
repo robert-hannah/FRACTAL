@@ -20,9 +20,15 @@ use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 
 use async_trait::async_trait;
+use rand::random_range;
+use tokio::time::{sleep, Duration};
 use tokio::sync::{mpsc, Notify};
 use tokio::sync::mpsc::{Receiver, Sender};
-use fractal_common::messages::price::Price;
+use fractal_common::messages::{
+    price::Price,
+    account_data_update::AccountDataUpdate,
+    trade_overview_update::TradeOverviewUpdate
+};
 
 // Local
 use crate::config::Config;
@@ -63,52 +69,16 @@ impl Run for Component {
 
         // Start data feed thread
         let (price_data_tx, mut price_data_rx) = mpsc::channel::<Price>(64);
-        match self.config.component.data_source.as_str() {
-            "CSV" => {
-                // Build CSV reader
-                log::info!("{} is starting CSV reader", self.config.container.name);
-                let csv_reader = CSVReader::new(
-                    self.container_state.clone(),
-                    self.config.component.csv_reader_params.clone(),
-                    price_data_tx
-                );
+        self.start_data_feed_thread(price_data_tx, &comp_out_tx).await;
 
-                // Retrieve batch prices for startup
-                let price_batch_for_startup: Vec<Price> = csv_reader.get_initial_price_batch();
+        // Start account data update thread
+        let (account_data_tx, mut account_data_rx) = mpsc::channel::<AccountDataUpdate>(64);
+        self.start_account_data_update_thread(account_data_tx);
 
-                // Send the batch to DataOrchestrator
-                let from_location = format!("{} main loop", self.config.container.name);
-                let to_location = format!("{} Container", self.config.container.name);
-                let client_broker_message = ClientBrokerMessage::new(
-                    vec!["DataOrchestrator"], ContainerMessage::RawPriceBatchMsg(price_batch_for_startup)
-                );
-                add_to_tx_with_retry(
-                    &comp_out_tx, &client_broker_message, &from_location, &to_location
-                ).await;
+        // Start trade overview update thread
+        let (trade_overview_data_tx, mut trade_overview_data_rx) = mpsc::channel::<TradeOverviewUpdate>(64);
+        self.start_trade_overview_update_thread(trade_overview_data_tx);
 
-                // Now start the CSV reader loop in a new task
-                tokio::spawn(async move {
-                    csv_reader.start_interface_loop().await;
-                });
-            }
-            // "WebSocket" => {
-            //     // Grab data from AWS...
-            //     // Start WebSocket reader
-            //     log::info!("{} is starting WebSocket reader", self.config.container.name);
-            //     let websocket_reader = WebSocketReader::new(self.container_state.clone(), self.container_state_notify.clone(), self.config.clone());
-            //     tokio::spawn(async move {
-            //         websocket_reader.start_interface_loop().await;
-            //     });
-            // }
-            _ => {
-                log::error!(
-                    "{} has an invalid data source: {}",
-                    self.config.container.name,
-                    self.config.component.data_source
-                );
-                return;
-            }
-        }
 
         // Main loop
         loop {
@@ -141,6 +111,34 @@ impl Run for Component {
                     log::debug!(
                         "Sending Price message to DataOrchestrator. Timestamp: {}",
                         message.get_timestamp_ms()
+                    );
+                    add_to_tx_with_retry(
+                        &comp_out_tx, &client_broker_message, &from_location, &to_location
+                    ).await;
+                }
+
+                // Send account data straight to MarketExposureManager and MissionControl
+                Some(message) = account_data_rx.recv() => {
+                    log::trace!("{} AccountDataUpdate message received", self.config.container.name);
+                    let from_location = format!("{} main loop", self.config.container.name);
+                    let to_location = format!("{} Container", self.config.container.name);
+                    let client_broker_message = ClientBrokerMessage::new(
+                        vec!["MarketExposureManager", "MissionControl"],
+                        ContainerMessage::AccountDataUpdateMsg(message)
+                    );
+                    add_to_tx_with_retry(
+                        &comp_out_tx, &client_broker_message, &from_location, &to_location
+                    ).await;
+                }
+
+                // Send trade overview data straight to MarketExposureManager and MissionControl
+                Some(message) = trade_overview_data_rx.recv() => {
+                    log::trace!("{} AccountDataUpdate message received", self.config.container.name);
+                    let from_location = format!("{} main loop", self.config.container.name);
+                    let to_location = format!("{} Container", self.config.container.name);
+                    let client_broker_message = ClientBrokerMessage::new(
+                        vec!["MarketExposureManager", "MissionControl"],
+                        ContainerMessage::TradeOverviewUpdateMsg(message)
                     );
                     add_to_tx_with_retry(
                         &comp_out_tx, &client_broker_message, &from_location, &to_location
@@ -226,5 +224,134 @@ impl Component {
         }
         // Do nothing
         None
+    }
+
+    async fn start_data_feed_thread(
+        &self,
+        price_data_tx: Sender<Price>,
+        comp_out_tx: &Sender<ClientBrokerMessage<ContainerMessage>>
+    ) {
+        // Build CSV reader
+        log::info!("{} is starting CSV reader", self.config.container.name);
+        let csv_reader = CSVReader::new(
+            self.container_state.clone(),
+            self.config.component.csv_reader_params.clone(),
+            price_data_tx
+        );
+
+        // Retrieve batch prices for startup
+        let price_batch_for_startup: Vec<Price> = csv_reader.get_initial_price_batch();
+
+        // Send the batch to DataOrchestrator
+        let from_location = format!("{} main loop", self.config.container.name);
+        let to_location = format!("{} Container", self.config.container.name);
+        let client_broker_message = ClientBrokerMessage::new(
+            vec!["DataOrchestrator"], ContainerMessage::RawPriceBatchMsg(price_batch_for_startup)
+        );
+        add_to_tx_with_retry(
+            comp_out_tx, &client_broker_message, &from_location, &to_location
+        ).await;
+
+        // Now start the CSV reader loop in a new task
+        tokio::spawn(async move {
+            csv_reader.start_interface_loop().await;
+        });
+    }
+
+    fn start_account_data_update_thread(&self, account_data_tx: Sender<AccountDataUpdate>) {
+        let container_name = self.config.container.name.clone();
+        let container_state = self.container_state.clone();
+
+        tokio::spawn(async move {
+            let mut total_account_value = 100_000f32;
+            let mut account_value_available = 100_000f32;
+            let mut account_value_in_trades_including_margin = 100_000f32;
+            let mut margin_call_percentage = 0.01f32;
+            let current_leverage = 1.5f32;
+
+            loop {
+                // Sleep for random 5–12 seconds whilst checking for shutdown every second
+                let delay_count = random_range(3..=8);
+                for _ in 0..delay_count {
+                    sleep(Duration::from_secs(1)).await;
+                    if container_state.load(Ordering::SeqCst) == ContainerState::ShuttingDown as usize {
+                        log::info!("{}: account data update thread shutting down", container_name);
+                        return;
+                    }
+                }
+
+                total_account_value *= 1.01f32;
+                account_value_available *= 1.01f32;
+                account_value_in_trades_including_margin *= 1.01f32;
+                margin_call_percentage *= 1.05f32;
+
+                // Generate dummy account data
+                let update = AccountDataUpdate::new(
+                    total_account_value,
+                    account_value_available,
+                    account_value_in_trades_including_margin,
+                    margin_call_percentage,
+                    current_leverage
+                );
+
+                add_to_tx_with_retry(
+                    &account_data_tx,
+                    &update,
+                    &format!("{} account data update loop", container_name),
+                    &format!("{} Container", container_name)
+                ).await;
+
+                log::debug!("Sending AccountDataUpdate to MissionControl & MarketExposureManager");
+            }
+        });
+    }
+
+    fn start_trade_overview_update_thread(&self, trade_data_tx: Sender<TradeOverviewUpdate>) {
+        let container_name = self.config.container.name.clone();
+        let container_state = self.container_state.clone();
+
+        tokio::spawn(async move {
+            let mut value_in_active_trades = 1_000f32;
+            let active_trade_count = 4u16;
+            let mut value_in_pending_trades = 300f32;
+            let pending_trade_count = 1u16;
+            let long_trades_active_or_pending_count = 2u16;
+            let short_trades_active_or_pending_count = 1u16;
+
+            loop {
+                // Sleep for random 5–12 seconds whilst checking for shutdown every second
+                let delay_count = random_range(3..=8);
+                for _ in 0..delay_count {
+                    sleep(Duration::from_secs(1)).await;
+                    if container_state.load(Ordering::SeqCst) == ContainerState::ShuttingDown as usize {
+                        log::info!("{}: trade overview update thread shutting down", container_name);
+                        return;
+                    }
+                }
+
+                value_in_active_trades *= 1.01f32;
+                value_in_pending_trades *= 1.01f32;
+
+                // Generate dummy account data
+                let update = TradeOverviewUpdate::new(
+                    value_in_active_trades,
+                    active_trade_count,
+                    value_in_pending_trades,
+                    pending_trade_count,
+                    long_trades_active_or_pending_count,
+                    short_trades_active_or_pending_count
+                );
+
+                add_to_tx_with_retry(
+                    &trade_data_tx,
+                    &update,
+                    &format!("{} trade overview update loop", container_name),
+                    &format!("{} Container", container_name)
+                ).await;
+
+                log::debug!("Sending TradeOverviewUpdate to MissionControl & MarketExposureManager");
+            }
+        });
+
     }
 }

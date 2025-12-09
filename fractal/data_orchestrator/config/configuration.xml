@@ -16,7 +16,7 @@
         <record_registries_to_json>false</record_registries_to_json>  <!-- WARNING: fills up RAM when true lol -->
 
         <price_data_validation>
-            <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this, 10 is unlikely to ever be hit -->
+            <percentage_tolerance>10</percentage_tolerance>   <!-- No idea how to calibrate this yet, 10 is unlikely to ever be hit -->
             <modified_z_score_threshold>666</modified_z_score_threshold>  <!-- No idea how to calibrate this, 666 is a hardcoded bypass value -->
             <min_history_size>3</min_history_size>
             <validate_continuous_history>false</validate_continuous_history>  <!-- Because CSV data can be problematic-->

@@ -21,7 +21,7 @@ pub struct PriceHistory {
     timescale: Timescale,
     all_price_data: VecDeque<Price>, // Additionally, good to avoid arrays here as this could lead to stack overflow
     current_candle_time: u64,
-    validate_continuous_history: bool,
+    validate_continuous_history: bool
 }
 
 impl PriceHistory {
@@ -30,7 +30,7 @@ impl PriceHistory {
             timescale,
             all_price_data: VecDeque::with_capacity(MAX_CANDLE_HISTORY),
             current_candle_time: 0,
-            validate_continuous_history,
+            validate_continuous_history
         }
     }
 
@@ -93,6 +93,10 @@ impl PriceHistory {
             return false;
         }
 
+        if !self.validate_continuous_history && self.timescale == Timescale::M1 {
+            log::warn!("Continuous history validation check disabled.");
+        }
+
         let time_delta = self.timescale.as_secs() as u64 * 1000;
         for i in 1..self.all_price_data.len() {
             // Check the candle timestamps are continuous
@@ -111,6 +115,7 @@ impl PriceHistory {
 
             // Check if the candle is valid
             if !self.all_price_data[i - 1].is_valid() {
+                log::warn!("Candle carried an invalid flag");
                 return false;
             }
         }

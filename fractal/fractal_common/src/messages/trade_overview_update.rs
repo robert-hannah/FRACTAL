@@ -1,0 +1,75 @@
+// -----------------------------------------------------------------------------------------------------------------
+// Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
+// Reuse of this software or any components within without prior permission is strictly prohibited.
+// Ⓒ 2025 Robert Hannah - All rights reserved.
+// -----------------------------------------------------------------------------------------------------------------
+
+// Standard
+
+// Package
+use serde::{Deserialize, Serialize};
+
+// Local
+use crate::utilities::time_utilities::get_current_epoch_time_ms;
+
+
+/// Overview of capital which has been assigned to trades
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct TradeOverviewUpdate {
+    timestamp_ms: u64,
+    value_in_active_trades: f32,
+    active_trade_count: u16,
+    value_in_pending_trades: f32,
+    pending_trade_count: u16,
+    long_trades_active_or_pending_count: u16,
+    short_trades_active_or_pending_count: u16,
+    all_trades_active_or_pending_count: u16
+}
+
+impl TradeOverviewUpdate {
+    pub fn new(
+        value_in_active_trades: f32,
+        active_trade_count: u16,
+        value_in_pending_trades: f32,
+        pending_trade_count: u16,
+        long_trades_active_or_pending_count: u16,
+        short_trades_active_or_pending_count: u16
+    ) -> Self {
+        Self {
+            timestamp_ms: get_current_epoch_time_ms(),
+            value_in_active_trades,
+            active_trade_count,
+            value_in_pending_trades,
+            pending_trade_count,
+            long_trades_active_or_pending_count,
+            short_trades_active_or_pending_count,
+            all_trades_active_or_pending_count: long_trades_active_or_pending_count + short_trades_active_or_pending_count
+        }
+    }
+    
+    // Getters
+    pub fn get_timestamp_ms(&self) -> u64 {
+        self.timestamp_ms
+    }
+    pub fn get_value_in_active_trades(&self) -> f32 {
+        self.value_in_active_trades
+    }
+    pub fn get_active_trade_count(&self) -> u16 {
+        self.active_trade_count
+    }
+    pub fn get_value_in_pending_trades(&self) -> f32 {
+        self.value_in_pending_trades
+    }
+    pub fn get_pending_trade_count(&self) -> u16 {
+        self.pending_trade_count
+    }
+    pub fn get_long_trades_active_or_pending_count(&self) -> u16 {
+        self.long_trades_active_or_pending_count
+    }
+    pub fn get_short_trades_active_or_pending_count(&self) -> u16 {
+        self.short_trades_active_or_pending_count
+    }
+    pub fn get_all_trades_active_or_pending_count(&self) -> u16 {
+        self.all_trades_active_or_pending_count
+    }
+}

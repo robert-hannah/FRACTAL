@@ -63,9 +63,7 @@ impl LogLevel for Config {
 // Component configuration
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Component {
-    pub data_source: String,
-    pub csv_reader_params: CSVReaderParams,
-    pub kraken_ws_params: KrakenWsParams
+    pub csv_reader_params: CSVReaderParams
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -75,9 +73,4 @@ pub struct CSVReaderParams {
     pub fast_forward: bool,
     pub fast_forward_minute_count: usize,
     pub delay_ms: u64,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct KrakenWsParams {
-    pub url: String,
 }

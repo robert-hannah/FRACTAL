@@ -4,9 +4,14 @@
 // Ⓒ 2025 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
+// Standard
+
 // Package
 use fractal_common::enums::ohlc::OHLC;
 use fractal_common::messages::price::Price;
+
+// Local
+
 
 /// Responsibilities:
 ///     - Validate incoming message schema (e.g. price and timestamp are present and correct).
@@ -65,6 +70,7 @@ impl PriceValidator {
     pub fn check_for_statistical_outliers(&self, price: &Price, past_prices: Vec<Price>) -> bool {
         // TODO: Temporary measure until this can be calibrated
         if self.modified_z_score_threshold == 666f32 {
+            log::warn!("Statistical outlier validation check disabled.");
             return true; // If the threshold is set to 666, skip outlier detection
         }
 
@@ -121,7 +127,7 @@ impl PriceValidator {
             results.push(true);
         }
         // Check if all results are true
-        return results.iter().all(|&result| result);
+        results.iter().all(|&result| result)
     }
 
     pub fn check_for_percentage_change(&self, price: &Price, previous_price: Price) -> bool {
