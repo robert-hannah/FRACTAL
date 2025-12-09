@@ -61,7 +61,8 @@ impl LogLevel for Config {
 // Component configuration
 #[derive(Debug, Deserialize)]
 pub struct Component {
-    pub councils: Councils,
+    pub max_context_timestamp_spread_ms: u64,
+    pub councils: Councils
 }
 
 #[derive(Debug, Deserialize, Clone)]

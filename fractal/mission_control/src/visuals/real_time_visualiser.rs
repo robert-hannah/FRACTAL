@@ -9,10 +9,15 @@ use std::env;
 
 // Package
 use pyo3::prelude::*;
-
+use pyo3::types::PyDict;
 // Local
 use crate::structs::context::Context;
-use crate::visuals::mapping_functions::{price_series_to_py_dict, feature_series_to_py_dict};
+use crate::visuals::mapping_functions::{
+    price_series_to_py_dict,
+    feature_series_to_py_dict,
+    account_data_to_py_dict,
+    trade_overview_to_py_dict
+};
 
 
 #[derive(Debug)]
@@ -67,11 +72,31 @@ impl RealTimeVisualiser {
     pub fn update(&self, context: &Context) {
         log::debug!("Updated visualiser with intact MarketDataContext");
         Python::with_gil(|py| {
-            let candles = price_series_to_py_dict(context.get_latest_prices(), py);
-            let features = feature_series_to_py_dict(context.get_latest_features(), py);
+            let candles = match context.get_latest_prices() {
+                Some(prices) => price_series_to_py_dict(prices, py),
+                None => PyDict::new_bound(py),
+            };
+
+            let features = match context.get_latest_features() {
+                Some(features) => feature_series_to_py_dict(features, py),
+                None => PyDict::new_bound(py),
+            };
+
+            let account_data = match context.get_account_data() {
+                Some(account_data) => account_data_to_py_dict(account_data, py),
+                None => PyDict::new_bound(py),
+            };
+
+            let trade_overview = match context.get_trade_overview() {
+                Some(trade_overview) => trade_overview_to_py_dict(trade_overview, py),
+                None => PyDict::new_bound(py),
+            };
+
+            let trade_log = PyDict::new_bound(py);
+
             self.controller.getattr(py, "update_data")
                 .unwrap()
-                .call1(py, (candles, features))
+                .call1(py, (candles, features, account_data, trade_overview, trade_log))
                 .unwrap();
         })
     }

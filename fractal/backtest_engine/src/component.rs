@@ -26,8 +26,8 @@ use tokio::sync::{mpsc, Notify};
 use tokio::sync::mpsc::{Receiver, Sender};
 use fractal_common::messages::{
     price::Price,
-    account_data_update::AccountDataUpdate,
-    trade_overview_update::TradeOverviewUpdate
+    account_data_context::AccountDataContext,
+    trade_overview_context::TradeOverviewContext
 };
 
 // Local
@@ -72,11 +72,11 @@ impl Run for Component {
         self.start_data_feed_thread(price_data_tx, &comp_out_tx).await;
 
         // Start account data update thread
-        let (account_data_tx, mut account_data_rx) = mpsc::channel::<AccountDataUpdate>(64);
+        let (account_data_tx, mut account_data_rx) = mpsc::channel::<AccountDataContext>(64);
         self.start_account_data_update_thread(account_data_tx);
 
         // Start trade overview update thread
-        let (trade_overview_data_tx, mut trade_overview_data_rx) = mpsc::channel::<TradeOverviewUpdate>(64);
+        let (trade_overview_data_tx, mut trade_overview_data_rx) = mpsc::channel::<TradeOverviewContext>(64);
         self.start_trade_overview_update_thread(trade_overview_data_tx);
 
 
@@ -124,7 +124,7 @@ impl Run for Component {
                     let to_location = format!("{} Container", self.config.container.name);
                     let client_broker_message = ClientBrokerMessage::new(
                         vec!["MarketExposureManager", "MissionControl"],
-                        ContainerMessage::AccountDataUpdateMsg(message)
+                        ContainerMessage::AccountDataContextMsg(message)
                     );
                     add_to_tx_with_retry(
                         &comp_out_tx, &client_broker_message, &from_location, &to_location
@@ -138,7 +138,7 @@ impl Run for Component {
                     let to_location = format!("{} Container", self.config.container.name);
                     let client_broker_message = ClientBrokerMessage::new(
                         vec!["MarketExposureManager", "MissionControl"],
-                        ContainerMessage::TradeOverviewUpdateMsg(message)
+                        ContainerMessage::TradeOverviewContextMsg(message)
                     );
                     add_to_tx_with_retry(
                         &comp_out_tx, &client_broker_message, &from_location, &to_location
@@ -258,7 +258,7 @@ impl Component {
         });
     }
 
-    fn start_account_data_update_thread(&self, account_data_tx: Sender<AccountDataUpdate>) {
+    fn start_account_data_update_thread(&self, account_data_tx: Sender<AccountDataContext>) {
         let container_name = self.config.container.name.clone();
         let container_state = self.container_state.clone();
 
@@ -286,7 +286,7 @@ impl Component {
                 margin_call_percentage *= 1.05f32;
 
                 // Generate dummy account data
-                let update = AccountDataUpdate::new(
+                let update = AccountDataContext::new(
                     total_account_value,
                     account_value_available,
                     account_value_in_trades_including_margin,
@@ -306,7 +306,7 @@ impl Component {
         });
     }
 
-    fn start_trade_overview_update_thread(&self, trade_data_tx: Sender<TradeOverviewUpdate>) {
+    fn start_trade_overview_update_thread(&self, trade_data_tx: Sender<TradeOverviewContext>) {
         let container_name = self.config.container.name.clone();
         let container_state = self.container_state.clone();
 
@@ -333,7 +333,7 @@ impl Component {
                 value_in_pending_trades *= 1.01f32;
 
                 // Generate dummy account data
-                let update = TradeOverviewUpdate::new(
+                let update = TradeOverviewContext::new(
                     value_in_active_trades,
                     active_trade_count,
                     value_in_pending_trades,

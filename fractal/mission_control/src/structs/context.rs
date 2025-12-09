@@ -7,42 +7,69 @@
 // Standard
 
 // Package
-use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
-use fractal_common::messages::market_data_context::MarketDataContext;
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
+use fractal_common::messages::{
+    feature_set_registry::FeatureSetRegistry,
+    market_data_context::MarketDataContext,
+    price_series_registry::PriceSeriesRegistry,
+    account_data_context::AccountDataContext,
+    trade_overview_context::TradeOverviewContext
+};
 
 // Local
 
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Context {
-    // Simple for now, leaving room for expansion 
-    market_data_context: MarketDataContext
+    market_data_context: Option<MarketDataContext>,
+    account_data: Option<AccountDataContext>,
+    trade_overview: Option<TradeOverviewContext>
 }
 
 #[allow(dead_code)]
 impl Context {
-    pub fn new(market_data_context: MarketDataContext) -> Self {
+    pub fn new() -> Self {
         Self {
-            market_data_context
+            market_data_context: None,
+            account_data: None,
+            trade_overview: None
         }
     }
 
     // Getters
-    pub fn get_timestamp_ms(&self) -> u64 {
-        self.market_data_context.get_timestamp_ms()
+    pub fn get_market_data_timestamp_ms(&self) -> Option<u64> {
+        Some(self.market_data_context.as_ref()?.get_timestamp_ms())
     }
-    
-    pub fn get_latest_prices(&self) -> &PriceSeriesRegistry {
-        self.market_data_context.get_price_series_registry()
+    pub fn get_account_data_timestamp_ms(&self) -> Option<u64> {
+        Some(self.account_data.as_ref()?.get_timestamp_ms())
     }
-    pub fn get_latest_features(&self) -> &FeatureSetRegistry {
-        self.market_data_context.get_feature_set_registry()
+    pub fn get_trade_overview_timestamp_ms(&self) -> Option<u64> {
+        Some(self.trade_overview.as_ref()?.get_timestamp_ms())
+    }
+    pub fn get_latest_prices(&self) -> Option<&PriceSeriesRegistry> {
+        Some(self.market_data_context.as_ref()?.get_price_series_registry())
+    }
+    pub fn get_latest_features(&self) -> Option<&FeatureSetRegistry> {
+        Some(self.market_data_context.as_ref()?.get_feature_set_registry())
+    }
+    pub fn get_account_data(&self) -> Option<&AccountDataContext> {
+        self.account_data.as_ref()
+    }
+    pub fn get_trade_overview(&self) -> Option<&TradeOverviewContext> {
+        self.trade_overview.as_ref()
     }
 
     // Setters
     pub fn set_market_data_context(&mut self, mdc: MarketDataContext) {
-        // log::debug!("Received MarketDataContext");
-        self.market_data_context = mdc;
+        log::debug!("Received MarketDataContext");
+        self.market_data_context = Some(mdc);
+    }
+    pub fn set_account_data(&mut self, account_data: AccountDataContext) {
+        log::debug!("Received AccountDataContext");
+        self.account_data = Some(account_data);
+    }
+    pub fn set_trade_overview(&mut self, trade_overview: TradeOverviewContext) {
+        log::debug!("Received TradeOverviewContext");
+        self.trade_overview = Some(trade_overview);
     }
 }

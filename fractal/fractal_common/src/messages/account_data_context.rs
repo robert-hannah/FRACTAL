@@ -14,17 +14,17 @@ use crate::utilities::time_utilities::get_current_epoch_time_ms;
 
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct AccountDataUpdate {
+pub struct AccountDataContext {
     timestamp_ms: u64,
     total_account_value: f32,
     account_value_available: f32,
     account_value_in_trades_excluding_margin: f32,
     account_value_in_trades_including_margin: f32,
-    margin_call_percentage: f32,  // 100% = margin call triggered
+    margin_call_percentage: f32,  // 1.0 == 100% = margin call triggered
     current_leverage: f32
 }
 
-impl AccountDataUpdate {
+impl AccountDataContext {
     pub fn new(
         total_account_value: f32,
         account_value_available: f32,

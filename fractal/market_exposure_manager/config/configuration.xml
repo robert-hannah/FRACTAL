@@ -12,6 +12,8 @@
     </logging>
 
     <component>
+        <max_context_timestamp_spread_ms>5000</max_context_timestamp_spread_ms>
+
         <councils>
             <trade_sizing_council>
                 <members>

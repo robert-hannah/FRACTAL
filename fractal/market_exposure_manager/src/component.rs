@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::messages::proposed_trade::ProposedTrade;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -20,7 +21,7 @@ use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
 use async_trait::async_trait;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{Receiver, Sender};
-use fractal_common::messages::proposed_trade::ProposedTrade;
+
 // Local
 use crate::config::Config;
 use crate::structs::context::Context;
@@ -33,7 +34,7 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: Option<Context>,
+    context: Context,
     proposed_trade_handler: ProposedTradeHandler
 }
 
@@ -99,7 +100,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config: config.clone(),
-            context: None,
+            context: Context::new(config.component.max_context_timestamp_spread_ms),
             proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone())
         }
     }
@@ -135,11 +136,13 @@ impl Component {
             }
 
             ContainerMessage::MarketDataContextMsg(market_data_context) => {
-                // Check for context, update and run trade agent manager cycle
-                let context = self.context
-                    .get_or_insert_with(|| Context::new(market_data_context.clone()));
-
-                context.set_market_data_context(market_data_context.clone());
+                self.context.set_market_data_context(market_data_context);
+            }
+            ContainerMessage::AccountDataContextMsg(account_data_context) => {
+                self.context.set_account_data(account_data_context);
+            }
+            ContainerMessage::TradeOverviewContextMsg(trade_overview_context) => {
+                self.context.set_trade_overview(trade_overview_context);
             }
             ContainerMessage::ProposedTradeMsg(proposed_trade) => {
                 return self.run_proposed_trade_handler_cycle(&proposed_trade);
@@ -164,14 +167,8 @@ impl Component {
         &self,
         proposed_trade: &ProposedTrade
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
-        // Quick bit of nonsense as context can in theory be None
-        let context = match &self.context {
-            Some(c) => c,
-            None => return None
-        };
-
         if let Some(validated_trade) = self.proposed_trade_handler.run_cycle(
-            context, proposed_trade
+            &self.context, proposed_trade
         ) {
             Some(vec![
                 ClientBrokerMessage::new(

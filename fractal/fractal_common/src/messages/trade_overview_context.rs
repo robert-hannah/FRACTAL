@@ -15,7 +15,7 @@ use crate::utilities::time_utilities::get_current_epoch_time_ms;
 
 /// Overview of capital which has been assigned to trades
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct TradeOverviewUpdate {
+pub struct TradeOverviewContext {
     timestamp_ms: u64,
     value_in_active_trades: f32,
     active_trade_count: u16,
@@ -26,7 +26,7 @@ pub struct TradeOverviewUpdate {
     all_trades_active_or_pending_count: u16
 }
 
-impl TradeOverviewUpdate {
+impl TradeOverviewContext {
     pub fn new(
         value_in_active_trades: f32,
         active_trade_count: u16,

@@ -66,7 +66,9 @@ fn create_dummy_context() -> Context {
         PriceSeriesRegistry::default(),
         FeatureSetRegistry::default()
     );
-    Context::new(mdc)
+    let mut context = Context::new(5_000);
+    context.set_market_data_context(mdc);
+    context
 }
 
 fn create_dummy_trade() -> ProposedTrade {

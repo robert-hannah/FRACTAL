@@ -17,8 +17,8 @@ use crate::messages::{
     market_data_context::MarketDataContext,
     proposed_trade::ProposedTrade,
     validated_trade::ValidatedTrade,
-    account_data_update::AccountDataUpdate,
-    trade_overview_update::TradeOverviewUpdate
+    account_data_context::AccountDataContext,
+    trade_overview_context::TradeOverviewContext
 };
 
 // This will be the message sent between containers
@@ -34,8 +34,8 @@ pub enum ContainerMessage {
     MarketDataContextMsg(MarketDataContext),
     ProposedTradeMsg(ProposedTrade),
     ValidatedTradeMsg(ValidatedTrade),
-    AccountDataUpdateMsg(AccountDataUpdate),
-    TradeOverviewUpdateMsg(TradeOverviewUpdate)
+    AccountDataContextMsg(AccountDataContext),
+    TradeOverviewContextMsg(TradeOverviewContext)
     // Add more messages as needed
 }
 

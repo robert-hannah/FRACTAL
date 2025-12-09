@@ -7,8 +7,12 @@
 // Standard
 
 // Package
-use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
-use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
+use fractal_common::messages::{
+    price_series_registry::PriceSeriesRegistry,
+    feature_set_registry::FeatureSetRegistry,
+    account_data_context::AccountDataContext,
+    trade_overview_context::TradeOverviewContext
+};
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::enums::ohlc::OHLC;
 
@@ -73,5 +77,35 @@ pub fn feature_series_to_py_dict<'py>(
         full_python_dict.set_item(ts.to_string(), ts_dict).unwrap();
     }
 
+    full_python_dict
+}
+
+pub fn account_data_to_py_dict<'py>(
+    account_data_context: &AccountDataContext,
+    py: Python<'py>
+) -> Bound<'py, PyDict> {
+    let full_python_dict = PyDict::new_bound(py);
+    full_python_dict.set_item("total_account_value", account_data_context.get_total_account_value()).unwrap();
+    full_python_dict.set_item("account_value_available", account_data_context.get_account_value_available()).unwrap();
+    full_python_dict.set_item("account_value_in_trades_excluding_margin", account_data_context.get_account_value_in_trades_excluding_margin()).unwrap();
+    full_python_dict.set_item("account_value_in_trades_including_margin", account_data_context.get_account_value_in_trades_including_margin()).unwrap();
+    full_python_dict.set_item("margin_call_percentage", account_data_context.get_margin_call_percentage()).unwrap();
+    full_python_dict.set_item("current_leverage", account_data_context.get_current_leverage()).unwrap();
+    full_python_dict
+}
+
+pub fn trade_overview_to_py_dict<'py>(
+    trade_overview_context: &TradeOverviewContext,
+    py: Python<'py>
+) -> Bound<'py, PyDict> {
+    let full_python_dict = PyDict::new_bound(py);
+    log::debug!("Value in active trades: {:?} | Value in pending trades: {:?} | Long trades active or pending count: {:?} | Short trades active or pending count: {:?}", trade_overview_context.get_value_in_active_trades(), trade_overview_context.get_value_in_pending_trades(), trade_overview_context.get_long_trades_active_or_pending_count(), trade_overview_context.get_short_trades_active_or_pending_count(),);
+    full_python_dict.set_item("value_in_active_trades", trade_overview_context.get_value_in_active_trades()).unwrap();
+    full_python_dict.set_item("active_trade_count", trade_overview_context.get_active_trade_count()).unwrap();
+    full_python_dict.set_item("value_in_pending_trades", trade_overview_context.get_value_in_pending_trades()).unwrap();
+    full_python_dict.set_item("pending_trade_count", trade_overview_context.get_pending_trade_count()).unwrap();
+    full_python_dict.set_item("long_trades_active_or_pending_count", trade_overview_context.get_long_trades_active_or_pending_count()).unwrap();
+    full_python_dict.set_item("short_trades_active_or_pending_count", trade_overview_context.get_short_trades_active_or_pending_count()).unwrap();
+    full_python_dict.set_item("all_trades_active_or_pending_count", trade_overview_context.get_all_trades_active_or_pending_count()).unwrap();
     full_python_dict
 }

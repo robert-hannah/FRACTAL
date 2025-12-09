@@ -34,7 +34,7 @@ pub struct Component {
     container_state_notify: StdArc<Notify>,
     component_state: ComponentState,
     config: StdArc<Config>,
-    context: Option<Context>,
+    context: Context,
     visualiser: RealTimeVisualiser
 }
 
@@ -100,7 +100,7 @@ impl Component {
             container_state_notify,
             component_state: ComponentState::Active,
             config,
-            context: None,
+            context: Context::new(),
             visualiser: RealTimeVisualiser::new()
         }
     }
@@ -136,11 +136,16 @@ impl Component {
             }
 
             ContainerMessage::MarketDataContextMsg(market_data_context) => {
-                let context = self.context
-                    .get_or_insert_with(|| Context::new(market_data_context.clone()));
-
-                context.set_market_data_context(market_data_context.clone());
-                self.visualiser.update(context)
+                self.context.set_market_data_context(market_data_context);
+                self.visualiser.update(&self.context)
+            }
+            ContainerMessage::AccountDataContextMsg(account_data_context) => {
+                self.context.set_account_data(account_data_context);
+                self.visualiser.update(&self.context)
+            }
+            ContainerMessage::TradeOverviewContextMsg(trade_overview_context) => {
+                self.context.set_trade_overview(trade_overview_context);
+                self.visualiser.update(&self.context)
             }
             ContainerMessage::ValidatedTradeMsg(validated_trade) => {
                 log::info!(
