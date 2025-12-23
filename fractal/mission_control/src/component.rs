@@ -35,7 +35,7 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     context: Context,
-    visualiser: RealTimeVisualiser
+    visualiser: Option<RealTimeVisualiser>
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -95,13 +95,22 @@ impl Component {
         container_state_notify: StdArc<Notify>,
         config: StdArc<Config>
     ) -> Self {
+        let vis = {
+            if config.component.run_visualiser {
+                log::info!("Running visualiser!");
+                Some(RealTimeVisualiser::new())
+            } else {
+                log::info!("Not Running visualiser!");
+                None
+            }
+        };
         Self {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
             config,
             context: Context::new(),
-            visualiser: RealTimeVisualiser::new()
+            visualiser: vis
         }
     }
 
@@ -137,15 +146,21 @@ impl Component {
 
             ContainerMessage::MarketDataContextMsg(market_data_context) => {
                 self.context.set_market_data_context(market_data_context);
-                self.visualiser.update(&self.context)
+                if let Some(visualiser) = &mut self.visualiser {
+                    visualiser.update(&self.context);
+                }
             }
             ContainerMessage::AccountDataContextMsg(account_data_context) => {
                 self.context.set_account_data(account_data_context);
-                self.visualiser.update(&self.context)
+                if let Some(visualiser) = &mut self.visualiser {
+                    visualiser.update(&self.context);
+                }
             }
             ContainerMessage::TradeOverviewContextMsg(trade_overview_context) => {
                 self.context.set_trade_overview(trade_overview_context);
-                self.visualiser.update(&self.context)
+                if let Some(visualiser) = &mut self.visualiser {
+                    visualiser.update(&self.context);
+                }
             }
             ContainerMessage::ValidatedTradeMsg(validated_trade) => {
                 log::info!(

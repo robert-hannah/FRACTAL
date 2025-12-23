@@ -11,5 +11,6 @@
     </logging>
 
     <component>
+        <run_visualiser>false</run_visualiser>
     </component>
 </configuration>

@@ -20,6 +20,7 @@ use serde::Deserialize;
 pub struct Config {
     pub container: ContainerID,
     pub logging: Logging,
+    pub component: Component
 }
 
 #[derive(Debug, Deserialize)]
@@ -27,12 +28,12 @@ pub struct ContainerID {
     pub name: String,
     pub version: String,
     pub version_title: String,
-    pub software_collection: String,
+    pub software_collection: String
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Logging {
-    pub level: String,
+    pub level: String
 }
 
 // Traits
@@ -57,4 +58,9 @@ impl LogLevel for Config {
     fn log_level(&self) -> &str {
         &self.logging.level
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Component {
+    pub run_visualiser: bool
 }

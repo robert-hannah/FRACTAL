@@ -72,5 +72,5 @@ pub struct CSVReaderParams {
     pub delimiter: char,
     pub fast_forward: bool,
     pub fast_forward_minute_count: usize,
-    pub delay_ms: u64,
+    pub delay_ms: u64
 }
