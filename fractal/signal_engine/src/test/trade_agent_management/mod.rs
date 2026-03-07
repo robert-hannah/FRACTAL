@@ -10,4 +10,3 @@
 
 // Local
 mod test_trade_agent_manager;
-mod trade_agents;

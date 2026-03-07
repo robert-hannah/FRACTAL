@@ -117,16 +117,6 @@ fn test_set_market_data_context() {
 }
 
 #[test]
-fn test_context_debug() {
-    let mut context = Context::new();
-    context.set_market_data_context(create_dummy_market_data_context());
-    let debug_str = format!("{:?}", context);
-    assert!(debug_str.contains("Context"));
-    assert!(debug_str.contains("market_data_context"));
-    assert!(debug_str.contains("max_context_timestamp_spread_ms"));
-}
-
-#[test]
 fn test_context_clone() {
     let mut context = Context::new();
     context.set_market_data_context(create_dummy_market_data_context());

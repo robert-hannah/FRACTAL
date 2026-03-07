@@ -14,6 +14,7 @@ use fractal_common::messages::proposed_trade::ProposedTrade;
 use crate::structs::context::Context;
 
 // Traits
+/// Trade signal strategy allows SignalEngine to generate entry points and a direction, piped into a proposed trade
 pub trait TradeSignalStrategy: Debug + 'static + Send + Sync {
     fn run_strategy(&self, context: &Context) -> Option<ProposedTrade>;
 }

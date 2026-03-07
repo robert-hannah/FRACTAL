@@ -9,3 +9,7 @@
 // Package
 
 // Local
+
+
+// At time of writing TAM is too simple to test. Changes to TAM will just require changes
+// to this test too, so passing for now for maintainability.

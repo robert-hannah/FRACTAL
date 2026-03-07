@@ -14,6 +14,7 @@ use fractal_common::messages::proposed_trade::ProposedTrade;
 use crate::structs::context::Context;
 
 // Traits
+/// Trade bound strategy allows SignalEngine to generate take profits and stop losses for proposed trades
 pub trait TradeBoundStrategy: Debug + 'static + Send + Sync {
     fn run_strategy(&self, context: &Context, initial_proposed_trade: &mut ProposedTrade);
 }

@@ -28,7 +28,7 @@ pub struct CSVReader {
     file_path: String,
     delimiter: char,
     fast_forward_minute_count: usize,
-    delay_ms: u64,
+    delay_ms: u64
 }
 
 impl CSVReader {
@@ -43,7 +43,7 @@ impl CSVReader {
             file_path: csv_reader_params.file_path,
             delimiter: csv_reader_params.delimiter,
             fast_forward_minute_count: csv_reader_params.fast_forward_minute_count,
-            delay_ms: csv_reader_params.delay_ms,
+            delay_ms: csv_reader_params.delay_ms
         }
     }
 
@@ -100,7 +100,7 @@ impl CSVReader {
                 parse_field!(record, "high"),
                 parse_field!(record, "low"),
                 parse_field!(record, "volume"),
-                parse_field!(record, "trades"),
+                parse_field!(record, "trades")
             );
 
             result.push(price);
@@ -151,7 +151,7 @@ impl CSVReader {
                 parse_field!(record, "high"),
                 parse_field!(record, "low"),
                 parse_field!(record, "volume"),
-                parse_field!(record, "trades"),
+                parse_field!(record, "trades")
             );
 
             // Normal streaming delay
