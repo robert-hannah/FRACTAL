@@ -22,6 +22,9 @@ use crate::trade_validation_council::members::{
 };
 
 
+/// Sanity check in regard to the overall market picture.
+/// Checks if we're betting against the market and any other factors which may affect the trade, 
+/// like news, Trump speeches, WWIII announcement etc etc.
 #[derive(Debug)]
 pub struct TradeValidationCouncil {
     council: Council
@@ -59,8 +62,7 @@ impl TradeValidationCouncil {
 
         // TODO: Consensus logic
         log::debug!(
-            "TradeValidationCouncil approved trade {} - \n\
-                    Consensus: {} APPROVED / {} REJECTED",
+            "TradeValidationCouncil approved trade {} - \n Consensus: {} APPROVED / {} REJECTED",
             proposed_trade.get_uid(),
             consensus.votes_for,
             consensus.votes_against

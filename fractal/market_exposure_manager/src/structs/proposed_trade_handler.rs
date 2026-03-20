@@ -5,11 +5,14 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::time::Duration;
 
 // Package
 use fractal_common::traits::trade::Trade;
 use fractal_common::messages::validated_trade::ValidatedTrade;
 use fractal_common::messages::proposed_trade::ProposedTrade;
+
+use tokio::time::Instant;
 
 // Local
 use crate::config::Councils;
@@ -36,16 +39,27 @@ impl ProposedTradeHandler {
         }
     }
 
-    pub fn run_cycle(&self, context: &Context, proposed_trade: &ProposedTrade) -> Option<ValidatedTrade> {
+    pub fn run_cycle(&self, context: &Context, proposed_trade: &ProposedTrade) -> (Option<ValidatedTrade>, Duration) {
+        let cycle_timer = Instant::now();
+
         if self.trade_validation_council.get_council_consensus(context, proposed_trade) {
-            let sizing_consensus = self.trade_sizing_council.get_council_consensus(
+            if let Some(sizing_consensus) = self.trade_sizing_council.get_council_consensus(
                 context, proposed_trade
-            );
-            log::info!("ProposedTrade ({}) approved! -> Building ValidatedTrade for execution", proposed_trade.get_uid());
-            Some(ProposedTradeHandler::build_validated_trade(proposed_trade, sizing_consensus))
+            ) {
+                let cycle_time = cycle_timer.elapsed();
+                log::info!("ProposedTrade ({}) approved! -> Building ValidatedTrade for execution", proposed_trade.get_uid());
+                (Some(ProposedTradeHandler::build_validated_trade(proposed_trade, sizing_consensus)), cycle_time)
+
+            } else {
+                let cycle_time = cycle_timer.elapsed();
+                log::warn!("ProposedTrade ({}) denied by sizing council.", proposed_trade.get_uid());
+                (None, cycle_time)
+            }
+
         } else {
-            log::info!("ProposedTrade ({}) denied", proposed_trade.get_uid());
-            None
+            let cycle_time = cycle_timer.elapsed();
+            log::info!("ProposedTrade ({}) denied by validation council.", proposed_trade.get_uid());
+            (None, cycle_time)
         }
     }
     

@@ -6,7 +6,7 @@
 
 // Standard
 use std::sync::Arc;
-
+use std::time::Duration;
 // Package
 use fractal_common::traits::trade::Trade;
 use fractal_common::messages::proposed_trade::ProposedTrade;
@@ -56,8 +56,8 @@ impl TradeAgentManager {
         }
     }
 
-    pub fn run_cycle(&self, context: &Context) -> (Vec<ProposedTrade>, Instant) {
-        let cycle_time = Instant::now();
+    pub fn run_cycle(&self, context: &Context) -> (Vec<ProposedTrade>, Duration) {
+        let cycle_timer = Instant::now();
         // This is literally peak rust, I am in awe.
         // Context is an immutable borrow, so no need to clone and unlimited copies
         // par_iter runs the loop concurrently with a super lightweight non-blocking multithread
@@ -68,7 +68,8 @@ impl TradeAgentManager {
             .filter_map(|agent| agent.run_agent(context))
             .collect::<Vec<ProposedTrade>>();
 
-        log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", cycle_time.elapsed());
+        let cycle_time = cycle_timer.elapsed();
+        log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", cycle_time);
         for proposed_trade in proposed_trades.iter() {
             log::info!(
                 "{}: Trade signal found! New proposed trade generated:\n UID: {}",

@@ -11,6 +11,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::messages::proposed_trade::ProposedTrade;
+use fractal_common::enums::component_name::ComponentName;
+use fractal_common::messages::status_update::StatusUpdate;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -167,17 +169,29 @@ impl Component {
         &self,
         proposed_trade: &ProposedTrade
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
-        if let Some(validated_trade) = self.proposed_trade_handler.run_cycle(
+
+        // Run MEM cycle
+        let (validated_trade, cycle_time) = self.proposed_trade_handler.run_cycle(
             &self.context, proposed_trade
-        ) {
-            Some(vec![
-                ClientBrokerMessage::new(
-                    vec!["MissionControl", "MarketProxy"],
-                    ContainerMessage::ValidatedTradeMsg(validated_trade.clone())
-                )
-            ])
-        } else {
-            None
+        );
+
+        // Extract validated trade if present
+        let mut messages = vec![];
+        if validated_trade.is_some() {
+            messages.push(ClientBrokerMessage::new(
+                vec!["MissionControl", "MarketProxy"],
+                ContainerMessage::ValidatedTradeMsg(validated_trade.unwrap())
+            ));
         }
+
+        // Create status update
+        let mut status_update = StatusUpdate::new(ComponentName::MarketExposureManager);
+        status_update.add_value_element("CycleTime".to_string(), cycle_time.as_secs_f32());
+
+        messages.push(ClientBrokerMessage::new(
+            vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status_update)
+        ));
+
+        Some(messages)
     }
 }

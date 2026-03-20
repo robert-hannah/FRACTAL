@@ -180,12 +180,11 @@ impl Component {
 
         // Create status update
         let mut status_update = StatusUpdate::new(ComponentName::SignalEngine);
-        status_update.add_value_element("CycleTime".to_string(), cycle_time.elapsed().as_secs_f32());
+        status_update.add_value_element("CycleTime".to_string(), cycle_time.as_secs_f32());
 
         messages.push(ClientBrokerMessage::new(
             vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status_update)
-            )
-        );
+        ));
 
         Some(messages)
     }

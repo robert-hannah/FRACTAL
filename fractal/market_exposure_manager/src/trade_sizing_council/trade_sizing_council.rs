@@ -22,6 +22,9 @@ use crate::trade_sizing_council::members::{
 };
 
 
+/// Decides on how much capital to allocate to a given trade.
+/// This will take into account the degree of risk, current exposure to the market and how much 
+///  capital is available.
 #[derive(Debug)]
 pub struct TradeSizingCouncil {
     council: Council
@@ -51,7 +54,7 @@ impl TradeSizingCouncil {
 
     /// I think the intention for this will be to return the value assigned to the trade
     /// As in the size of the trade in GBP
-    pub fn get_council_consensus(&self, context: &Context, proposed_trade: &ProposedTrade) -> f32 {
+    pub fn get_council_consensus(&self, context: &Context, proposed_trade: &ProposedTrade) -> Option<f32> {
         let consensus: CouncilConsensus = self.council.request_council_consensus(
             context, proposed_trade
         );
@@ -64,9 +67,9 @@ impl TradeSizingCouncil {
 
         // TODO: Consensus logic
         if consensus.median_value > 0.0 {
-            consensus.mean_value
+            Some(consensus.mean_value)
         } else {
-            0.0
+            None
         }
     }
 }
