@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 // Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2025 Robert Hannah - All rights reserved.
+// Ⓒ 2026 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::enums::component_name::ComponentName;
+use fractal_common::messages::status_update::StatusUpdate;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -165,22 +167,26 @@ impl Component {
         };
 
         // Run agent cycles and collect trades (if any)
-        let results = self.trade_agent_manager.run_cycle(context);
-        if results.len() > 0 {
-            let messages = results
-                .into_iter()
-                .map(|proposed_trade| {
-                    ClientBrokerMessage::new(
-                        vec!["MarketExposureManager"],
-                        ContainerMessage::ProposedTradeMsg(proposed_trade)
-                    )
-                })
-                .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
+        let (results, cycle_time) = self.trade_agent_manager.run_cycle(context);
+        let mut messages = results
+            .into_iter()
+            .map(|proposed_trade| {
+                ClientBrokerMessage::new(
+                    vec!["MarketExposureManager"],
+                    ContainerMessage::ProposedTradeMsg(proposed_trade)
+                )
+            })
+            .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
 
-            Some(messages)
-        } else {
-            // No trades generated from this cycle
-            None
-        }
+        // Create status update
+        let mut status_update = StatusUpdate::new(ComponentName::SignalEngine);
+        status_update.add_value_element("CycleTime".to_string(), cycle_time.elapsed().as_secs_f32());
+
+        messages.push(ClientBrokerMessage::new(
+            vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status_update)
+            )
+        );
+
+        Some(messages)
     }
 }

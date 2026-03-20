@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 // Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2025 Robert Hannah - All rights reserved.
+// Ⓒ 2026 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
@@ -56,8 +56,8 @@ impl TradeAgentManager {
         }
     }
 
-    pub fn run_cycle(&self, context: &Context) -> Vec<ProposedTrade> {
-        let start = Instant::now();
+    pub fn run_cycle(&self, context: &Context) -> (Vec<ProposedTrade>, Instant) {
+        let cycle_time = Instant::now();
         // This is literally peak rust, I am in awe.
         // Context is an immutable borrow, so no need to clone and unlimited copies
         // par_iter runs the loop concurrently with a super lightweight non-blocking multithread
@@ -68,16 +68,15 @@ impl TradeAgentManager {
             .filter_map(|agent| agent.run_agent(context))
             .collect::<Vec<ProposedTrade>>();
 
-        log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", start.elapsed());
+        log::debug!("TradeAgentManager successfully ran all TradeAgents in {:?}", cycle_time.elapsed());
         for proposed_trade in proposed_trades.iter() {
             log::info!(
-                "{}: Trade signal found! New proposed trade generated:\n\
-                        UID: {}",
+                "{}: Trade signal found! New proposed trade generated:\n UID: {}",
                 proposed_trade.get_signal_agent_name(),
                 proposed_trade.get_uid()
             );
         }
 
-        proposed_trades
+        (proposed_trades, cycle_time)
     }
 }

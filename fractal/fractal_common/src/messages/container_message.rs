@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 // Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2025 Robert Hannah - All rights reserved.
+// Ⓒ 2026 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
@@ -18,7 +18,8 @@ use crate::messages::{
     proposed_trade::ProposedTrade,
     validated_trade::ValidatedTrade,
     account_data_context::AccountDataContext,
-    trade_overview_context::TradeOverviewContext
+    trade_overview_context::TradeOverviewContext,
+    status_update::StatusUpdate
 };
 
 // This will be the message sent between containers
@@ -35,7 +36,8 @@ pub enum ContainerMessage {
     ProposedTradeMsg(ProposedTrade),
     ValidatedTradeMsg(ValidatedTrade),
     AccountDataContextMsg(AccountDataContext),
-    TradeOverviewContextMsg(TradeOverviewContext)
+    TradeOverviewContextMsg(TradeOverviewContext),
+    StatusUpdateMsg(StatusUpdate)
     // Add more messages as needed
 }
 

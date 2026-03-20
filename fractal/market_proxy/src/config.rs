@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 // Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2025 Robert Hannah - All rights reserved.
+// Ⓒ 2026 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
@@ -17,7 +17,7 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct Config {
     pub container: ContainerID,
-    pub logging: Logging,
+    pub logging: Logging
 }
 
 #[derive(Debug, Deserialize)]
@@ -25,12 +25,12 @@ pub struct ContainerID {
     pub name: String,
     pub version: String,
     pub version_title: String,
-    pub software_collection: String,
+    pub software_collection: String
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Logging {
-    pub level: String,
+    pub level: String
 }
 
 // Traits

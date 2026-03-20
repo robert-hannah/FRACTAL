@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 // Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
-// Ⓒ 2025 Robert Hannah - All rights reserved.
+// Ⓒ 2026 Robert Hannah - All rights reserved.
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
@@ -17,7 +17,8 @@ use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
 #[derive(Debug, Clone)]
 pub struct Context {
     // Simple for now, leaving room for expansion
-    market_data_context: MarketDataContext
+    market_data_context: MarketDataContext,
+    
 }
 
 #[allow(dead_code)]
