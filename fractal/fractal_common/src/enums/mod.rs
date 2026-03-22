@@ -10,3 +10,4 @@ pub mod ohlc;
 pub mod ticker;
 pub mod timescale;
 pub mod trade_direction;
+pub mod trade_state;

@@ -11,6 +11,7 @@ use std::time::Duration;
 use fractal_common::traits::trade::Trade;
 use fractal_common::messages::validated_trade::ValidatedTrade;
 use fractal_common::messages::proposed_trade::ProposedTrade;
+use fractal_common::enums::trade_state::TradeState;
 
 use tokio::time::Instant;
 
@@ -67,7 +68,11 @@ impl ProposedTradeHandler {
         ValidatedTrade::new(
             true,
             sizing_consensus,
-            proposed_trade
+            0f32,
+            proposed_trade,
+            TradeState::Pending,
+            0f32,
+            0f32
         )
     }
 }

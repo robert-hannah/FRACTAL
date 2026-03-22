@@ -6,6 +6,7 @@
 
 pub mod account_data_context;
 pub mod container_message;
+pub mod executed_trades_update;
 pub mod feature_set;
 pub mod feature_set_registry;
 pub mod market_data_context;
@@ -16,4 +17,3 @@ pub mod proposed_trade;
 pub mod status_update;
 pub mod trade_overview_context;
 pub mod validated_trade;
-mod executed_trades_update;

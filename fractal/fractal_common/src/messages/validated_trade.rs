@@ -11,8 +11,11 @@ use std::fmt::Debug;
 use serde::{Deserialize, Serialize};
 
 // Local
-use crate::enums::ticker::Ticker;
-use crate::enums::trade_direction::TradeDirection;
+use crate::enums::{
+    ticker::Ticker,
+    trade_direction::TradeDirection,
+    trade_state::TradeState
+};
 use crate::messages::proposed_trade::ProposedTrade;
 use crate::structs::uid::UID;
 use crate::traits::trade::Trade;
@@ -21,9 +24,13 @@ use crate::utilities::time_utilities::get_current_epoch_time_ms;
 
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct ValidatedTrade {
+    // Trade identification
     uid: UID,
     is_valid: bool,
+
+    // Trade details
     trade_size_value: f32,
+    trade_size_with_leverage_value: f32,
     time_of_candle_ms: u64,         // Time on the candle
     time_of_signal_ms: u64,         // Time of proposed trade signal
     time_of_validation_ms: u64,     // Time trade was marked for execution
@@ -35,7 +42,12 @@ pub struct ValidatedTrade {
     take_profit_value: f32,
     take_profit_percentage: f32,
     risk_reward_ratio: f32,
-    signal_agent_name: String
+    signal_agent_name: String,
+
+    // Trade status
+    trade_state: TradeState,
+    trade_result_value: f32,
+    trade_result_percentage: f32
 }
 
 impl Debug for ValidatedTrade {
@@ -69,12 +81,17 @@ impl ValidatedTrade {
     pub fn new(
         is_valid: bool,
         trade_size_value: f32,
-        proposed_trade: &ProposedTrade
+        trade_size_with_leverage_value: f32,
+        proposed_trade: &ProposedTrade,
+        trade_state: TradeState,
+        trade_result_value: f32,
+        trade_result_percentage: f32
     ) -> Self {
         Self {
             uid: proposed_trade.get_uid(),
             is_valid,
             trade_size_value,
+            trade_size_with_leverage_value,
             time_of_candle_ms: proposed_trade.get_time_of_candle_ms(),
             time_of_signal_ms: proposed_trade.get_time_of_signal_ms(),
             time_of_validation_ms: get_current_epoch_time_ms(),
@@ -86,7 +103,10 @@ impl ValidatedTrade {
             take_profit_value: proposed_trade.get_take_profit_value(),
             take_profit_percentage: proposed_trade.get_take_profit_percentage(),
             risk_reward_ratio: proposed_trade.get_risk_reward_ratio(),
-            signal_agent_name: proposed_trade.get_signal_agent_name().to_string()
+            signal_agent_name: proposed_trade.get_signal_agent_name().to_string(),
+            trade_state,
+            trade_result_value,
+            trade_result_percentage
         }
     }
 
@@ -111,6 +131,18 @@ impl ValidatedTrade {
     pub fn get_price_drift(&self, current_price: f32) -> f32 {
         // Positive if we are over the target price, negative if we are under
         current_price - self.target_entry_price
+    }
+    
+    pub fn get_trade_state(&self) -> TradeState {
+        self.trade_state
+    }
+    
+    pub fn get_trade_result_value(&self) -> f32 {
+        self.trade_result_value
+    }
+    
+    pub fn get_trade_result_percentage(&self) -> f32 {
+        self.trade_result_percentage
     }
 }
 
