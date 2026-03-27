@@ -24,8 +24,7 @@ pub struct Context {
     max_context_timestamp_spread_ms: u64,
     market_data_context: Option<MarketDataContext>,
     account_data: Option<AccountDataContext>,
-    trade_overview: Option<TradeOverviewContext>,
-    all_trades_active_or_pending_count: Option<u16>  // This will be used to log trades before they make it to MarketProxy to try to prevent overtrading. How will work I don't know yet.
+    trade_overview: Option<TradeOverviewContext>
 }
 
 #[allow(dead_code)]
@@ -35,8 +34,7 @@ impl Context {
             max_context_timestamp_spread_ms,
             market_data_context: None,
             account_data: None,
-            trade_overview: None,
-            all_trades_active_or_pending_count: None
+            trade_overview: None
         }
     }
 
@@ -81,9 +79,6 @@ impl Context {
     pub fn get_trade_overview(&self) -> Option<&TradeOverviewContext> {
         self.trade_overview.as_ref()
     }
-    pub fn get_all_trades_active_or_pending_count(&self) -> Option<u16> {
-        self.all_trades_active_or_pending_count.as_ref().cloned()
-    }
 
     // Setters
     pub fn set_market_data_context(&mut self, mdc: MarketDataContext) {
@@ -97,8 +92,5 @@ impl Context {
     pub fn set_trade_overview(&mut self, trade_overview: TradeOverviewContext) {
         log::debug!("Received TradeOverviewContext");
         self.trade_overview = Some(trade_overview);
-    }
-    pub fn set_all_trades_active_or_pending_count(&mut self, count: u16) {
-        self.all_trades_active_or_pending_count = Some(count);
     }
 }

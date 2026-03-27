@@ -34,9 +34,14 @@ fn create_dummy_account_data_context() -> AccountDataContext {
     AccountDataContext::new(
         10000.0,
         5000.0,
-        5000.0,
-        80.0,
-        1.0
+        4.5,
+        5000.0 * 4.5,
+        10000.0,
+        0.02,
+        1.0,
+        2.0,
+        3.0,
+        4.0
     )
 }
 

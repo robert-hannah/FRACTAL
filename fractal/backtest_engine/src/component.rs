@@ -291,7 +291,12 @@ impl Component {
                     account_value_available,
                     account_value_in_trades_including_margin,
                     margin_call_percentage,
-                    current_leverage
+                    current_leverage,
+                    4.2,
+                    43.23,
+                    0.02,
+                    0.1,
+                    0.6
                 );
 
                 add_to_tx_with_retry(

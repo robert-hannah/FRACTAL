@@ -35,9 +35,14 @@ fn create_dummy_account_data_context() -> AccountDataContext {
     AccountDataContext::new(
         10000.0,
         5000.0,
-        5000.0,
-        80.0,
-        1.0
+        4.5,
+        5000.0 * 4.5,
+        10000.0,
+        0.02,
+        1.0,
+        2.0,
+        3.0,
+        4.0
     )
 }
 
@@ -99,11 +104,6 @@ fn test_getters_and_setters() {
     assert!(trade_overview.is_some());
     assert_eq!(trade_overview.unwrap().get_active_trade_count(), 2);
     assert!(context.get_trade_overview_timestamp_ms().is_some());
-
-    // --- Primitive Fields ---
-    assert!(context.get_all_trades_active_or_pending_count().is_none());
-    context.set_all_trades_active_or_pending_count(5);
-    assert_eq!(context.get_all_trades_active_or_pending_count(), Some(5));
 }
 
 #[test]

@@ -87,10 +87,15 @@ pub fn account_data_to_py_dict<'py>(
     let full_python_dict = PyDict::new_bound(py);
     full_python_dict.set_item("total_account_value", account_data_context.get_total_account_value()).unwrap();
     full_python_dict.set_item("account_value_available", account_data_context.get_account_value_available()).unwrap();
-    full_python_dict.set_item("account_value_in_trades_excluding_margin", account_data_context.get_account_value_in_trades_excluding_margin()).unwrap();
-    full_python_dict.set_item("account_value_in_trades_including_margin", account_data_context.get_account_value_in_trades_including_margin()).unwrap();
-    full_python_dict.set_item("margin_call_percentage", account_data_context.get_margin_call_percentage()).unwrap();
+    full_python_dict.set_item("capital_deployed", account_data_context.get_capital_deployed()).unwrap();
     full_python_dict.set_item("current_leverage", account_data_context.get_current_leverage()).unwrap();
+    full_python_dict.set_item("full_notional_exposure", account_data_context.get_full_notional_exposure()).unwrap();
+    full_python_dict.set_item("equity", account_data_context.get_equity()).unwrap();
+    full_python_dict.set_item("margin_rate", account_data_context.get_margin_rate()).unwrap();
+    full_python_dict.set_item("unrealised_pnl", account_data_context.get_unrealised_pnl()).unwrap();
+    full_python_dict.set_item("used_margin", account_data_context.get_used_margin()).unwrap();
+    full_python_dict.set_item("margin_level", account_data_context.get_margin_level()).unwrap();
+    full_python_dict.set_item("margin_call_level", account_data_context.get_margin_call_level()).unwrap();
     full_python_dict
 }
 
@@ -107,5 +112,10 @@ pub fn trade_overview_to_py_dict<'py>(
     full_python_dict.set_item("long_trades_active_or_pending_count", trade_overview_context.get_long_trades_active_or_pending_count()).unwrap();
     full_python_dict.set_item("short_trades_active_or_pending_count", trade_overview_context.get_short_trades_active_or_pending_count()).unwrap();
     full_python_dict.set_item("all_trades_active_or_pending_count", trade_overview_context.get_all_trades_active_or_pending_count()).unwrap();
+    full_python_dict.set_item("total_runtime_realised_pnl", trade_overview_context.get_total_runtime_realised_pnl()).unwrap();
+    full_python_dict.set_item("best_trade_pnl", trade_overview_context.get_best_trade_pnl()).unwrap();
+    full_python_dict.set_item("worst_trade_pnl", trade_overview_context.get_worst_trade_pnl()).unwrap();
+    full_python_dict.set_item("win_rate", trade_overview_context.get_win_rate()).unwrap();
+    full_python_dict.set_item("closed_trade_count", trade_overview_context.get_closed_trade_count()).unwrap();
     full_python_dict
 }
