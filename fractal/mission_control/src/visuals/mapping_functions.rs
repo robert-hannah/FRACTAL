@@ -11,10 +11,12 @@ use fractal_common::messages::{
     price_series_registry::PriceSeriesRegistry,
     feature_set_registry::FeatureSetRegistry,
     account_data_context::AccountDataContext,
-    trade_overview_context::TradeOverviewContext
+    trade_overview_context::TradeOverviewContext,
+    executed_trades_update::ExecutedTradesUpdate
 };
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::enums::ohlc::OHLC;
+use fractal_common::traits::trade::Trade;
 
 use pyo3::prelude::*;
 use pyo3::{Python, Bound};
@@ -86,8 +88,8 @@ pub fn account_data_to_py_dict<'py>(
     py: Python<'py>
 ) -> Bound<'py, PyDict> {
     let full_python_dict = PyDict::new_bound(py);
-    full_python_dict.set_item("total_account_value", account_data_context.get_total_account_value()).unwrap();
-    full_python_dict.set_item("account_value_available", account_data_context.get_account_value_available()).unwrap();
+    full_python_dict.set_item("total_account_value", account_data_context.get_capital_total_value()).unwrap();
+    full_python_dict.set_item("account_value_available", account_data_context.get_capital_available()).unwrap();
     full_python_dict.set_item("capital_deployed", account_data_context.get_capital_deployed()).unwrap();
     full_python_dict.set_item("current_leverage", account_data_context.get_current_leverage()).unwrap();
     full_python_dict.set_item("full_notional_exposure", account_data_context.get_full_notional_exposure()).unwrap();
@@ -98,6 +100,42 @@ pub fn account_data_to_py_dict<'py>(
     full_python_dict.set_item("margin_level", account_data_context.get_margin_level()).unwrap();
     full_python_dict.set_item("margin_call_level", account_data_context.get_margin_call_level()).unwrap();
     full_python_dict
+}
+
+pub fn executed_trades_to_py_list<'py>(
+    update: &ExecutedTradesUpdate,
+    py: Python<'py>
+) -> Bound<'py, PyList> {
+    let all_trades = update
+        .get_live_trades()
+        .iter()
+        .chain(update.get_recently_closed_trades().iter());
+
+    let trade_dicts: Vec<Bound<'py, PyDict>> = all_trades.map(|trade| {
+        let d = PyDict::new_bound(py);
+        d.set_item("uid",                           format!("{}", trade.get_uid())).unwrap();
+        d.set_item("is_valid",                      trade.get_is_valid()).unwrap();
+        d.set_item("trade_size_value",              trade.get_trade_size_value()).unwrap();
+        d.set_item("trade_size_with_leverage_value",trade.get_trade_size_with_leverage_value()).unwrap();
+        d.set_item("time_of_candle_ms",             trade.get_time_of_candle_ms()).unwrap();
+        d.set_item("time_of_signal_ms",             trade.get_time_of_signal_ms()).unwrap();
+        d.set_item("time_of_validation_ms",         trade.get_time_of_validation_ms()).unwrap();
+        d.set_item("ticker",                        trade.get_ticker().to_string()).unwrap();
+        d.set_item("trade_direction",               trade.get_trade_direction().to_string(false)).unwrap();
+        d.set_item("target_entry_price",            trade.get_target_entry_price()).unwrap();
+        d.set_item("stop_loss_value",               trade.get_stop_loss_value()).unwrap();
+        d.set_item("stop_loss_percentage",          trade.get_stop_loss_percentage()).unwrap();
+        d.set_item("take_profit_value",             trade.get_take_profit_value()).unwrap();
+        d.set_item("take_profit_percentage",        trade.get_take_profit_percentage()).unwrap();
+        d.set_item("risk_reward_ratio",             trade.get_risk_reward_ratio()).unwrap();
+        d.set_item("signal_agent_name",             trade.get_signal_agent_name()).unwrap();
+        d.set_item("trade_state",                   trade.get_trade_state().to_string()).unwrap();
+        d.set_item("trade_result_value",            trade.get_trade_result_value()).unwrap();
+        d.set_item("trade_result_percentage",       trade.get_trade_result_percentage()).unwrap();
+        d
+    }).collect();
+
+    PyList::new_bound(py, trade_dicts)
 }
 
 pub fn trade_overview_to_py_dict<'py>(

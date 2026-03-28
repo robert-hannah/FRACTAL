@@ -63,7 +63,8 @@ impl LogLevel for Config {
 // Component configuration
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Component {
-    pub csv_reader_params: CSVReaderParams
+    pub csv_reader_params: CSVReaderParams,
+    pub trading_desk_params: TradingDeskParams,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -73,4 +74,13 @@ pub struct CSVReaderParams {
     pub fast_forward: bool,
     pub fast_forward_minute_count: usize,
     pub delay_ms: u64
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct TradingDeskParams {
+    pub starting_capital: f32,
+    pub leverage: f32,
+    pub margin_rate: f32,
+    pub margin_call_level: f32,
+    pub active_ticker: String,      // Must match a known Ticker variant, e.g. "BTCUSD"
 }

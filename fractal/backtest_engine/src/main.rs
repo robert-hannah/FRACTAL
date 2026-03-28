@@ -8,6 +8,7 @@
 mod component;
 mod config;
 mod interfaces;
+mod simulation;
 
 // Standard
 use std::sync::Arc as StdArc;

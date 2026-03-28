@@ -12,7 +12,9 @@ use fractal_common::messages::{
     market_data_context::MarketDataContext,
     price_series_registry::PriceSeriesRegistry,
     account_data_context::AccountDataContext,
-    trade_overview_context::TradeOverviewContext
+    trade_overview_context::TradeOverviewContext,
+    executed_trades_update::ExecutedTradesUpdate,
+    validated_trade::ValidatedTrade
 };
 
 // Local
@@ -25,6 +27,7 @@ pub struct Context {
     market_data_context: Option<MarketDataContext>,
     account_data: Option<AccountDataContext>,
     trade_overview: Option<TradeOverviewContext>,
+    executed_trades_update: Option<ExecutedTradesUpdate>,
     runtime_metrics: RuntimeMetrics
 }
 
@@ -35,6 +38,7 @@ impl Context {
             market_data_context: None,
             account_data: None,
             trade_overview: None,
+            executed_trades_update: None,
             runtime_metrics: RuntimeMetrics::new()
         }
     }
@@ -61,6 +65,9 @@ impl Context {
     pub fn get_trade_overview(&self) -> Option<&TradeOverviewContext> {
         self.trade_overview.as_ref()
     }
+    pub fn get_executed_trades_update(&self) -> Option<&ExecutedTradesUpdate> {
+        self.executed_trades_update.as_ref()
+    }
     pub fn get_runtime_metrics(&self) -> &RuntimeMetrics {
         &self.runtime_metrics
     }
@@ -77,5 +84,14 @@ impl Context {
     pub fn set_trade_overview(&mut self, trade_overview: TradeOverviewContext) {
         log::debug!("Received TradeOverviewContext");
         self.trade_overview = Some(trade_overview);
+    }
+    pub fn set_executed_trades_update(&mut self, update: ExecutedTradesUpdate) {
+        log::debug!("Received ExecutedTradesUpdate");
+        self.executed_trades_update = Some(update);
+    }
+
+    /// Feed a closed trade into RuntimeMetrics.
+    pub fn process_closed_trade(&mut self, trade: ValidatedTrade) {
+        self.runtime_metrics.trade_close_update(trade);
     }
 }

@@ -1,0 +1,241 @@
+FRACTAL Introduction
+====================
+
+FRACTAL - Framework for Real-time Autonomous Crypto Trading and Adaptive Learning
+
+Currently there are no live algorithms or smart trading logic in place - this is the framework/infrastructure.
+No live exchange connections are wired up yet; backtesting uses historical CSV data.
+
+=== REPOSITORY LAYOUT ===
+
+/home/rob/Desktop/Projects/FRACTAL/ACT3/
+  fractal/                        <- Rust workspace root
+    Cargo.toml                    <- Workspace manifest (edition 2024)
+    backtest_engine/
+    data_orchestrator/
+    fractal_common/               <- Shared types/traits library
+    market_exposure_manager/
+    market_proxy/
+    mission_control/
+    signal_engine/
+  build_run_all_linux_backtest.sh <- Builds all crates, launches each in a terminal window (backtest mode)
+  build_run_all_linux_production.sh
+  build_run_all_mac_os.sh
+  FRACTAL Introduction             <- This file
+
+
+=== COMPONENTS ===
+
+--- MarketProxy ---
+Crate: market_proxy
+Role: Exchange interface. Executes validated trades, receives live price data and account data.
+      Currently minimal - placeholder for future exchange (e.g. Kraken) integration.
+Key files: src/main.rs, src/component.rs, src/config.rs
+
+--- DataOrchestrator ---
+Crate: data_orchestrator
+Role: Data processing pipeline. Receives raw prices, validates them, maintains price history
+      (up to 250 candles per timescale), computes technical indicators (SMA, EMA, MACD, RSI),
+      and publishes MarketDataContextMsg downstream.
+Key files: src/component.rs, src/data_processing/, src/features/
+Config: config/configuration.xml (active tickers, timescales, feature parameters, validation thresholds)
+Active tickers: BTCUSD, ETHUSD, LTCUSD, XRPUSD
+Timescales: M1, M5, M15, M30, H1, H4
+Max candle history: 250 candles per timescale
+Series sent downstream: 32 candles (SERIES_LENGTH constant)
+
+--- SignalEngine (called SignalGenerator in the design docs) ---
+Crate: signal_engine
+Role: Runs TradeAgents in parallel (Rayon par_iter) against MarketDataContext to produce ProposedTrades
+      with entry price, stop loss, take profit, and risk/reward ratio.
+Key files: src/component.rs, src/trade_agent_management/, src/structs/
+Trade agents: MockAgentOne, MockAgentTwo (placeholder agents, real strategies to be added)
+Trait: TradeAgent { run_agent(&context) -> Option<ProposedTrade> }
+Output: ProposedTradeMsg
+
+--- MarketExposureManager ---
+Crate: market_exposure_manager
+Role: Takes a ProposedTrade and runs it through two councils:
+      1. TradeValidationCouncil - votes approve/reject on the trade
+      2. TradeSizingCouncil - votes on position size / capital allocation
+      Uses a Council pattern: each council has members that each cast a CouncilMemberVote;
+      VoteMediator aggregates into CouncilConsensus (votes_for vs votes_against).
+Key files: src/component.rs, src/trade_validation_council/, src/trade_sizing_council/
+Council members: MockMemberOne, MockMemberTwo (placeholder, real logic to be added)
+Trait: CouncilMember { request_vote(&context, &proposed_trade) -> CouncilMemberVote }
+Context holds: MarketDataContext + AccountDataContext + TradeOverviewContext
+Output: ValidatedTradeMsg
+
+--- MissionControl ---
+Crate: mission_control
+Role: System overseer - receives all message types, tracks runtime metrics, runs the PyGame visualiser.
+Key files: src/component.rs, src/structs/runtime_metrics.rs, src/visuals/real_time_visualiser.rs
+Visualiser: Python/PyGame via PyO3 (can be toggled on/off with run_visualiser flag in config)
+Runtime metrics tracked:
+  - total_runtime_realised_pnl
+  - best_trade_pnl / worst_trade_pnl
+  - closed_trade_count
+  - won_trades / win_rate
+
+--- BacktestEngine ---
+Crate: backtest_engine
+Role: Replaces MarketProxy in backtest mode. Reads historical price CSVs and feeds synthetic
+      RawPriceMsg, AccountDataContextMsg, and TradeOverviewContextMsg into the pipeline.
+Key files: src/component.rs, src/interfaces/csv_reader.rs
+
+
+=== SHARED LIBRARY: fractal_common ===
+
+Crate: fractal_common (v0.2.0)
+All components depend on this.
+
+-- Enums --
+ComponentName: BacktestEngine, DataOrchestrator, SignalEngine, MarketExposureManager, MissionControl, MarketProxy
+Ticker: BTCUSD, ETHUSD, LTCUSD, XRPUSD
+Timescale: M1(60s), M5(300s), M15(900s), M30(1800s), H1(3600s), H4(14400s)
+TradeDirection: Hold, Long, Short
+TradeState: Pending, Open, Closed, Abandoned
+FeatureType: SMA, EMA, MACD, RSI
+OHLC: Open, Close, High, Low, Volume
+
+-- ContainerMessage (the top-level message enum over the wire) --
+  ContainerDirectiveMsg(ContainerDirective)   <- Shutdown, SystemShutdown, RetryAllConnections
+  ComponentDirectiveMsg(ComponentDirective)   <- SetToActive, SetToDormant, WriteToFile
+  RawPriceMsg(Price)
+  RawPriceBatchMsg(Vec<Price>)
+  MarketDataContextMsg(MarketDataContext)
+  ProposedTradeMsg(ProposedTrade)
+  ValidatedTradeMsg(ValidatedTrade)
+  AccountDataContextMsg(AccountDataContext)
+  TradeOverviewContextMsg(TradeOverviewContext)
+  StatusUpdateMsg(StatusUpdate)
+
+-- Key Structs --
+
+Price
+  fields: timestamp_ms, open, close, high, low, volume, trades, is_valid
+  methods: get(OHLC), set(OHLC), round_down_timestamp()
+
+PriceSeries  (array of exactly SERIES_LENGTH=32 Price objects, stack-allocated)
+  fields: prices: [Price; 32], timescale, newest_timestamp_ms, oldest_timestamp_ms
+
+PriceSeriesRegistry
+  fields: HashMap<Timescale, PriceSeries>, is_valid, timestamp_ms
+  one registry per ticker; sent inside MarketDataContext
+
+FeatureSet
+  fields: HashMap<FeatureName, HashMap<ElementName, [f32; 32]>>
+  e.g. "MACD" -> {"macd_line": [...], "signal_line": [...], "histogram": [...]}
+
+FeatureSetRegistry
+  fields: HashMap<Timescale, FeatureSet>
+
+MarketDataContext
+  fields: timestamp_ms, price_series_registry: PriceSeriesRegistry, feature_set_registry: FeatureSetRegistry
+  broadcast to: SignalEngine, MarketExposureManager, MissionControl
+
+ProposedTrade
+  fields: uid (UID), time_of_candle_ms, time_of_signal_ms, ticker, trade_direction,
+          target_entry_price, stop_loss_value, stop_loss_percentage,
+          take_profit_value, take_profit_percentage, risk_reward_ratio, signal_agent_name
+
+ValidatedTrade  (extends ProposedTrade)
+  adds: is_valid, trade_size_value, trade_size_with_leverage_value,
+        time_of_validation_ms, trade_state, trade_result_value, trade_result_percentage
+
+AccountDataContext
+  fields: total_account_value, account_value_available, capital_deployed, current_leverage,
+          full_notional_exposure, equity, margin_rate, unrealised_pnl, used_margin,
+          margin_level, margin_call_level
+
+TradeOverviewContext
+  fields: value_in_active_trades, active_trade_count,
+          value_in_pending_trades, pending_trade_count,
+          long_trades_active_or_pending_count, short_trades_active_or_pending_count
+
+UID  (trade unique identifier)
+  format: "BTCUSD-L-0001"  (ticker - direction initial - counter)
+
+-- Traits --
+
+Trade (common interface for ProposedTrade and ValidatedTrade)
+  get_uid(), get_ticker(), get_trade_direction(), get_target_entry_price(),
+  get_stop_loss_value(), get_take_profit_value(), get_risk_reward_ratio(),
+  get_signal_agent_name(), get_time_of_candle_ms()
+
+-- Constants --
+SERIES_LENGTH = 32        (candles per PriceSeries sent downstream)
+MAX_CANDLE_HISTORY = 250  (candles kept in DataOrchestrator history per timescale)
+
+
+=== MESSAGE FLOW (DATA PIPELINE) ===
+
+BacktestEngine (or MarketProxy in production)
+    |
+    | RawPriceMsg / RawPriceBatchMsg
+    v
+DataOrchestrator  (validates, builds history, computes features)
+    |
+    | MarketDataContextMsg
+    v
+  +-----------------------+
+  |                       |
+  v                       v
+SignalEngine         MissionControl  (also receives all other message types)
+  |
+  | ProposedTradeMsg
+  v
+MarketExposureManager
+  |
+  | ValidatedTradeMsg
+  v
+MarketProxy  (executes trade on exchange - future)
+  |
+  | AccountDataContextMsg + TradeOverviewContextMsg
+  v
+MissionControl / MarketExposureManager  (for context updates)
+
+
+=== NETWORKING ===
+
+Transport: Hyperion framework (custom async TCP messaging layer) + Tokio MPSC channels internally
+Each component runs as a separate OS process.
+Network addresses defined in each component's config/network_topology.xml.
+Example addresses:
+  MissionControl:        127.0.0.1:50500
+  MarketProxy:           127.0.0.1:50501
+  DataOrchestrator:      127.0.0.1:50502
+  SignalEngine:          127.0.0.1:50503
+  MarketExposureManager: 127.0.0.1:50504
+
+
+=== BUILD & RUN ===
+
+All components built with: cargo build --release -p <crate_name>
+Backtest launch script compiles all packages and opens each in a separate terminal window.
+Requires: cargo, Python (for PyO3/visualiser), wmctrl (Linux window management).
+
+Component directive states:
+  SetToActive   - component processes incoming messages
+  SetToDormant  - component ignores messages
+  WriteToFile   - component writes current state to disk
+
+
+=== CONCURRENCY MODEL ===
+
+Each component: single Tokio async runtime
+SignalEngine agents: Rayon par_iter (parallel across TradeAgents)
+MarketExposureManager council votes: Rayon par_iter (parallel across CouncilMembers)
+Context structs passed as immutable borrows -> safe concurrent read access
+All messages: serde Serialize/Deserialize (JSON optional for registry logging)
+
+
+=== CURRENT STATE (as of 2026-03-28) ===
+
+- Full framework scaffolding complete
+- All 5 components + BacktestEngine build and communicate
+- MissionControl PyGame visualiser working (primitive)
+- No real trading algorithms implemented (all agents/council members are Mocks)
+- No live exchange connection (MarketProxy is a stub)
+- BacktestEngine reads CSV historical data for testing
+- RuntimeMetrics tracking in MissionControl in progress

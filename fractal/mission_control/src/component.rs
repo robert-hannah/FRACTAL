@@ -163,6 +163,16 @@ impl Component {
                     visualiser.update(&self.context);
                 }
             }
+            ContainerMessage::ExecutedTradesUpdateMsg(update) => {
+                // Feed any closed trades into RuntimeMetrics before storing
+                for trade in update.get_recently_closed_trades().clone() {
+                    self.context.process_closed_trade(trade);
+                }
+                self.context.set_executed_trades_update(update);
+                if let Some(visualiser) = &mut self.visualiser {
+                    visualiser.update(&self.context);
+                }
+            }
             ContainerMessage::ValidatedTradeMsg(validated_trade) => {
                 log::info!(
                     "{} received a validated trade at {}:\n{:?}",

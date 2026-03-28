@@ -9,7 +9,7 @@ use std::env;
 
 // Package
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyDict, PyList};
 
 // Local
 use crate::structs::context::Context;
@@ -17,7 +17,8 @@ use crate::visuals::mapping_functions::{
     price_series_to_py_dict,
     feature_series_to_py_dict,
     account_data_to_py_dict,
-    trade_overview_to_py_dict
+    trade_overview_to_py_dict,
+    executed_trades_to_py_list
 };
 
 
@@ -95,7 +96,10 @@ impl RealTimeVisualiser {
                 None => PyDict::new_bound(py),
             };
 
-            let trade_log = PyDict::new_bound(py);
+            let trade_log = match context.get_executed_trades_update() {
+                Some(update) => executed_trades_to_py_list(update, py),
+                None => PyList::empty_bound(py),
+            };
 
             self.controller.getattr(py, "update_data")
                 .unwrap()

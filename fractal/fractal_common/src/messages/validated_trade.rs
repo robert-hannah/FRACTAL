@@ -113,9 +113,17 @@ impl ValidatedTrade {
     pub fn get_is_valid(&self) -> bool {
         self.is_valid
     }
-    
+
     pub fn get_trade_size_value(&self) -> f32 {
         self.trade_size_value
+    }
+
+    pub fn get_trade_size_with_leverage_value(&self) -> f32 {
+        self.trade_size_with_leverage_value
+    }
+
+    pub fn get_time_of_validation_ms(&self) -> u64 {
+        self.time_of_validation_ms
     }
 
     pub fn get_time_from_trade_signal(&self) -> u64 {
@@ -143,6 +151,18 @@ impl ValidatedTrade {
     
     pub fn get_trade_result_percentage(&self) -> f32 {
         self.trade_result_percentage
+    }
+
+    pub fn set_trade_state(&mut self, state: TradeState) {
+        self.trade_state = state;
+    }
+
+    pub fn set_trade_result_value(&mut self, value: f32) {
+        self.trade_result_value = value;
+    }
+
+    pub fn set_trade_result_percentage(&mut self, pct: f32) {
+        self.trade_result_percentage = pct;
     }
 }
 

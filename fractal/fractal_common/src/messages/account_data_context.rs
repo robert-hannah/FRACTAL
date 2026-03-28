@@ -16,8 +16,8 @@ use crate::utilities::time_utilities::get_current_epoch_time_ms;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct AccountDataContext {
     timestamp_ms: u64,
-    total_account_value: f32,       // Full account value, including capital deployed
-    account_value_available: f32,   // Money available to open new positions
+    capital_total_value: f32,       // Full account value, including capital deployed
+    capital_available: f32,         // Money available to open new positions
     capital_deployed: f32,          // Money in open positions (pre-leverage)
     current_leverage: f32,          // Multiplier applied to open positions
     full_notional_exposure: f32,    // Money in trades * leverage
@@ -31,7 +31,7 @@ pub struct AccountDataContext {
 
 impl AccountDataContext {
     pub fn new(
-        total_account_value: f32,
+        capital_total_value: f32,
         capital_deployed: f32,
         current_leverage: f32,
         full_notional_exposure: f32,  // Best to fetch this than calculate it
@@ -44,8 +44,8 @@ impl AccountDataContext {
     ) -> Self {
         Self {
             timestamp_ms: get_current_epoch_time_ms(),
-            total_account_value,
-            account_value_available: total_account_value - capital_deployed,
+            capital_total_value,
+            capital_available: capital_total_value - capital_deployed,
             capital_deployed,
             current_leverage,
             full_notional_exposure,
@@ -62,11 +62,11 @@ impl AccountDataContext {
     pub fn get_timestamp_ms(&self) -> u64 {
         self.timestamp_ms
     }
-    pub fn get_total_account_value(&self) -> f32 {
-        self.total_account_value
+    pub fn get_capital_total_value(&self) -> f32 {
+        self.capital_total_value
     }
-    pub fn get_account_value_available(&self) -> f32 {
-        self.account_value_available
+    pub fn get_capital_available(&self) -> f32 {
+        self.capital_available
     }
     pub fn get_capital_deployed(&self) -> f32 {
         self.capital_deployed

@@ -92,7 +92,7 @@ fn test_getters_and_setters() {
 
     let account_data = context.get_account_data();
     assert!(account_data.is_some());
-    assert_eq!(account_data.unwrap().get_total_account_value(), 10000.0);
+    assert_eq!(account_data.unwrap().get_capital_total_value(), 10000.0);
     assert!(context.get_account_data_timestamp_ms().is_some());
 
     // --- Trade Overview ---

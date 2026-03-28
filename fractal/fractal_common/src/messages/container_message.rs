@@ -19,6 +19,7 @@ use crate::messages::{
     validated_trade::ValidatedTrade,
     account_data_context::AccountDataContext,
     trade_overview_context::TradeOverviewContext,
+    executed_trades_update::ExecutedTradesUpdate,
     status_update::StatusUpdate
 };
 
@@ -37,6 +38,7 @@ pub enum ContainerMessage {
     ValidatedTradeMsg(ValidatedTrade),
     AccountDataContextMsg(AccountDataContext),
     TradeOverviewContextMsg(TradeOverviewContext),
+    ExecutedTradesUpdateMsg(ExecutedTradesUpdate),
     StatusUpdateMsg(StatusUpdate)
     // Add more messages as needed
 }
