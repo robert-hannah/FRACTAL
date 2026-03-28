@@ -21,6 +21,7 @@ use pyo3::{Python, Bound};
 use pyo3::types::{PyDict, PyList};
 
 // Local
+use crate::structs::runtime_metrics::RuntimeMetrics;
 
 
 pub fn price_series_to_py_dict<'py>(
@@ -101,6 +102,7 @@ pub fn account_data_to_py_dict<'py>(
 
 pub fn trade_overview_to_py_dict<'py>(
     trade_overview_context: &TradeOverviewContext,
+    runtime_metrics: &RuntimeMetrics,
     py: Python<'py>
 ) -> Bound<'py, PyDict> {
     let full_python_dict = PyDict::new_bound(py);
@@ -112,10 +114,10 @@ pub fn trade_overview_to_py_dict<'py>(
     full_python_dict.set_item("long_trades_active_or_pending_count", trade_overview_context.get_long_trades_active_or_pending_count()).unwrap();
     full_python_dict.set_item("short_trades_active_or_pending_count", trade_overview_context.get_short_trades_active_or_pending_count()).unwrap();
     full_python_dict.set_item("all_trades_active_or_pending_count", trade_overview_context.get_all_trades_active_or_pending_count()).unwrap();
-    full_python_dict.set_item("total_runtime_realised_pnl", trade_overview_context.get_total_runtime_realised_pnl()).unwrap();
-    full_python_dict.set_item("best_trade_pnl", trade_overview_context.get_best_trade_pnl()).unwrap();
-    full_python_dict.set_item("worst_trade_pnl", trade_overview_context.get_worst_trade_pnl()).unwrap();
-    full_python_dict.set_item("win_rate", trade_overview_context.get_win_rate()).unwrap();
-    full_python_dict.set_item("closed_trade_count", trade_overview_context.get_closed_trade_count()).unwrap();
+    full_python_dict.set_item("total_runtime_realised_pnl", runtime_metrics.get_total_runtime_realised_pnl()).unwrap();
+    full_python_dict.set_item("best_trade_pnl", runtime_metrics.get_best_trade_pnl()).unwrap();
+    full_python_dict.set_item("worst_trade_pnl", runtime_metrics.get_worst_trade_pnl()).unwrap();
+    full_python_dict.set_item("win_rate", runtime_metrics.get_win_rate()).unwrap();
+    full_python_dict.set_item("closed_trade_count", runtime_metrics.get_closed_trade_count()).unwrap();
     full_python_dict
 }

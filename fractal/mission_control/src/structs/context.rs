@@ -16,6 +16,7 @@ use fractal_common::messages::{
 };
 
 // Local
+use crate::structs::runtime_metrics::RuntimeMetrics;
 
 
 #[allow(dead_code)]
@@ -23,7 +24,8 @@ use fractal_common::messages::{
 pub struct Context {
     market_data_context: Option<MarketDataContext>,
     account_data: Option<AccountDataContext>,
-    trade_overview: Option<TradeOverviewContext>
+    trade_overview: Option<TradeOverviewContext>,
+    runtime_metrics: RuntimeMetrics
 }
 
 #[allow(dead_code)]
@@ -32,7 +34,8 @@ impl Context {
         Self {
             market_data_context: None,
             account_data: None,
-            trade_overview: None
+            trade_overview: None,
+            runtime_metrics: RuntimeMetrics::new()
         }
     }
 
@@ -57,6 +60,9 @@ impl Context {
     }
     pub fn get_trade_overview(&self) -> Option<&TradeOverviewContext> {
         self.trade_overview.as_ref()
+    }
+    pub fn get_runtime_metrics(&self) -> &RuntimeMetrics {
+        &self.runtime_metrics
     }
 
     // Setters

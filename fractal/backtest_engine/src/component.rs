@@ -264,10 +264,11 @@ impl Component {
 
         tokio::spawn(async move {
             let mut total_account_value = 100_000f32;
-            let mut account_value_available = 100_000f32;
-            let mut account_value_in_trades_including_margin = 100_000f32;
-            let mut margin_call_percentage = 0.01f32;
-            let current_leverage = 1.5f32;
+            let mut capital_deployed = 10_000f32;
+            let mut unrealised_pnl = 25.243f32;
+            let mut margin_call_level = 0.5f32;
+            let current_leverage = 4.5f32;
+            let margin_rate = 0.02f32;
 
             loop {
                 // Sleep for random 5–12 seconds whilst checking for shutdown every second
@@ -281,22 +282,24 @@ impl Component {
                 }
 
                 total_account_value *= 1.01f32;
-                account_value_available *= 1.01f32;
-                account_value_in_trades_including_margin *= 1.01f32;
-                margin_call_percentage *= 1.05f32;
+                capital_deployed *= 1.01f32;
+                unrealised_pnl *= 1.01f32;
+                margin_call_level *= 1.05f32;
+
+                let equity = total_account_value - unrealised_pnl;
 
                 // Generate dummy account data
                 let update = AccountDataContext::new(
                     total_account_value,
-                    account_value_available,
-                    account_value_in_trades_including_margin,
-                    margin_call_percentage,
+                    capital_deployed,
                     current_leverage,
-                    4.2,
-                    43.23,
-                    0.02,
-                    0.1,
-                    0.6
+                    capital_deployed * current_leverage,
+                    equity,
+                    margin_rate,
+                    unrealised_pnl,
+                    capital_deployed * current_leverage * margin_rate,
+                    equity / (capital_deployed * current_leverage * margin_rate),
+                    margin_call_level
                 );
 
                 add_to_tx_with_retry(

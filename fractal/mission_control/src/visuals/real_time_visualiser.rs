@@ -89,7 +89,9 @@ impl RealTimeVisualiser {
             };
 
             let trade_overview = match context.get_trade_overview() {
-                Some(trade_overview) => trade_overview_to_py_dict(trade_overview, py),
+                Some(trade_overview) => trade_overview_to_py_dict(
+                    trade_overview, context.get_runtime_metrics(), py
+                ),
                 None => PyDict::new_bound(py),
             };
 
