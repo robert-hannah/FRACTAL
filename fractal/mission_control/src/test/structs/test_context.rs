@@ -19,6 +19,7 @@ use fractal_common::messages::{
 
 // Local
 use crate::structs::context::Context;
+use crate::config::Context as ContextConfig;
 
 
 fn create_dummy_market_data_context() -> MarketDataContext {
@@ -57,9 +58,15 @@ fn create_dummy_trade_overview_context() -> TradeOverviewContext {
     )
 }
 
+fn create_dummy_context_config() -> ContextConfig {
+    ContextConfig {
+        max_context_trades: 6
+    }
+}
+
 #[test]
 fn test_context_creation() {
-    let mut context = Context::new();
+    let mut context = Context::new(create_dummy_context_config());
     context.set_market_data_context(create_dummy_market_data_context());
 
     // Simply asserting that we can access the references, which implies ownership was transferred correctly
@@ -73,7 +80,7 @@ fn test_context_creation() {
 
 #[test]
 fn test_getters_and_setters() {
-    let mut context = Context::new();
+    let mut context = Context::new(create_dummy_context_config());
 
     // --- Market Data ---
     context.set_market_data_context(create_dummy_market_data_context());
@@ -107,7 +114,7 @@ fn test_getters_and_setters() {
 
 #[test]
 fn test_set_market_data_context() {
-    let mut context = Context::new();
+    let mut context = Context::new(create_dummy_context_config());
     context.set_market_data_context(create_dummy_market_data_context());
 
     let mdc2 = MarketDataContext::new(
@@ -123,7 +130,7 @@ fn test_set_market_data_context() {
 
 #[test]
 fn test_context_clone() {
-    let mut context = Context::new();
+    let mut context = Context::new(create_dummy_context_config());
     context.set_market_data_context(create_dummy_market_data_context());
     let cloned_context = context.clone();
 

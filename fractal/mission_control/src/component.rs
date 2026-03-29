@@ -109,8 +109,8 @@ impl Component {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
-            config,
-            context: Context::new(),
+            config: config.clone(),
+            context: Context::new(config.component.context.clone()),
             visualiser: vis
         }
     }
@@ -164,11 +164,11 @@ impl Component {
                 }
             }
             ContainerMessage::ExecutedTradesUpdateMsg(update) => {
-                // Feed any closed trades into RuntimeMetrics before storing
+                // Feed any closed trades into RuntimeMetrics before merging
                 for trade in update.get_recently_closed_trades().clone() {
                     self.context.process_closed_trade(trade);
                 }
-                self.context.set_executed_trades_update(update);
+                self.context.merge_executed_trades_update(update);
                 if let Some(visualiser) = &mut self.visualiser {
                     visualiser.update(&self.context);
                 }

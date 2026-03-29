@@ -62,5 +62,11 @@ impl LogLevel for Config {
 
 #[derive(Debug, Deserialize)]
 pub struct Component {
-    pub run_visualiser: bool
+    pub run_visualiser: bool,
+    pub context: Context
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Context {
+    pub max_context_trades: usize
 }

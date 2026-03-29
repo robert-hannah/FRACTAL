@@ -27,7 +27,7 @@ impl TradeBoundStrategy for MockBoundStrategy {
     fn run_strategy(&self, _context: &Context, initial_proposed_trade: &mut ProposedTrade) {
         let initial_price = initial_proposed_trade.get_target_entry_price();
         initial_proposed_trade.set_trade_bounds(
-            initial_price * 0.9995, initial_price * 1.001,
+            initial_price * 0.998, initial_price * 1.004,
         );
     }
 }

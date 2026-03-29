@@ -12,8 +12,9 @@ use fractal_common::messages::{
     feature_set_registry::FeatureSetRegistry,
     account_data_context::AccountDataContext,
     trade_overview_context::TradeOverviewContext,
-    executed_trades_update::ExecutedTradesUpdate
+    validated_trade::ValidatedTrade
 };
+use crate::structs::trade_history::TradeHistory;
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::enums::ohlc::OHLC;
 use fractal_common::traits::trade::Trade;
@@ -103,15 +104,15 @@ pub fn account_data_to_py_dict<'py>(
 }
 
 pub fn executed_trades_to_py_list<'py>(
-    update: &ExecutedTradesUpdate,
+    update: &TradeHistory,
     py: Python<'py>
 ) -> Bound<'py, PyList> {
     let all_trades = update
-        .get_live_trades()
+        .live_trades
         .iter()
-        .chain(update.get_recently_closed_trades().iter());
+        .chain(update.recently_closed_trades.iter());
 
-    let trade_dicts: Vec<Bound<'py, PyDict>> = all_trades.map(|trade| {
+    let trade_dicts: Vec<Bound<'py, PyDict>> = all_trades.map(|trade: &ValidatedTrade| {
         let d = PyDict::new_bound(py);
         d.set_item("uid",                           format!("{}", trade.get_uid())).unwrap();
         d.set_item("is_valid",                      trade.get_is_valid()).unwrap();
@@ -120,13 +121,17 @@ pub fn executed_trades_to_py_list<'py>(
         d.set_item("time_of_candle_ms",             trade.get_time_of_candle_ms()).unwrap();
         d.set_item("time_of_signal_ms",             trade.get_time_of_signal_ms()).unwrap();
         d.set_item("time_of_validation_ms",         trade.get_time_of_validation_ms()).unwrap();
+        d.set_item("time_of_execution_ms",          trade.get_time_of_execution_ms().unwrap_or(0)).expect("This should never happen?");
+        d.set_item("time_of_close_ms",              trade.get_time_of_close_ms().unwrap_or(0)).expect("This should never happen?");
         d.set_item("ticker",                        trade.get_ticker().to_string()).unwrap();
         d.set_item("trade_direction",               trade.get_trade_direction().to_string(false)).unwrap();
         d.set_item("target_entry_price",            trade.get_target_entry_price()).unwrap();
+        d.set_item("actual_entry_price",            trade.get_actual_entry_price().unwrap_or(0.0)).expect("This should never happen?");
         d.set_item("stop_loss_value",               trade.get_stop_loss_value()).unwrap();
         d.set_item("stop_loss_percentage",          trade.get_stop_loss_percentage()).unwrap();
         d.set_item("take_profit_value",             trade.get_take_profit_value()).unwrap();
         d.set_item("take_profit_percentage",        trade.get_take_profit_percentage()).unwrap();
+        d.set_item("actual_exit_price",             trade.get_actual_exit_price().unwrap_or(0.0)).expect("This should never happen?");
         d.set_item("risk_reward_ratio",             trade.get_risk_reward_ratio()).unwrap();
         d.set_item("signal_agent_name",             trade.get_signal_agent_name()).unwrap();
         d.set_item("trade_state",                   trade.get_trade_state().to_string()).unwrap();

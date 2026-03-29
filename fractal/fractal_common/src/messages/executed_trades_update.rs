@@ -33,6 +33,15 @@ impl ExecutedTradesUpdate {
         }
     }
 
+    /// Returns an empty update with no trades, suitable for initialising context state.
+    pub fn new_empty() -> Self {
+        Self {
+            timestamp_ms: 0,
+            live_trades: Vec::new(),
+            recently_closed_trades: Vec::new()
+        }
+    }
+
     pub fn get_timestamp_ms(&self) -> u64 {
         self.timestamp_ms
     }

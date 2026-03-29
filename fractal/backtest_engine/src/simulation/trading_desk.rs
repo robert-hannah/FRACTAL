@@ -59,7 +59,7 @@ impl TradingDesk {
 
     /// Accept a ValidatedTrade from MarketExposureManager.
     /// Fills immediately at target_entry_price and locks the capital.
-    pub fn accept_trade(&mut self, trade: ValidatedTrade) {
+    pub fn accept_trade(&mut self, mut trade: ValidatedTrade) {
         if !trade.get_is_valid() {
             return;
         }
@@ -69,6 +69,9 @@ impl TradingDesk {
 
         let uid  = format!("{}", trade.get_uid());
         let size = trade.get_trade_size_value();
+        trade.set_trade_state(TradeState::Open);
+        trade.set_time_of_execution_ms(Some(trade.get_time_of_candle_ms()));
+        trade.set_actual_entry_price(trade.get_target_entry_price());
 
         self.cash_balance -= size;
 
@@ -113,9 +116,11 @@ impl TradingDesk {
 
                 self.cash_balance += trade.get_trade_size_value() + pnl;
 
+                trade.set_time_of_close_ms(Some(price.get_timestamp_ms()));
                 trade.set_trade_state(TradeState::Closed);
                 trade.set_trade_result_value(pnl);
                 trade.set_trade_result_percentage(pnl_pct);
+                trade.set_actual_exit_price(exit_price);
 
                 log::info!(
                     "TradingDesk: Closed {} | Exit: {:.2} | P&L: {:+.2} ({:+.2}%) | Cash: {:.2}",
@@ -210,6 +215,9 @@ impl TradingDesk {
         )
     }
 
+    #[cfg(test)]
+    pub fn cash_balance(&self) -> f32 { self.cash_balance }
+
     /// Builds the ExecutedTradesUpdate.
     /// Live positions get their current unrealised P&L stamped in.
     /// Recently closed trades are included once and then drained.
@@ -231,5 +239,219 @@ impl TradingDesk {
         let recently_closed = std::mem::take(&mut self.recently_closed);
 
         ExecutedTradesUpdate::new(live_trades, recently_closed)
+    }
+}
+
+// -------------------------------------------------------------------------------------------------
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fractal_common::enums::{
+        ticker::Ticker,
+        trade_direction::TradeDirection,
+        trade_state::TradeState,
+    };
+    use fractal_common::messages::{
+        proposed_trade::ProposedTrade,
+        validated_trade::ValidatedTrade,
+        price::Price,
+    };
+
+    fn make_desk() -> TradingDesk {
+        // £1 000 starting capital, 10x leverage, 1% margin rate, 1.5 margin call level
+        TradingDesk::new(1_000.0, 10.0, 0.01, 1.5)
+    }
+
+    /// Build a ValidatedTrade from scratch with explicit SL/TP bounds.
+    fn make_trade(direction: TradeDirection, size: f32, entry: f32, sl: f32, tp: f32) -> ValidatedTrade {
+        let mut proposed = ProposedTrade::new(0, Ticker::BTCUSD, direction, entry, "test_agent");
+        proposed.set_trade_bounds(sl, tp);
+        ValidatedTrade::new(true, size, size * 10.0, &proposed, TradeState::Pending, 0.0, 0.0)
+    }
+
+    fn make_price(open: f32, close: f32, high: f32, low: f32) -> Price {
+        Price::new(0, open, close, high, low, 1_000.0, 100)
+    }
+
+    fn approx_eq(a: f32, b: f32) -> bool {
+        (a - b).abs() < 0.01
+    }
+
+    // ----------------------------------------------------------
+    // accept_trade
+    // ----------------------------------------------------------
+
+    #[test]
+    fn accept_trade_locks_capital() {
+        let mut desk = make_desk();
+        let trade = make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0);
+
+        desk.accept_trade(trade);
+
+        // Cash should be reduced by the trade size
+        assert!(approx_eq(desk.cash_balance(), 900.0));
+    }
+
+    #[test]
+    fn accept_invalid_trade_is_ignored() {
+        let mut desk = make_desk();
+        let mut proposed = ProposedTrade::new(0, Ticker::BTCUSD, TradeDirection::Long, 50_000.0, "agent");
+        proposed.set_trade_bounds(49_000.0, 52_000.0);
+        let invalid = ValidatedTrade::new(false, 100.0, 1_000.0, &proposed, TradeState::Pending, 0.0, 0.0);
+
+        desk.accept_trade(invalid);
+
+        assert!(approx_eq(desk.cash_balance(), 1_000.0));
+    }
+
+    #[test]
+    fn accept_hold_direction_is_ignored() {
+        let mut desk = make_desk();
+        let trade = make_trade(TradeDirection::Hold, 100.0, 50_000.0, 0.0, 0.0);
+
+        desk.accept_trade(trade);
+
+        assert!(approx_eq(desk.cash_balance(), 1_000.0));
+    }
+
+    // ----------------------------------------------------------
+    // process_price_update — long positions
+    // ----------------------------------------------------------
+
+    #[test]
+    fn long_hits_take_profit() {
+        let mut desk = make_desk();
+        desk.accept_trade(make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0));
+
+        // High touches TP; low does not breach SL
+        let price = make_price(50_500.0, 52_000.0, 53_000.0, 50_200.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        // PnL = 100 * 10 * (52_000 - 50_000) / 50_000 = 40
+        assert_eq!(update.get_recently_closed_trades().len(), 1);
+        assert!(approx_eq(update.get_recently_closed_trades()[0].get_trade_result_value(), 40.0));
+        assert!(approx_eq(desk.cash_balance(), 1_040.0));
+        assert!(update.get_live_trades().is_empty());
+    }
+
+    #[test]
+    fn long_hits_stop_loss() {
+        let mut desk = make_desk();
+        desk.accept_trade(make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0));
+
+        // Low breaches SL; high does not reach TP
+        let price = make_price(50_000.0, 49_500.0, 50_500.0, 48_000.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        // PnL = 100 * 10 * (49_000 - 50_000) / 50_000 = -20
+        assert_eq!(update.get_recently_closed_trades().len(), 1);
+        assert!(approx_eq(update.get_recently_closed_trades()[0].get_trade_result_value(), -20.0));
+        assert!(approx_eq(desk.cash_balance(), 980.0));
+    }
+
+    // ----------------------------------------------------------
+    // process_price_update — short positions
+    // ----------------------------------------------------------
+
+    #[test]
+    fn short_hits_take_profit() {
+        let mut desk = make_desk();
+        // Short: SL above entry, TP below entry
+        desk.accept_trade(make_trade(TradeDirection::Short, 100.0, 50_000.0, 51_000.0, 48_000.0));
+
+        // Low drops to TP; high does not breach SL
+        let price = make_price(50_000.0, 48_000.0, 50_500.0, 47_000.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        // PnL = 100 * 10 * (50_000 - 48_000) / 50_000 = 40
+        assert_eq!(update.get_recently_closed_trades().len(), 1);
+        assert!(approx_eq(update.get_recently_closed_trades()[0].get_trade_result_value(), 40.0));
+        assert!(approx_eq(desk.cash_balance(), 1_040.0));
+    }
+
+    #[test]
+    fn short_hits_stop_loss() {
+        let mut desk = make_desk();
+        desk.accept_trade(make_trade(TradeDirection::Short, 100.0, 50_000.0, 51_000.0, 48_000.0));
+
+        // High breaches SL; low does not reach TP
+        let price = make_price(50_000.0, 51_500.0, 52_000.0, 49_500.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        // PnL = 100 * 10 * (50_000 - 51_000) / 50_000 = -20
+        assert_eq!(update.get_recently_closed_trades().len(), 1);
+        assert!(approx_eq(update.get_recently_closed_trades()[0].get_trade_result_value(), -20.0));
+        assert!(approx_eq(desk.cash_balance(), 980.0));
+    }
+
+    // ----------------------------------------------------------
+    // SL prioritised over TP when both triggered on same candle
+    // ----------------------------------------------------------
+
+    #[test]
+    fn stop_loss_checked_before_take_profit() {
+        let mut desk = make_desk();
+        // Long: SL = 49_000, TP = 52_000
+        desk.accept_trade(make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0));
+
+        // Candle whose low breaches SL AND whose high exceeds TP — SL should win
+        let price = make_price(50_000.0, 50_000.0, 53_000.0, 48_000.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        let closed = &update.get_recently_closed_trades()[0];
+        // If SL wins: PnL = -20. If TP had won: PnL = +40.
+        assert!(approx_eq(closed.get_trade_result_value(), -20.0));
+    }
+
+    // ----------------------------------------------------------
+    // recently_closed is drained after the first publish
+    // ----------------------------------------------------------
+
+    #[test]
+    fn recently_closed_drained_after_publish() {
+        let mut desk = make_desk();
+        desk.accept_trade(make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0));
+
+        let close_candle = make_price(50_000.0, 52_000.0, 53_000.0, 50_000.0);
+        let (_, _, first)  = desk.process_price_update(&close_candle, Ticker::BTCUSD);
+        let neutral_candle = make_price(52_000.0, 52_000.0, 52_500.0, 51_500.0);
+        let (_, _, second) = desk.process_price_update(&neutral_candle, Ticker::BTCUSD);
+
+        assert_eq!(first.get_recently_closed_trades().len(),  1);
+        assert_eq!(second.get_recently_closed_trades().len(), 0);
+    }
+
+    // ----------------------------------------------------------
+    // Unrealised P&L is stamped on live trades
+    // ----------------------------------------------------------
+
+    #[test]
+    fn unrealised_pnl_reflected_in_live_trade() {
+        let mut desk = make_desk();
+        desk.accept_trade(make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 55_000.0));
+
+        // Price moves up but does not hit TP
+        let price = make_price(50_000.0, 51_000.0, 51_500.0, 50_200.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        // Unrealised PnL = 100 * 10 * (51_000 - 50_000) / 50_000 = 20
+        assert_eq!(update.get_live_trades().len(), 1);
+        assert!(approx_eq(update.get_live_trades()[0].get_trade_result_value(), 20.0));
+        assert!(update.get_recently_closed_trades().is_empty());
+    }
+
+    // ----------------------------------------------------------
+    // AccountDataContext reflects open position value
+    // ----------------------------------------------------------
+
+    #[test]
+    fn account_context_reflects_open_position() {
+        let mut desk = make_desk();
+        desk.accept_trade(make_trade(TradeDirection::Long, 200.0, 50_000.0, 49_000.0, 55_000.0));
+
+        let price = make_price(50_000.0, 50_000.0, 50_500.0, 49_500.0);
+        let (account, _, _) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        assert!(approx_eq(account.get_capital_deployed(), 200.0));
     }
 }

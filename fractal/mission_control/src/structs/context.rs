@@ -19,6 +19,8 @@ use fractal_common::messages::{
 
 // Local
 use crate::structs::runtime_metrics::RuntimeMetrics;
+use crate::structs::trade_history::TradeHistory;
+use crate::config::Context as ContextConfig;
 
 
 #[allow(dead_code)]
@@ -27,18 +29,18 @@ pub struct Context {
     market_data_context: Option<MarketDataContext>,
     account_data: Option<AccountDataContext>,
     trade_overview: Option<TradeOverviewContext>,
-    executed_trades_update: Option<ExecutedTradesUpdate>,
+    trade_history: TradeHistory,
     runtime_metrics: RuntimeMetrics
 }
 
 #[allow(dead_code)]
 impl Context {
-    pub fn new() -> Self {
+    pub fn new(config: ContextConfig) -> Self {
         Self {
             market_data_context: None,
             account_data: None,
             trade_overview: None,
-            executed_trades_update: None,
+            trade_history: TradeHistory::new(config.max_context_trades),
             runtime_metrics: RuntimeMetrics::new()
         }
     }
@@ -65,8 +67,8 @@ impl Context {
     pub fn get_trade_overview(&self) -> Option<&TradeOverviewContext> {
         self.trade_overview.as_ref()
     }
-    pub fn get_executed_trades_update(&self) -> Option<&ExecutedTradesUpdate> {
-        self.executed_trades_update.as_ref()
+    pub fn get_trade_history(&self) -> &TradeHistory {
+        &self.trade_history
     }
     pub fn get_runtime_metrics(&self) -> &RuntimeMetrics {
         &self.runtime_metrics
@@ -85,9 +87,9 @@ impl Context {
         log::debug!("Received TradeOverviewContext");
         self.trade_overview = Some(trade_overview);
     }
-    pub fn set_executed_trades_update(&mut self, update: ExecutedTradesUpdate) {
+    pub fn merge_executed_trades_update(&mut self, update: ExecutedTradesUpdate) {
         log::debug!("Received ExecutedTradesUpdate");
-        self.executed_trades_update = Some(update);
+        self.trade_history.merge_incoming_trades_update(update);
     }
 
     /// Feed a closed trade into RuntimeMetrics.

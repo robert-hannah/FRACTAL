@@ -33,8 +33,8 @@ impl TradeSignalStrategy for MockSignalStrategy {
     fn run_strategy(&self, context: &Context) -> Option<ProposedTrade> {
         let latest_price = context.get_latest_prices().get_price_series(&Timescale::M1).get_prices()[0];
 
-        // Check if validity timestamp ends in an 8, cause why not
-        if context.get_latest_features().get_time_of_validity_ms() % 10 == 8 {
+        // Just trade less
+        if context.get_latest_features().get_time_of_validity_ms() % 17 == 8 {
             Some(ProposedTrade::new(
                 latest_price.get_timestamp_ms(),
                 Ticker::BTCUSD,

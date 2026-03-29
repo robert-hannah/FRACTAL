@@ -12,5 +12,9 @@
 
     <component>
         <run_visualiser>true</run_visualiser>
+        
+        <context>
+            <max_context_trades>6</max_context_trades>
+        </context>
     </component>
 </configuration>

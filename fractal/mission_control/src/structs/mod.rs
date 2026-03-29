@@ -12,3 +12,4 @@
 
 pub mod context;
 pub mod runtime_metrics;
+pub mod trade_history;
