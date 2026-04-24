@@ -12,9 +12,14 @@
 
     <component>
         <run_visualiser>true</run_visualiser>
-        
+
         <context>
             <max_context_trades>6</max_context_trades>
         </context>
+
+        <csv_logging>
+            <enabled>true</enabled>
+            <log_directory>zzz_logs</log_directory>
+        </csv_logging>
     </component>
 </configuration>

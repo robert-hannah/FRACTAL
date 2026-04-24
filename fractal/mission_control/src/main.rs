@@ -7,6 +7,7 @@
 // Modules
 mod component;
 mod config;
+mod logging;
 mod structs;
 mod visuals;
 mod test;

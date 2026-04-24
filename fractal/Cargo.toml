@@ -12,7 +12,7 @@ members         = [
 
 [workspace.dependencies]
 fractal_common      = { path = "fractal_common" }
-#hyperion-framework  = { path = "sub/hyperion-framework" } # Allows for easy switching to hyperion branches to test them with FRACTAL
+#hyperion-framework = { path = "sub/hyperion-framework" } # Allows for easy switching to hyperion branches to test them with FRACTAL
 
 async-trait         = "0.1.89"
 chrono              = "0.4.41"

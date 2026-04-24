@@ -16,6 +16,9 @@ use fractal_common::messages::{
     executed_trades_update::ExecutedTradesUpdate,
     validated_trade::ValidatedTrade
 };
+use fractal_common::enums::trade_state::TradeState;
+use fractal_common::structs::uid::UID;
+use fractal_common::traits::trade::Trade;
 
 // Local
 use crate::structs::runtime_metrics::RuntimeMetrics;
@@ -90,6 +93,14 @@ impl Context {
     pub fn merge_executed_trades_update(&mut self, update: ExecutedTradesUpdate) {
         log::debug!("Received ExecutedTradesUpdate");
         self.trade_history.merge_incoming_trades_update(update);
+    }
+
+    /// Returns the current TradeState of a live trade, or None if not present.
+    /// Used before merging an update to detect new trades and state changes (e.g. PENDING → OPEN).
+    pub fn get_live_trade_state(&self, uid: &UID) -> Option<TradeState> {
+        self.trade_history.live_trades.iter()
+            .find(|t| t.get_uid() == *uid)
+            .map(|t| t.get_trade_state())
     }
 
     /// Feed a closed trade into RuntimeMetrics.

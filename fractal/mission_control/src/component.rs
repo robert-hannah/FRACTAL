@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::traits::trade::Trade;
 use fractal_common::utilities::time_utilities::get_current_epoch_time_ms;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
@@ -24,6 +25,7 @@ use tokio::sync::mpsc::{Receiver, Sender};
 
 // Local
 use crate::config::Config;
+use crate::logging::csv_logger::CsvLogger;
 use crate::structs::context::Context;
 use crate::visuals::real_time_visualiser::RealTimeVisualiser;
 
@@ -35,7 +37,8 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     context: Context,
-    visualiser: Option<RealTimeVisualiser>
+    visualiser: Option<RealTimeVisualiser>,
+    csv_logger: Option<CsvLogger>,
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -105,13 +108,29 @@ impl Component {
                 None
             }
         };
+
+        // Initialise CSV logger if enabled in config
+        let csv_logger = if config.component.csv_logging.enabled {
+            match CsvLogger::new(&config.component.csv_logging.log_directory) {
+                Ok(logger) => Some(logger),
+                Err(e) => {
+                    log::warn!("CsvLogger: failed to initialise — CSV logging disabled: {e:?}");
+                    None
+                }
+            }
+        } else {
+            log::info!("CSV logging disabled.");
+            None
+        };
+
         Self {
             container_state,
             container_state_notify,
             component_state: ComponentState::Active,
             config: config.clone(),
             context: Context::new(config.component.context.clone()),
-            visualiser: vis
+            visualiser: vis,
+            csv_logger,
         }
     }
 
@@ -152,6 +171,9 @@ impl Component {
                 }
             }
             ContainerMessage::AccountDataContextMsg(account_data_context) => {
+                if let Some(logger) = &mut self.csv_logger {
+                    logger.log_account_update(&account_data_context);
+                }
                 self.context.set_account_data(account_data_context);
                 if let Some(visualiser) = &mut self.visualiser {
                     visualiser.update(&self.context);
@@ -164,6 +186,24 @@ impl Component {
                 }
             }
             ContainerMessage::ExecutedTradesUpdateMsg(update) => {
+                // Log state transitions before merging so we can diff against current context state.
+                if let Some(logger) = &mut self.csv_logger {
+                    // Live trades: log if new, or if the state has changed (e.g. PENDING → OPEN).
+                    for trade in update.get_live_trades() {
+                        let should_log = match self.context.get_live_trade_state(&trade.get_uid()) {
+                            None => true,  // Trade not previously seen
+                            Some(prev_state) => prev_state != trade.get_trade_state(),  // State changed
+                        };
+                        if should_log {
+                            logger.log_trade_event(trade, &trade.get_trade_state().to_string());
+                        }
+                    }
+                    // Closed / abandoned trades appear once in recently_closed then are gone.
+                    for trade in update.get_recently_closed_trades() {
+                        logger.log_trade_event(trade, &trade.get_trade_state().to_string());
+                    }
+                }
+
                 // Feed any closed trades into RuntimeMetrics before merging
                 for trade in update.get_recently_closed_trades().clone() {
                     self.context.process_closed_trade(trade);

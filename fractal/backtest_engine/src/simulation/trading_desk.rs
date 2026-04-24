@@ -31,7 +31,9 @@ pub struct TradingDesk {
     margin_rate: f32,
     margin_call_level: f32,
     positions: HashMap<String, ValidatedTrade>,
-    recently_closed: Vec<ValidatedTrade>,   // Emitted once on next publish, then cleared
+    pending_positions: HashMap<String, ValidatedTrade>,  // Received but not yet executed
+    recently_closed: Vec<ValidatedTrade>,    // Emitted once on next publish, then cleared
+    recently_abandoned: Vec<ValidatedTrade>, // Price strayed too far; emitted once then cleared
     latest_prices: HashMap<Ticker, f32>,
 }
 
@@ -52,7 +54,9 @@ impl TradingDesk {
             margin_rate,
             margin_call_level,
             positions: HashMap::new(),
+            pending_positions: HashMap::new(),
             recently_closed: Vec::new(),
+            recently_abandoned: Vec::new(),
             latest_prices: HashMap::new(),
         }
     }
@@ -205,11 +209,14 @@ impl TradingDesk {
             .filter(|t| t.get_trade_direction() == TradeDirection::Short).count() as u16;
         let value_in_active: f32 = self.positions.values().map(|t| t.get_trade_size_value()).sum();
 
+        let pending_count: u16 = self.pending_positions.len() as u16;
+        let value_in_pending: f32 = self.pending_positions.values().map(|t| t.get_trade_size_value()).sum();
+
         TradeOverviewContext::new(
             value_in_active,
             long_count + short_count,
-            0.0,
-            0,
+            value_in_pending,
+            pending_count,
             long_count,
             short_count
         )
@@ -218,11 +225,26 @@ impl TradingDesk {
     #[cfg(test)]
     pub fn cash_balance(&self) -> f32 { self.cash_balance }
 
+    /// Scaffolding helper: stage a trade as pending (received, not yet executed).
+    /// Only exists until real pending-entry logic is wired up.
+    #[cfg(test)]
+    pub fn stage_pending(&mut self, trade: ValidatedTrade) {
+        self.pending_positions.insert(format!("{}", trade.get_uid()), trade);
+    }
+
+    /// Scaffolding helper: stage a trade as abandoned (price strayed before fill).
+    /// Only exists until real abandonment logic is wired up.
+    #[cfg(test)]
+    pub fn stage_abandoned(&mut self, trade: ValidatedTrade) {
+        self.recently_abandoned.push(trade);
+    }
+
     /// Builds the ExecutedTradesUpdate.
-    /// Live positions get their current unrealised P&L stamped in.
-    /// Recently closed trades are included once and then drained.
+    /// Live positions (open + pending) get included; open ones have unrealised P&L stamped in.
+    /// Recently closed and recently abandoned trades are included once and then drained.
     fn build_executed_trades_update(&mut self) -> ExecutedTradesUpdate {
-        let live_trades: Vec<ValidatedTrade> = self.positions.values()
+        // Open positions — stamp current unrealised P&L
+        let mut live_trades: Vec<ValidatedTrade> = self.positions.values()
             .map(|trade| {
                 let mut t = trade.clone();
                 if let Some(&current_price) = self.latest_prices.get(&trade.get_ticker()) {
@@ -235,8 +257,12 @@ impl TradingDesk {
             })
             .collect();
 
-        // Drain recently_closed — these will not appear in the next publish
-        let recently_closed = std::mem::take(&mut self.recently_closed);
+        // Pending positions are also "live" from MissionControl's perspective
+        live_trades.extend(self.pending_positions.values().cloned());
+
+        // Drain recently_closed and recently_abandoned — emitted once then cleared
+        let mut recently_closed = std::mem::take(&mut self.recently_closed);
+        recently_closed.extend(std::mem::take(&mut self.recently_abandoned));
 
         ExecutedTradesUpdate::new(live_trades, recently_closed)
     }
@@ -453,5 +479,99 @@ mod tests {
         let (account, _, _) = desk.process_price_update(&price, Ticker::BTCUSD);
 
         assert!(approx_eq(account.get_capital_deployed(), 200.0));
+    }
+
+    // ----------------------------------------------------------
+    // Pending trades scaffolding
+    // ----------------------------------------------------------
+
+    #[test]
+    fn pending_trade_appears_in_live_trades() {
+        let mut desk = make_desk();
+        let trade = make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0);
+        desk.stage_pending(trade);
+
+        let price = make_price(50_000.0, 50_000.0, 50_500.0, 49_500.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        assert_eq!(update.get_live_trades().len(), 1);
+        assert_eq!(update.get_live_trades()[0].get_trade_state(), TradeState::Pending);
+        assert!(update.get_recently_closed_trades().is_empty());
+    }
+
+    #[test]
+    fn pending_trade_counted_in_trade_overview() {
+        let mut desk = make_desk();
+        let trade = make_trade(TradeDirection::Long, 150.0, 50_000.0, 49_000.0, 52_000.0);
+        desk.stage_pending(trade);
+
+        let price = make_price(50_000.0, 50_000.0, 50_500.0, 49_500.0);
+        let (_, overview, _) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        assert_eq!(overview.get_pending_trade_count(), 1);
+        assert!(approx_eq(overview.get_value_in_pending_trades(), 150.0));
+    }
+
+    #[test]
+    fn pending_does_not_lock_cash_balance() {
+        let mut desk = make_desk();
+        let trade = make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0);
+        desk.stage_pending(trade);
+
+        // Cash should be unchanged — pending means not yet executed
+        assert!(approx_eq(desk.cash_balance(), 1_000.0));
+    }
+
+    // ----------------------------------------------------------
+    // Abandoned trades scaffolding
+    // ----------------------------------------------------------
+
+    #[test]
+    fn abandoned_trade_appears_in_recently_closed() {
+        let mut desk = make_desk();
+        let mut trade = make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0);
+        trade.set_trade_state(TradeState::Abandoned);
+        desk.stage_abandoned(trade);
+
+        let price = make_price(50_000.0, 50_000.0, 50_500.0, 49_500.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        assert_eq!(update.get_recently_closed_trades().len(), 1);
+        assert_eq!(update.get_recently_closed_trades()[0].get_trade_state(), TradeState::Abandoned);
+        assert!(update.get_live_trades().is_empty());
+    }
+
+    #[test]
+    fn abandoned_trade_drained_after_first_publish() {
+        let mut desk = make_desk();
+        let mut trade = make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0);
+        trade.set_trade_state(TradeState::Abandoned);
+        desk.stage_abandoned(trade);
+
+        let price = make_price(50_000.0, 50_000.0, 50_500.0, 49_500.0);
+        let (_, _, first)  = desk.process_price_update(&price, Ticker::BTCUSD);
+        let (_, _, second) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        assert_eq!(first.get_recently_closed_trades().len(),  1);
+        assert_eq!(second.get_recently_closed_trades().len(), 0);
+    }
+
+    #[test]
+    fn abandoned_and_closed_appear_together_in_recently_closed() {
+        let mut desk = make_desk();
+
+        // One open trade that will close via TP
+        desk.accept_trade(make_trade(TradeDirection::Long, 100.0, 50_000.0, 49_000.0, 52_000.0));
+
+        // One abandoned trade staged alongside it
+        let mut abandoned = make_trade(TradeDirection::Short, 50.0, 50_000.0, 51_000.0, 48_000.0);
+        abandoned.set_trade_state(TradeState::Abandoned);
+        desk.stage_abandoned(abandoned);
+
+        // Candle that hits TP on the open trade
+        let price = make_price(50_000.0, 52_000.0, 53_000.0, 50_200.0);
+        let (_, _, update) = desk.process_price_update(&price, Ticker::BTCUSD);
+
+        assert_eq!(update.get_recently_closed_trades().len(), 2);
     }
 }

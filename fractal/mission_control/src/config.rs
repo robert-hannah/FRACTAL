@@ -63,10 +63,17 @@ impl LogLevel for Config {
 #[derive(Debug, Deserialize)]
 pub struct Component {
     pub run_visualiser: bool,
-    pub context: Context
+    pub context: Context,
+    pub csv_logging: CsvLogging,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Context {
     pub max_context_trades: usize
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CsvLogging {
+    pub enabled: bool,
+    pub log_directory: String,
 }
