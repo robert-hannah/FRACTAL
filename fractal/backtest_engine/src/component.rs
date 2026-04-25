@@ -9,9 +9,11 @@ use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
+use fractal_common::enums::component_name::ComponentName;
 use fractal_common::enums::ticker::Ticker;
 use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::messages::price::Price;
+use fractal_common::messages::status_update::StatusUpdate;
 use fractal_common::traits::trade::Trade;
 use fractal_common::utilities::time_utilities::get_current_epoch_time_ms;
 use hyperion_framework::containerisation::component_state::ComponentState;
@@ -38,7 +40,8 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     trading_desk: TradingDesk,
-    active_ticker: Ticker
+    active_ticker: Ticker,
+    prices_processed: u64,
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -89,6 +92,8 @@ impl Run for Component {
 
                 // Forward price to DataOrchestrator, then update the desk and broadcast contexts
                 Some(price) = price_data_rx.recv() => {
+                    self.prices_processed += 1;
+
                     log::trace!(
                         "{} price from data feed: timestamp={}",
                         self.config.container.name, price.get_timestamp_ms()
@@ -110,6 +115,9 @@ impl Run for Component {
                     // Update the desk and publish resulting contexts
                     let (account_ctx, trade_overview_ctx, executed_trades_update) =
                         self.trading_desk.process_price_update(&price, self.active_ticker);
+
+                    let open_positions   = executed_trades_update.get_live_trades().len();
+                    let closed_this_tick = executed_trades_update.get_recently_closed_trades().len();
 
                     add_to_tx_with_retry(
                         &comp_out_tx,
@@ -134,6 +142,19 @@ impl Run for Component {
                         &ClientBrokerMessage::new(
                             vec!["MissionControl"],
                             ContainerMessage::ExecutedTradesUpdateMsg(executed_trades_update)
+                        ),
+                        &from_location, &to_location
+                    ).await;
+
+                    let mut status = StatusUpdate::new(ComponentName::BacktestEngine);
+                    status.add_value_element("prices_processed".to_string(), self.prices_processed as f32);
+                    status.add_value_element("open_positions".to_string(),   open_positions as f32);
+                    status.add_value_element("closed_this_tick".to_string(), closed_this_tick as f32);
+                    add_to_tx_with_retry(
+                        &comp_out_tx,
+                        &ClientBrokerMessage::new(
+                            vec!["MissionControl"],
+                            ContainerMessage::StatusUpdateMsg(status)
                         ),
                         &from_location, &to_location
                     ).await;
@@ -176,6 +197,7 @@ impl Component {
             config,
             trading_desk,
             active_ticker,
+            prices_processed: 0,
         }
     }
 

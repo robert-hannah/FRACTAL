@@ -9,11 +9,13 @@ use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 // Package
+use fractal_common::enums::component_name::ComponentName;
 use fractal_common::enums::ticker::Ticker;
 use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::messages::feature_set_registry::FeatureSetRegistry;
 use fractal_common::messages::price::Price;
 use fractal_common::messages::price_series_registry::PriceSeriesRegistry;
+use fractal_common::messages::status_update::StatusUpdate;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -25,6 +27,7 @@ use async_trait::async_trait;
 use chrono::Utc;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{Receiver, Sender};
+use tokio::time::Instant;
 
 // Local
 use crate::config::Config;
@@ -47,7 +50,9 @@ pub struct Component {
         RegistryHistoryStore<PriceSeriesRegistry>,
         RegistryHistoryStore<FeatureSetRegistry>,
     ),
-    config: StdArc<Config>
+    config: StdArc<Config>,
+    prices_received: u64,
+    prices_emitted: u64,
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -130,7 +135,9 @@ impl Component {
                 RegistryHistoryStore::<PriceSeriesRegistry>::new(),
                 RegistryHistoryStore::<FeatureSetRegistry>::new()
             ),
-            config
+            config,
+            prices_received: 0,
+            prices_emitted: 0,
         }
     }
 
@@ -195,20 +202,18 @@ impl Component {
             self.config.container.name,
             price
         );
-        // Send to price entry for the following:
-        // Clean data
-        // Send to price history
-        // Generate price series
-        // Generate features
 
-        // Will auto return None if there are any problems because of "?"
+        self.prices_received += 1;
+        let cycle_start = Instant::now();
         let market_data_context = self.data_manager.handle_price_update(price)?;
+        let price_and_feature_calc_time_ms = cycle_start.elapsed().as_secs_f32() * 1000.0;
+        self.prices_emitted += 1;
+
         log::debug!(
             "{} has successfully created a PriceSeriesRegistry and FeatureSetRegistry",
             self.config.container.name
         );
 
-        // Write to registry store if needed
         if self.record_registries_to_json {
             self.registry_store.0.add_record(
                 market_data_context.get_price_series_registry().clone()
@@ -218,12 +223,20 @@ impl Component {
             );
         }
 
-        // Extract and send
+        let mut status = StatusUpdate::new(ComponentName::DataOrchestrator);
+        status.add_value_element("prices_received".to_string(), self.prices_received as f32);
+        status.add_value_element("prices_emitted".to_string(),  self.prices_emitted as f32);
+        status.add_value_element("price_and_feature_calc_time_ms".to_string(),   price_and_feature_calc_time_ms);
+
         Some(vec![
             ClientBrokerMessage::new(
                 vec!["SignalEngine", "MarketExposureManager", "MissionControl"],
                 ContainerMessage::MarketDataContextMsg(market_data_context)
-            )
+            ),
+            ClientBrokerMessage::new(
+                vec!["MissionControl"],
+                ContainerMessage::StatusUpdateMsg(status)
+            ),
         ])
     }
 

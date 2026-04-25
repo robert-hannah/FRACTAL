@@ -222,6 +222,12 @@ impl Component {
                 );
             }
 
+            ContainerMessage::StatusUpdateMsg(status_update) => {
+                if let Some(logger) = &mut self.csv_logger {
+                    logger.log_status_update(get_current_epoch_time_ms(), &status_update);
+                }
+            }
+
             // Component-specific message handlers go here!
             _ => {
                 if self.component_state == ComponentState::Active {

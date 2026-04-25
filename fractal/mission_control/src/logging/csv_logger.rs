@@ -11,6 +11,7 @@ use std::io::{BufWriter, Write};
 // Package
 use chrono::Local;
 use fractal_common::messages::account_data_context::AccountDataContext;
+use fractal_common::messages::status_update::StatusUpdate;
 use fractal_common::messages::validated_trade::ValidatedTrade;
 use fractal_common::traits::trade::Trade;
 
@@ -26,11 +27,14 @@ const ACCOUNT_HEADER: &str =
     "timestamp_ms,capital_total,capital_available,capital_deployed,\
      leverage,notional_exposure,equity,unrealised_pnl,used_margin,margin_level";
 
+const STATUS_HEADER: &str = "timestamp_ms,component_name,key,value";
+
 // ---- CsvLogger ----------------------------------------------------------------------------------
 
 pub struct CsvLogger {
     trade_writer:   BufWriter<File>,
     account_writer: BufWriter<File>,
+    status_writer:  BufWriter<File>,
 }
 
 impl std::fmt::Debug for CsvLogger {
@@ -50,12 +54,14 @@ impl CsvLogger {
 
         let trade_file   = Self::open_csv(&run_dir, "trades.csv",  TRADE_HEADER)?;
         let account_file = Self::open_csv(&run_dir, "account.csv", ACCOUNT_HEADER)?;
+        let status_file  = Self::open_csv(&run_dir, "status.csv",  STATUS_HEADER)?;
 
         log::info!("CsvLogger: logging this run to {run_dir}/");
 
         Ok(Self {
             trade_writer:   BufWriter::new(trade_file),
             account_writer: BufWriter::new(account_file),
+            status_writer:  BufWriter::new(status_file),
         })
     }
 
@@ -120,6 +126,25 @@ impl CsvLogger {
 
         self.handle_write_result(result, "account update");
         let _ = self.account_writer.flush();
+    }
+
+    /// Log a status update. Each key-value pair in both maps becomes its own row.
+    pub fn log_status_update(&mut self, timestamp_ms: u64, update: &StatusUpdate) {
+        let component = update.get_from().to_string();
+        for (key, value) in update.get_string_map() {
+            let result = writeln!(self.status_writer, "{timestamp_ms},{component},{key},{value}");
+            self.handle_write_result(result, "status update (string)");
+        }
+        for (key, value) in update.get_value_map() {
+            let formatted = if value.fract() == 0.0 {
+                format!("{}", *value as i64)
+            } else {
+                format!("{value:.4}")
+            };
+            let result = writeln!(self.status_writer, "{timestamp_ms},{component},{key},{formatted}");
+            self.handle_write_result(result, "status update (value)");
+        }
+        let _ = self.status_writer.flush();
     }
 
     // ---- Helpers --------------------------------------------------------------------------------

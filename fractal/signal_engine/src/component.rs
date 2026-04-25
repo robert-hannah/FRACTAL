@@ -5,6 +5,7 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
+use std::collections::HashMap;
 use std::sync::Arc as StdArc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -12,6 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use fractal_common::messages::container_message::ContainerMessage;
 use fractal_common::enums::component_name::ComponentName;
 use fractal_common::messages::status_update::StatusUpdate;
+use fractal_common::traits::trade::Trade;
 use hyperion_framework::containerisation::component_state::ComponentState;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::traits::{Initialisable, Run};
@@ -36,7 +38,8 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     context: Option<Context>,
-    trade_agent_manager: TradeAgentManager
+    trade_agent_manager: TradeAgentManager,
+    trades_per_agent: HashMap<String, u64>,
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -102,7 +105,8 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: None,
-            trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone())
+            trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone()),
+            trades_per_agent: HashMap::new(),
         }
     }
 
@@ -159,15 +163,19 @@ impl Component {
     }
 
     /// Will trigger trade_agent_manager and handle any results if required.
-    fn run_trade_agent_manager_cycle(&self) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
-        // Quick bit of nonsense as context can in theory be None
+    fn run_trade_agent_manager_cycle(&mut self) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
         let context = match &self.context {
             Some(c) => c,
             None => return None
         };
 
-        // Run agent cycles and collect trades (if any)
         let (results, cycle_time) = self.trade_agent_manager.run_cycle(context);
+
+        let trades_this_cycle = results.len() as f32;
+        for trade in &results {
+            *self.trades_per_agent.entry(trade.get_signal_agent_name().to_string()).or_insert(0) += 1;
+        }
+
         let mut messages = results
             .into_iter()
             .map(|proposed_trade| {
@@ -178,12 +186,15 @@ impl Component {
             })
             .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
 
-        // Create status update
-        let mut status_update = StatusUpdate::new(ComponentName::SignalEngine);
-        status_update.add_value_element("CycleTime".to_string(), cycle_time.as_secs_f32());
+        let mut status = StatusUpdate::new(ComponentName::SignalEngine);
+        status.add_value_element("cycle_time_ms".to_string(),            cycle_time.as_secs_f32() * 1000.0);
+        status.add_value_element("trades_proposed_this_cycle".to_string(), trades_this_cycle);
+        for (agent, count) in &self.trades_per_agent {
+            status.add_value_element(format!("{agent}_total_proposed"), *count as f32);
+        }
 
         messages.push(ClientBrokerMessage::new(
-            vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status_update)
+            vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status)
         ));
 
         Some(messages)

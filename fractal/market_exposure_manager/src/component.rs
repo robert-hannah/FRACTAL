@@ -37,7 +37,9 @@ pub struct Component {
     component_state: ComponentState,
     config: StdArc<Config>,
     context: Context,
-    proposed_trade_handler: ProposedTradeHandler
+    proposed_trade_handler: ProposedTradeHandler,
+    total_validated: u64,
+    total_rejected: u64,
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -103,7 +105,9 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: Context::new(config.component.max_context_timestamp_spread_ms),
-            proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone())
+            proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone()),
+            total_validated: 0,
+            total_rejected: 0,
         }
     }
 
@@ -166,30 +170,37 @@ impl Component {
     }
 
     fn run_proposed_trade_handler_cycle(
-        &self,
+        &mut self,
         proposed_trade: &ProposedTrade
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
 
-        // Run MEM cycle
         let (validated_trade, cycle_time) = self.proposed_trade_handler.run_cycle(
             &self.context, proposed_trade
         );
 
-        // Extract validated trade if present
+        let trade_validated = validated_trade.is_some();
+        if trade_validated {
+            self.total_validated += 1;
+        } else {
+            self.total_rejected += 1;
+        }
+
         let mut messages = vec![];
-        if validated_trade.is_some() {
+        if let Some(vt) = validated_trade {
             messages.push(ClientBrokerMessage::new(
                 vec!["MissionControl", "MarketProxy"],
-                ContainerMessage::ValidatedTradeMsg(validated_trade.unwrap())
+                ContainerMessage::ValidatedTradeMsg(vt)
             ));
         }
 
-        // Create status update
-        let mut status_update = StatusUpdate::new(ComponentName::MarketExposureManager);
-        status_update.add_value_element("CycleTime".to_string(), cycle_time.as_secs_f32());
+        let mut status = StatusUpdate::new(ComponentName::MarketExposureManager);
+        status.add_value_element("cycle_time_ms".to_string(),    cycle_time.as_secs_f32() * 1000.0);
+        status.add_value_element("trade_validated".to_string(),  trade_validated as u8 as f32);
+        status.add_value_element("total_validated".to_string(),  self.total_validated as f32);
+        status.add_value_element("total_rejected".to_string(),   self.total_rejected as f32);
 
         messages.push(ClientBrokerMessage::new(
-            vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status_update)
+            vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status)
         ));
 
         Some(messages)
