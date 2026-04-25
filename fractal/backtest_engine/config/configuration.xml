@@ -5,6 +5,10 @@
         <version>0.5</version>
         <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>receiver</mode>
+            <timeout_ms>30000</timeout_ms>
+        </heartbeat>
     </container>
     <logging>
         <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
@@ -16,7 +20,7 @@
             <delimiter>,</delimiter>
             <fast_forward>true</fast_forward>
             <fast_forward_minute_count>59150</fast_forward_minute_count>
-            <delay_ms>400</delay_ms>
+            <delay_ms>5000</delay_ms>
         </csv_reader_params>
         <trading_desk_params>
             <starting_capital>10000</starting_capital>

@@ -21,6 +21,7 @@ use fractal_common::messages::container_message::ContainerMessage;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::hyperion_container::HyperionContainer;
 use hyperion_framework::containerisation::hyperion_container_factory;
+use hyperion_framework::heartbeat::handler::FnHandler;
 use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::messages::container_directive::ContainerDirective;
 use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
@@ -50,7 +51,17 @@ async fn main() {
             "market_exposure_manager/config/network_topology.xml",
             container_state.clone(),
             container_state_notify.clone(),
-            main_rx
+            main_rx,
+            Some(Box::new(FnHandler::new({
+                let state = container_state.clone();
+                let notify = container_state_notify.clone();
+                move || {
+                    log::error!("MarketExposureManager: lost contact with MissionControl — halting trade validation.");
+                    state.store(ContainerState::ShuttingDown as usize, Ordering::SeqCst);
+                    notify.notify_waiters();
+                }
+            }))),
+            None,
         )
         .await;
 

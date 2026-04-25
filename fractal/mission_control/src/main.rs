@@ -21,6 +21,7 @@ use fractal_common::messages::container_message::ContainerMessage;
 use hyperion_framework::containerisation::container_state::ContainerState;
 use hyperion_framework::containerisation::hyperion_container::HyperionContainer;
 use hyperion_framework::containerisation::hyperion_container_factory;
+use hyperion_framework::heartbeat::handler::FnMissedHandler;
 use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::messages::container_directive::ContainerDirective;
 use hyperion_framework::utilities::tx_sender::add_to_tx_with_retry;
@@ -50,7 +51,15 @@ async fn main() {
             "mission_control/config/network_topology.xml",
             container_state.clone(),
             container_state_notify.clone(),
-            main_rx
+            main_rx,
+            None,
+            Some(Box::new(FnMissedHandler::new({
+                let shutdown_tx = main_tx.clone();
+                move |target| {
+                    log::error!("MissionControl: no heartbeat response from '{}' — initiating system shutdown.", target);
+                    let _ = shutdown_tx.try_send(ContainerMessage::ContainerDirectiveMsg(ContainerDirective::SystemShutdown));
+                }
+            }))),
         )
         .await;
 

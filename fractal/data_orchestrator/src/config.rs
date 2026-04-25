@@ -10,7 +10,8 @@
 use std::collections::HashMap;
 
 // Package
-use hyperion_framework::containerisation::traits::{ContainerIdentidy, LogLevel};
+use hyperion_framework::containerisation::traits::{ContainerIdentidy, HeartbeatConfigProvider, LogLevel};
+use hyperion_framework::heartbeat::config::{HeartbeatConfig, HeartbeatXml};
 use serde::{Deserialize, Serialize};
 
 // Top level configuration
@@ -28,6 +29,8 @@ pub struct Container {
     pub version: String,
     pub version_title: String,
     pub software_collection: String,
+    #[serde(default)]
+    pub heartbeat: Option<HeartbeatXml>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -56,6 +59,12 @@ impl ContainerIdentidy for Config {
 impl LogLevel for Config {
     fn log_level(&self) -> &str {
         &self.logging.level
+    }
+}
+
+impl HeartbeatConfigProvider for Config {
+    fn heartbeat_config(&self) -> Option<HeartbeatConfig> {
+        self.container.heartbeat.as_ref().and_then(|h| h.to_config())
     }
 }
 

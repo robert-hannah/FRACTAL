@@ -5,6 +5,17 @@
         <version>0.5</version>
         <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>sender</mode>
+            <interval_ms>15000</interval_ms>
+            <response_timeout_ms>3000</response_timeout_ms>
+            <targets>
+                <target>DataOrchestrator</target>
+                <target>SignalEngine</target>
+                <target>MarketExposureManager</target>
+                <target>BacktestEngine</target>
+            </targets>
+        </heartbeat>
     </container>
     <logging>
         <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->

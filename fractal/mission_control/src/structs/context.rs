@@ -79,19 +79,19 @@ impl Context {
 
     // Setters
     pub fn set_market_data_context(&mut self, mdc: MarketDataContext) {
-        log::debug!("Received MarketDataContext");
+        log::trace!("Received MarketDataContext");
         self.market_data_context = Some(mdc);
     }
     pub fn set_account_data(&mut self, account_data: AccountDataContext) {
-        log::debug!("Received AccountDataContext");
+        log::trace!("Received AccountDataContext");
         self.account_data = Some(account_data);
     }
     pub fn set_trade_overview(&mut self, trade_overview: TradeOverviewContext) {
-        log::debug!("Received TradeOverviewContext");
+        log::trace!("Received TradeOverviewContext");
         self.trade_overview = Some(trade_overview);
     }
     pub fn merge_executed_trades_update(&mut self, update: ExecutedTradesUpdate) {
-        log::debug!("Received ExecutedTradesUpdate");
+        log::trace!("Received ExecutedTradesUpdate");
         self.trade_history.merge_incoming_trades_update(update);
     }
 

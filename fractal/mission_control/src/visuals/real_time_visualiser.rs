@@ -70,9 +70,8 @@ impl RealTimeVisualiser {
         })
     }
 
-    // Push new candle data to the visualiser.
+    // Push new data to the visualiser.
     pub fn update(&self, context: &Context) {
-        log::debug!("Updated visualiser with intact MarketDataContext");
         Python::with_gil(|py| {
             let candles = match context.get_latest_prices() {
                 Some(prices) => price_series_to_py_dict(prices, py),

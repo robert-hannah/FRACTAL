@@ -5,9 +5,10 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Package
-use hyperion_framework::containerisation::traits::HyperionContainerDirectiveMessage;
+use hyperion_framework::containerisation::traits::{HyperionContainerDirectiveMessage, HyperionHeartbeatMessage};
 use hyperion_framework::messages::component_directive::ComponentDirective;
 use hyperion_framework::messages::container_directive::ContainerDirective;
+use hyperion_framework::messages::heartbeat::{HeartbeatRequest, HeartbeatResponse};
 
 use serde::{Deserialize, Serialize};
 
@@ -44,12 +45,75 @@ pub enum ContainerMessage {
 }
 
 impl HyperionContainerDirectiveMessage for ContainerMessage {
-    // Gets ContainerDirective if is an instance
     fn get_container_directive_message(&self) -> Option<&ContainerDirective> {
         if let ContainerMessage::ContainerDirectiveMsg(directive) = self {
             Some(directive)
         } else {
             None
         }
+    }
+}
+
+impl HyperionHeartbeatMessage for ContainerMessage {
+    fn as_heartbeat_request(&self) -> Option<HeartbeatRequest> {
+        if let ContainerMessage::ContainerDirectiveMsg(ContainerDirective::HeartbeatRequest {
+            request_id, sender_name, timestamp_ms
+        }) = self {
+            Some(HeartbeatRequest {
+                request_id: *request_id,
+                sender_name: sender_name.clone(),
+                timestamp_ms: *timestamp_ms,
+                component_alive: true,          // enriched by container before forwarding
+                ms_since_last_activity: 0,
+                container_state_val: 0,
+            })
+        } else {
+            None
+        }
+    }
+
+    fn as_heartbeat_response(&self) -> Option<HeartbeatResponse> {
+        if let ContainerMessage::ContainerDirectiveMsg(ContainerDirective::HeartbeatResponse {
+            request_id, responder_name, timestamp_ms, component_alive,
+            ms_since_last_activity, container_state_val
+        }) = self {
+            Some(HeartbeatResponse {
+                request_id: *request_id,
+                responder_name: responder_name.clone(),
+                timestamp_ms: *timestamp_ms,
+                component_alive: *component_alive,
+                ms_since_last_activity: *ms_since_last_activity,
+                container_state_val: *container_state_val,
+            })
+        } else {
+            None
+        }
+    }
+
+    fn make_heartbeat_request(request_id: u64, sender_name: String, timestamp_ms: u64) -> Option<Self> {
+        Some(
+            ContainerMessage::ContainerDirectiveMsg(ContainerDirective::HeartbeatRequest {
+                request_id, sender_name, timestamp_ms
+            }
+        ))
+    }
+
+    fn make_heartbeat_response(
+        request_id: u64,
+        timestamp_ms: u64,
+        component_alive: bool,
+        ms_since_last_activity: u64,
+        container_state_val: usize,
+    ) -> Option<Self> {
+        Some(ContainerMessage::ContainerDirectiveMsg(
+            ContainerDirective::HeartbeatResponse {
+                request_id,
+                responder_name: String::new(), // filled by the container's name via sender_name lookup
+                timestamp_ms,
+                component_alive,
+                ms_since_last_activity,
+                container_state_val,
+            }
+        ))
     }
 }

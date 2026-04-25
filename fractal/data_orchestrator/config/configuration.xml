@@ -5,6 +5,10 @@
         <version>0.5</version>
         <version_title>DARK HORIZON</version_title>
         <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>receiver</mode>
+            <timeout_ms>30000</timeout_ms>
+        </heartbeat>
     </container>
 
     <logging>

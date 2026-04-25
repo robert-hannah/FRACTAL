@@ -149,7 +149,7 @@ pub fn trade_overview_to_py_dict<'py>(
     py: Python<'py>
 ) -> Bound<'py, PyDict> {
     let full_python_dict = PyDict::new_bound(py);
-    log::debug!("Value in active trades: {:?} | Value in pending trades: {:?} | Long trades active or pending count: {:?} | Short trades active or pending count: {:?}", trade_overview_context.get_value_in_active_trades(), trade_overview_context.get_value_in_pending_trades(), trade_overview_context.get_long_trades_active_or_pending_count(), trade_overview_context.get_short_trades_active_or_pending_count(),);
+    log::trace!("Value in active trades: {:?} | Value in pending trades: {:?} | Long trades active or pending count: {:?} | Short trades active or pending count: {:?}", trade_overview_context.get_value_in_active_trades(), trade_overview_context.get_value_in_pending_trades(), trade_overview_context.get_long_trades_active_or_pending_count(), trade_overview_context.get_short_trades_active_or_pending_count(),);
     full_python_dict.set_item("value_in_active_trades", trade_overview_context.get_value_in_active_trades()).unwrap();
     full_python_dict.set_item("active_trade_count", trade_overview_context.get_active_trade_count()).unwrap();
     full_python_dict.set_item("value_in_pending_trades", trade_overview_context.get_value_in_pending_trades()).unwrap();

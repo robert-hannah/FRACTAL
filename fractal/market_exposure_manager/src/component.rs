@@ -188,7 +188,7 @@ impl Component {
         let mut messages = vec![];
         if let Some(vt) = validated_trade {
             messages.push(ClientBrokerMessage::new(
-                vec!["MissionControl", "MarketProxy"],
+                vec!["MissionControl", "BacktestEngine"],
                 ContainerMessage::ValidatedTradeMsg(vt)
             ));
         }
