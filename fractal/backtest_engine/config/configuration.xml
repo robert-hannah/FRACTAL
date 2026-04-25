@@ -20,7 +20,7 @@
             <delimiter>,</delimiter>
             <fast_forward>true</fast_forward>
             <fast_forward_minute_count>59150</fast_forward_minute_count>
-            <delay_ms>5000</delay_ms>
+            <delay_ms>1000</delay_ms>
         </csv_reader_params>
         <trading_desk_params>
             <starting_capital>10000</starting_capital>
