@@ -54,7 +54,7 @@ display_names=(
 )
 
 role_lines=(
-  "Command authority · Telemetry · Visualisation · System overseer"
+  "Command authority · Telemetry · Visualisation · System watchdog"
   "Historical price replay · TradingDesk simulation · Capital ledger"
   "Price ingestion · Feature computation · Data distribution"
   "TradeAgent execution · Entry signal generation · Trade proposer"
@@ -62,7 +62,7 @@ role_lines=(
 )
 
 note_lines=(
-  "System and command authority crown held. All nodes are accountable and will obey.|Data pipelines and watchdog armed. Awaiting market open."
+  "System crown held. All nodes are accountable and will obey.|Data pipelines and watchdog armed. Awaiting market open."
   "Replay buffer mounted. Clock source set to historical.|Price tape rolled. Simulation ready."
   "Price ingestion pipeline armed.|Awaiting first tick. Validators and normalisers standing by."
   "TradeAgents configured - awaiting opening bell.|No position open. Entry conditions not yet met."
