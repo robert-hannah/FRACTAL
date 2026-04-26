@@ -54,7 +54,7 @@ echo "✅ All packages built successfully. Launching executables..."
 start_x=0
 start_y=0
 offset_x=1300    # horizontal spacing
-offset_y=670
+offset_y=672
 width=1350
 height=713
 
@@ -138,5 +138,3 @@ EOL
 done
 
 echo "🎉 All modules launched!"
-
-
