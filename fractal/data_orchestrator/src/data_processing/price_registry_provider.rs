@@ -34,7 +34,7 @@ impl PriceRegistryProvider {
     pub fn generate_price_series_registry(
         &self,
         all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
-        time_of_validity_ms: u64,
+        time_of_validity_ms: u64
     ) -> Option<PriceSeriesRegistry> {
         let mut price_series: HashMap<Timescale, PriceSeries> = HashMap::new();
 
@@ -57,7 +57,7 @@ impl PriceRegistryProvider {
             true,
             SERIES_LENGTH,
             time_of_validity_ms,
-            price_series,
+            price_series
         ))
     }
 }

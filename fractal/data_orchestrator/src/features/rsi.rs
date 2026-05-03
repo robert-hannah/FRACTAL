@@ -23,12 +23,21 @@ use crate::features::feature::Feature;
 /// - Overbought: RSI > 70
 /// - Oversold: RSI < 30
 ///
-/// This implementation calculates the RSI using a standard 14-period lookback window, which is typical for many
-/// trading strategies. The formula used is:
+/// This implementation uses Wilder's smoothing method (the original and standard RSI calculation),
+/// which applies exponential smoothing with a factor of `1/period` to the running average gain and loss.
+/// This matches the values produced by TradingView and most charting platforms.
+///
+/// The seed is bootstrapped from a simple average of the oldest `period` deltas in the available history,
+/// then Wilder's smoothing is propagated forward across all remaining candles before the output window.
+/// With MAX_CANDLE_HISTORY = 250, this gives ~200+ warmup steps before any output value is written,
+/// ensuring the smoothing has fully converged.
+///
+/// The formula is:
 ///
 /// ```text
 /// RSI = 100 - (100 / (1 + RS))
-/// where RS = average gain / average loss
+/// where RS = avg_gain / avg_loss
+/// and   avg_gain = prev_avg_gain * (period - 1) / period + current_gain / period
 /// ```
 ///
 /// A neutral RSI value is typically around 50, indicating neither overbought nor oversold conditions.
@@ -52,8 +61,8 @@ impl RSI {
     ///
     /// # Arguments
     ///
-    /// * `timescale`       - The timescale this MACD instance operates on.
-    /// * `period`          - The number of periods (typically 14) used in the RSI calculation. This defines the lookback window.
+    /// * `timescale`       - The timescale this RSI instance operates on.
+    /// * `period`          - The number of periods (typically 14) used in the RSI calculation. This defines the smoothing window.
     ///
     /// # Returns
     ///
@@ -90,16 +99,18 @@ impl Feature for RSI {
         feature
     }
 
-    /// Computes the RSI values for the given price data.
+    /// Computes the RSI values for the given price data using Wilder's smoothing method.
     ///
-    /// This function calculates the RSI for a series of historical price data using a rolling window approach.
-    /// It computes the average gains and losses over the defined `period`, and then calculates the RSI for each
-    /// period in the `prices` slice.
+    /// This function calculates the RSI for a series of historical price data by seeding an initial
+    /// average gain/loss from the oldest available data, then propagating Wilder's exponential smoothing
+    /// forward across all remaining candles before writing the newest SERIES_LENGTH output values.
+    ///
+    /// prices[0] is the newest candle; prices[MAX_CANDLE_HISTORY - 1] is the oldest.
     ///
     /// # Arguments
     ///
-    /// * `prices` - A slice of price data. The length of the slice must be at least `period + SERIES_LENGTH + 1`
-    ///   to ensure there is enough data for the calculation.
+    /// * `prices` - A fixed-length array of close prices. The length must be at least `period + SERIES_LENGTH + 1`
+    ///   to ensure there is enough data for the seed and the full output window.
     ///
     /// # Returns
     ///
@@ -117,40 +128,54 @@ impl Feature for RSI {
             return Err(error);
         }
 
-        // Loop through the data and calculate RSI for each period
-        for i in 0..SERIES_LENGTH {
-            // Define the window of prices for the current period, including the next period for delta calculation
-            let window = &prices[i..(i + self.period + 1)];
-            let mut gains = 0.0;
-            let mut losses = 0.0;
+        let n = prices.len();
 
-            // Calculate the gains and losses over the period
-            for j in 0..self.period {
-                let change = window[j] - window[j + 1];
-                if change > 0.0 {
-                    gains += change.abs(); // Accumulate gains
-                } else {
-                    losses += change.abs(); // Accumulate losses
-                }
-            }
-
-            // Calculate the average gain and average loss
-            let average_gain = gains / self.period as f32;
-            let average_loss = losses / self.period as f32;
-
-            // Calculate the RSI value based on average gain and loss
-            self.rsi[i] = if average_loss == 0.0 && average_gain == 0.0 {
-                50.0 // Neutral RSI
-            } else if average_loss == 0.0 {
-                100.0 // Overbought RSI (if there's no loss, RSI is 100)
-            } else if average_gain == 0.0 {
-                0.0 // Oversold RSI (if there's no gain, RSI is 0)
+        // Step 1: Seed - compute a simple average gain/loss over the oldest `period` deltas.
+        // prices[0] = newest, prices[n-1] = oldest, so the oldest deltas are at the high-index end.
+        let mut avg_gain = 0.0f32;
+        let mut avg_loss = 0.0f32;
+        for i in (n - 1 - self.period)..(n - 1) {
+            let change = prices[i] - prices[i + 1]; // prices[i] is newer than prices[i + 1]
+            if change > 0.0 {
+                avg_gain += change; // Accumulate gains
             } else {
-                let rs = average_gain / average_loss;
-                100.0 - (100.0 / (1.0 + rs)) // Standard RSI formula
-            };
+                avg_loss += change.abs(); // Accumulate losses
+            }
+        }
+        avg_gain /= self.period as f32;
+        avg_loss /= self.period as f32;
+
+        // Step 2: Wilder's smoothing - propagate forward from the seed toward the newest candle.
+        // alpha = 1/period is Wilder's smoothing factor, equivalent to EMA with that alpha.
+        // The loop counts down from high index (old) to 0 (new), matching the prices array layout.
+        // RSI values are only written once i falls within the output window (i < SERIES_LENGTH),
+        // giving ~200+ warmup steps before any output is produced, ensuring full convergence.
+        let alpha = 1.0 / self.period as f32;
+        let mut rsi_buf = [0.0f32; SERIES_LENGTH];
+
+        for i in (0..(n - 1 - self.period)).rev() {
+            let change = prices[i] - prices[i + 1]; // prices[i] is newer than prices[i + 1]
+
+            // Apply Wilder's smoothing to the running average gain and loss
+            avg_gain = avg_gain * (1.0 - alpha) + change.max(0.0) * alpha;
+            avg_loss = avg_loss * (1.0 - alpha) + (-change).max(0.0) * alpha;
+
+            // Calculate and store the RSI value based on average gain and loss
+            if i < SERIES_LENGTH {
+                rsi_buf[i] = if avg_loss == 0.0 && avg_gain == 0.0 {
+                    50.0 // Neutral RSI
+                } else if avg_loss == 0.0 {
+                    100.0 // Overbought RSI (if there's no loss, RSI is 100)
+                } else if avg_gain == 0.0 {
+                    0.0 // Oversold RSI (if there's no gain, RSI is 0)
+                } else {
+                    let rs = avg_gain / avg_loss;
+                    100.0 - (100.0 / (1.0 + rs)) // Standard RSI formula
+                };
+            }
         }
 
+        self.rsi = rsi_buf;
         Ok(())
     }
 }

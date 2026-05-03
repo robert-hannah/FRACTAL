@@ -28,7 +28,7 @@ pub struct SMA {
     /// Name of the feature (used for logging and display purposes).
     name: String,
 
-    // The timescale this EMA instance operates on.
+    // The timescale this SMA instance operates on.
     timescale: Timescale,
 
     /// The number of candles used in the moving average calculation.
@@ -43,7 +43,7 @@ impl SMA {
     ///
     /// # Arguments
     ///
-    /// * `timescale`   - The timescale this MACD instance operates on.
+    /// * `timescale`   - The timescale this SMA instance operates on.
     /// * `period`      - The number of candles over which to average each value.
     ///
     /// # Returns

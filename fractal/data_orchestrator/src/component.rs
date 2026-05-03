@@ -126,7 +126,7 @@ impl Component {
                         "Invalid ticker string: {:?}",
                         config.component.active_tickers
                     );
-                    // Provide a default Ticker variant here, e.g., Ticker::BTCUSD, adjust as needed:
+                    // Provide a default Ticker variant here, e.g. Ticker::BTCUSD, adjust as needed:
                     Ticker::BTCUSD
                 }),
             ),
@@ -137,7 +137,7 @@ impl Component {
             ),
             config,
             prices_received: 0,
-            prices_emitted: 0,
+            prices_emitted: 0
         }
     }
 

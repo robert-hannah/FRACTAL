@@ -22,6 +22,12 @@ use crate::features::feature::Feature;
 ///
 /// This feature is used to identify momentum shifts and potential reversals
 /// in market price action within the FRACTAL system.
+///
+/// Both the fast (A) and slow (B) EMAs are seeded from the oldest available price history,
+/// anchored at the depth of the longer period (EMA_B), then propagated forward across the
+/// full history before the output window. The signal EMA is similarly seeded from the oldest
+/// available MACD values and propagated forward. This maximises convergence across all three
+/// layers and matches the behaviour of standard charting platforms such as TradingView.
 #[derive(Debug, Clone)]
 pub struct MACD {
     /// The name of this MACD instance, for logging and identification.
@@ -54,9 +60,9 @@ impl MACD {
     ///
     /// # Arguments
     /// * `timescale`       - The timescale this MACD instance operates on.
-    /// * `macd_period_a`   - The short-term EMA period (e.g., 12).
-    /// * `macd_period_b`   - The long-term EMA period (e.g., 26).
-    /// * `signal_period`   - The signal line EMA period (e.g., 9).
+    /// * `macd_period_a`   - The short-term EMA period (e.g. 12).
+    /// * `macd_period_b`   - The long-term EMA period (e.g. 26).
+    /// * `signal_period`   - The signal line EMA period (e.g. 9).
     ///
     /// # Returns
     /// A new `MACD` struct ready for calculation.
@@ -104,9 +110,12 @@ impl Feature for MACD {
 
     /// Calculates the MACD line, signal line, and histogram from a slice of historical price data.
     ///
+    /// prices[0] is the newest candle; prices[MAX_CANDLE_HISTORY - 1] is the oldest.
+    ///
     /// # Arguments
-    /// * `prices` - A slice of `f32` containing historical price data.
+    /// * `prices` - A fixed-length array of close prices.
     ///             Must have a length of at least `SERIES_LENGTH + max(macd_period_a, macd_period_b, signal_period)`.
+    ///             More history improves convergence — all available candles are used for warmup.
     ///
     /// # Returns
     /// * `Ok(())` if the calculation succeeds.
@@ -114,6 +123,13 @@ impl Feature for MACD {
     ///     - the input data is too short,
     ///     - or an internal EMA calculation fails,
     ///     - or slice-to-array conversion fails.
+    ///
+    /// # Notes
+    /// - EMA_A and EMA_B are both seeded at the depth of the longer period (EMA_B) and
+    ///   propagated forward across the full price history before the output window.
+    /// - The signal EMA is seeded from the oldest available MACD values and propagated
+    ///   forward across all remaining MACD history before the output window.
+    /// - A warning is logged if the available warmup steps fall below 3× or 2× macd_period_b.
     fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         let max_period = max(
             self.macd_period_a,
@@ -130,42 +146,77 @@ impl Feature for MACD {
             return Err(error);
         }
 
+        let n = prices.len();
+
+        // Convergence warnings: both EMAs need ~2-3× their period in warmup steps.
+        // The limiting factor is EMA_B (the longer period).
+        // ema_warmup_steps = candles available between the EMA seed and the signal seed window.
+        let ema_warmup_steps = n.saturating_sub(self.macd_period_b + self.signal_period + SERIES_LENGTH);
+        if ema_warmup_steps < 2 * self.macd_period_b {
+            log::error!(
+                "{}: insufficient EMA warmup — only {} steps available before signal seed window, \
+                 need at least {} (2× period_b) for reliable convergence. \
+                 MACD values may be significantly seed-biased.",
+                self.name, ema_warmup_steps, 2 * self.macd_period_b
+            );
+        } else if ema_warmup_steps < 3 * self.macd_period_b {
+            log::warn!(
+                "{}: limited EMA warmup — {} steps available before signal seed window; \
+                 {} (3× period_b) recommended for full convergence. \
+                 Values may show slight seed bias.",
+                self.name, ema_warmup_steps, 3 * self.macd_period_b
+            );
+        }
+
         // Calculate the MACD line using two EMAs
         // A is typically 12, B is typically 26
         let ema_a: EMA = EMA::new(self.timescale, self.macd_period_a);
         let ema_b: EMA = EMA::new(self.timescale, self.macd_period_b);
 
-        // To calculate the signal line, we need to calculate the EMA of the MACD line which is the difference between EMA_A and EMA_B
-        // So we need extra MACD values so we can calculate the EMA for the first (oldest) candle
-        let start_point_count: usize = SERIES_LENGTH + self.signal_period; // THIS IS COUNT, NOT INDEX!
-        // -1 as first value must be an index, not count. Loops are inclusive -> exclusive
+        // Seed both EMAs at the oldest depth dictated by the longer period (EMA_B).
+        // EMA_A is anchored at the same point using period_a candles, so both EMAs
+        // start propagating from the same position in history.
+        // To calculate the signal line, we need to calculate the EMA of the MACD line which is the difference between EMA_A and EMA_B.
+        // seed_start is the index into prices where both EMA seeds begin (oldest available for EMA_B).
+        let seed_start = n - self.macd_period_b; // index of oldest EMA_B seed price
         let mut previous_ema_a = ema_a.calc_initial_ema_previous(
-            &prices[start_point_count - 1..start_point_count + self.macd_period_a],
+            &prices[seed_start..seed_start + self.macd_period_a],
         )?;
         let mut previous_ema_b = ema_b.calc_initial_ema_previous(
-            &prices[start_point_count - 1..start_point_count + self.macd_period_b],
+            &prices[seed_start..],
         )?;
 
-        // Calculate the MACD line
-        let mut macd: Vec<f32> = vec![0.0; start_point_count];
-        for i in (0..start_point_count).rev() {
+        // Calculate the MACD line across the full available history.
+        // macd_buf[0] = newest MACD value, macd_buf[seed_start - 1] = oldest.
+        // Using a Vec of length n so the signal seed can index into the oldest MACD values.
+        let mut macd_buf: Vec<f32> = vec![0.0; n];
+        for i in (0..seed_start).rev() {
             previous_ema_a = ema_a.calc_ema_for_candle(&prices[i], &previous_ema_a);
             previous_ema_b = ema_b.calc_ema_for_candle(&prices[i], &previous_ema_b);
-            macd[i] = previous_ema_a - previous_ema_b
+            macd_buf[i] = previous_ema_a - previous_ema_b
         }
 
-        // Although this is index, it's technically within an exlusive loop so all good
-        self.macd = macd[0..SERIES_LENGTH]
+        // Although this is index, it's technically within an exclusive loop, so all good
+        self.macd = macd_buf[0..SERIES_LENGTH]
             .try_into()
             .map_err(|_| "Slice conversion failed")?;
 
         // Calculate EMA of MACD line (signal)
+        // Seed from the oldest signal_period values in the full MACD buffer, giving maximum
+        // warmup steps before the output window — same principle as the EMA fix above.
         let signal_ema: EMA = EMA::new(self.timescale, self.signal_period);
-        let mut previous_signal_ema =
-            signal_ema.calc_initial_ema_previous(&macd[SERIES_LENGTH - 1..start_point_count])?;
-        for i in (0..SERIES_LENGTH).rev() {
-            previous_signal_ema = signal_ema.calc_ema_for_candle(&macd[i], &previous_signal_ema);
-            self.signal[i] = previous_signal_ema
+        let signal_seed_start = seed_start - self.signal_period; // oldest signal_period MACD values
+        let mut previous_signal_ema = signal_ema.calc_initial_ema_previous(
+            &macd_buf[signal_seed_start..seed_start],
+        )?;
+
+        // Propagate signal EMA forward across all remaining MACD history.
+        // Only store values once i falls within the output window (i < SERIES_LENGTH).
+        for i in (0..signal_seed_start).rev() {
+            previous_signal_ema = signal_ema.calc_ema_for_candle(&macd_buf[i], &previous_signal_ema);
+            if i < SERIES_LENGTH {
+                self.signal[i] = previous_signal_ema;
+            }
         }
 
         for i in 0..SERIES_LENGTH {

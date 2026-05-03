@@ -23,7 +23,10 @@ use crate::features::sma::SMA;
 /// Each instance tracks the EMA values for a fixed-length series (`SERIES_LENGTH`)
 /// using a specified `period` to determine the smoothing factor.
 ///
-/// The initial EMA value is seeded using the corresponding Simple Moving Average (SMA).
+/// The initial EMA is seeded from the SMA of the oldest `period` candles in the full
+/// available history, then Wilder's-style smoothing is propagated forward across all
+/// remaining candles before the output window. This maximises convergence and matches
+/// the behaviour of standard charting platforms such as TradingView.
 #[derive(Debug, Clone)]
 pub struct EMA {
     /// The name of this EMA instance, for logging and identification.
@@ -43,11 +46,11 @@ impl EMA {
     /// Creates a new EMA instance with the specified name and lookback period.
     ///
     /// # Arguments
-    /// * `timescale`       - The timescale this MACD instance operates on.
+    /// * `timescale`       - The timescale this EMA instance operates on.
     /// * `period`          - The number of periods used to calculate the smoothing factor.
     ///
     /// # Returns
-    /// A new `EMA` struct with zero-initialized values.
+    /// A new `EMA` struct with zero-initialised values.
     pub fn new(timescale: Timescale, period: usize) -> Self {
         Self {
             name: format!("EMA_{}", period).into(),
@@ -107,8 +110,10 @@ impl Feature for EMA {
 
     /// Calculates the full EMA series for a given slice of price data.
     ///
+    /// prices[0] is the newest candle; prices[MAX_CANDLE_HISTORY - 1] is the oldest.
+    ///
     /// # Arguments
-    /// * `prices` - A slice of historical price data, with a length of at least
+    /// * `prices` - A fixed-length array of close prices, with a length of at least
     ///   `SERIES_LENGTH + period`.
     ///
     /// # Returns
@@ -116,8 +121,12 @@ impl Feature for EMA {
     /// * `Err(String)` if there was insufficient data or a calculation error.
     ///
     /// # Notes
-    /// - The EMA series is calculated from oldest to most recent.
-    /// - The first EMA is seeded using a Simple Moving Average over the period.
+    /// - The EMA is seeded from the SMA of the oldest `period` candles in the full history.
+    /// - Smoothing is then propagated forward (old → new) across all remaining candles.
+    /// - Values are only written to the output array once i falls within the output window
+    ///   (i < SERIES_LENGTH), giving the maximum possible warmup before any result is stored.
+    /// - A warning is logged if the available warmup steps fall below 3× or 2× the period,
+    ///   as convergence may be insufficient for the EMA to fully forget its seed value.
     fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         if prices.len() < (self.period + SERIES_LENGTH) {
             let error = format!(
@@ -130,16 +139,40 @@ impl Feature for EMA {
             return Err(error);
         }
 
-        // Seed the EMA using a simple moving average over the oldest window
-        // This will unpack the result and auto return error if there is one. Neat!
-        let mut previous_ema = self
-            .calc_initial_ema_previous(&prices[SERIES_LENGTH - 1..SERIES_LENGTH + self.period])?;
+        let n = prices.len();
 
-        // Calculate the EMA values in reverse order (from oldest to newest)
-        // SERIES_LENGTH-1..0
-        for i in (0..SERIES_LENGTH).rev() {
-            self.ema[i] = self.calc_ema_for_candle(&prices[i], &previous_ema);
-            previous_ema = self.ema[i];
+        // Convergence warnings: EMA needs roughly 2–3× period warmup steps to forget its seed.
+        // warmup_steps = candles between the seed window and the output window.
+        let warmup_steps = n.saturating_sub(self.period + SERIES_LENGTH);
+        if warmup_steps < 2 * self.period {
+            log::error!(
+                "{}: insufficient warmup — only {} steps available before output window, \
+                 need at least {} (2× period) for reliable convergence. \
+                 EMA values may be significantly seed-biased.",
+                self.name, warmup_steps, 2 * self.period
+            );
+        } else if warmup_steps < 3 * self.period {
+            log::warn!(
+                "{}: limited warmup — {} steps available before output window; \
+                 {} (3× period) recommended for full convergence. \
+                 Values may show slight seed bias.",
+                self.name, warmup_steps, 3 * self.period
+            );
+        }
+
+        // Seed the EMA using a simple moving average over the oldest `period` prices in history.
+        // This will unpack the result and auto return error if there is one. Neat!
+        let mut previous_ema = self.calc_initial_ema_previous(&prices[n - self.period..])?;
+
+        // Propagate EMA forward (high index = old, low index = new) across all available history.
+        // Only store values once i falls within the output window (i < SERIES_LENGTH).
+        // Everything before that is pure warmup — the further from the seed, the more converged.
+        for i in (0..n - self.period).rev() {
+            let ema_val = self.calc_ema_for_candle(&prices[i], &previous_ema);
+            previous_ema = ema_val;
+            if i < SERIES_LENGTH {
+                self.ema[i] = ema_val;
+            }
         }
 
         Ok(())

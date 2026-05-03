@@ -45,7 +45,7 @@ impl PriceHistory {
         self.all_price_data.iter().take(count).cloned().collect()
     }
 
-    pub fn handle_price_update(&mut self, mut price: Price) {
+    pub fn append_price(&mut self, mut price: Price) {
         // Round price timestamp to the nearest timescale
         price.round_down_timestamp(self.timescale);
 
@@ -93,34 +93,14 @@ impl PriceHistory {
             return false;
         }
 
+        // Check if full validation is enabled, if not, return true
+        // This only applied to M1 - where the timings are most choppy
         if !self.validate_continuous_history && self.timescale == Timescale::M1 {
             log::warn!("Continuous history validation check disabled.");
+            true
+        } else {
+            self.validate_full_history()
         }
-
-        let time_delta = self.timescale.as_secs() as u64 * 1000;
-        for i in 1..self.all_price_data.len() {
-            // Check the candle timestamps are continuous
-            // Will disable this for test data as it's not always continuous
-            if self.validate_continuous_history {
-                if self.all_price_data[i].get_timestamp_ms()
-                    != self.all_price_data[i - 1].get_timestamp_ms() - time_delta
-                {
-                    log::warn!(
-                        "Price history timestamps are not continuous for timescale: {}",
-                        self.timescale.to_string()
-                    );
-                    return false;
-                }
-            }
-
-            // Check if the candle is valid
-            if !self.all_price_data[i - 1].is_valid() {
-                log::warn!("Candle carried an invalid flag");
-                return false;
-            }
-        }
-
-        true
     }
 
     pub fn get_all_prices(&self) -> Option<[Price; MAX_CANDLE_HISTORY]> {
@@ -136,5 +116,30 @@ impl PriceHistory {
                 .try_into()
                 .unwrap(), // Safe here because length is already checked
         )
+    }
+
+    fn validate_full_history(&self) -> bool {
+        let time_delta = self.timescale.as_secs() as u64 * 1000;
+        for i in 1..self.all_price_data.len() {
+            // Check the candle timestamps are continuous
+            // Will disable this for test data as it's not always continuous
+            if self.all_price_data[i].get_timestamp_ms()
+                != self.all_price_data[i - 1].get_timestamp_ms() - time_delta
+            {
+                log::warn!(
+                    "Price history timestamps are not continuous for timescale: {}",
+                    self.timescale.to_string()
+                );
+                return false;
+            }
+
+            // Check if the candle is valid
+            if !self.all_price_data[i - 1].is_valid() {
+                log::warn!("Candle carried an invalid flag");
+                return false;
+            }
+        }
+
+        true
     }
 }

@@ -99,7 +99,7 @@ impl DataManager {
 
             // Update price histories with the new price
             for (_, history) in self.price_histories.iter_mut() {
-                history.handle_price_update(price.clone());
+                history.append_price(price.clone());
             }
 
             // Check if all histories are valid

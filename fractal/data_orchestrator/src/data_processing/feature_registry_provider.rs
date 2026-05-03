@@ -111,7 +111,7 @@ impl FeatureRegistryProvider {
     pub fn generate_feature_set_registry(
         &mut self,
         all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
-        time_of_validity_ms: u64,
+        time_of_validity_ms: u64
     ) -> Option<FeatureSetRegistry> {
         // Extract close prices for each timescale
         let mut close_prices: HashMap<Timescale, [f32; MAX_CANDLE_HISTORY]> = HashMap::new();
@@ -139,7 +139,7 @@ impl FeatureRegistryProvider {
                             FeatureSet::new(feature.get_timescale()),
                         );
                     }
-                    // Feature calculated successfully, add to feature set
+                    // Feature calculated successfully, add to feature_set
                     feature_sets
                         .get_mut(&feature.get_timescale())
                         .unwrap()
@@ -162,7 +162,7 @@ impl FeatureRegistryProvider {
             self.ticker.clone(),
             true,
             time_of_validity_ms,
-            feature_sets,
+            feature_sets
         ))
     }
 }
