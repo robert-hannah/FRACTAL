@@ -33,6 +33,7 @@ use crate::data_processing::price_validator::PriceValidator;
 #[derive(Debug)]
 pub struct DataManager {
     data_validator: PriceValidator,
+    validation_history_size: usize,
     price_histories: HashMap<Timescale, PriceHistory>,
     price_registry_provider: PriceRegistryProvider,
     feature_registry_provider: FeatureRegistryProvider,
@@ -47,23 +48,21 @@ impl DataManager {
                 *ts,
                 PriceHistory::new(
                     *ts,
-                    config
-                        .component
-                        .price_data_validation
-                        .validate_continuous_history,
+                    config.component.price_data_validation.validate_continuous_history_all,
+                    config.component.price_data_validation.validate_continuous_history_m1,
                 )
             );
         }
 
         Self {
             data_validator: PriceValidator::new(
-                config.component.price_data_validation.percentage_tolerance,
-                config
-                    .component
-                    .price_data_validation
-                    .modified_z_score_threshold,
+                config.component.price_data_validation.candle_continuity_enabled,
+                config.component.price_data_validation.candle_continuity_tolerance_percentage,
+                config.component.price_data_validation.modified_z_score_threshold,
+                config.component.price_data_validation.outlier_detection_enabled,
                 config.component.price_data_validation.min_history_size,
             ),
+            validation_history_size: config.component.price_data_validation.validation_history_size,
             price_histories,
             price_registry_provider: PriceRegistryProvider::new(ticker.clone()),
             feature_registry_provider: FeatureRegistryProvider::new(
@@ -88,7 +87,7 @@ impl DataManager {
         // Set validation flag on price
         price.set_is_valid(self.data_validator.validate(
             &price,
-            self.price_histories.get(&Timescale::M1).unwrap().get_latest_prices(10),
+            self.price_histories.get(&Timescale::M1).unwrap().get_latest_prices(self.validation_history_size),
         ));
 
         if price.is_valid() {

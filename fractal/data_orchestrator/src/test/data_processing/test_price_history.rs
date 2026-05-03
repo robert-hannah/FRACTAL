@@ -19,7 +19,7 @@ mod tests {
 
     #[test]
     fn test_handle_price_update_new_candle_adds_to_front() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence of valid candles
         for i in 0..MAX_CANDLE_HISTORY {
@@ -57,7 +57,7 @@ mod tests {
 
     #[test]
     fn test_handle_price_update_same_candle_replaces_front() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence of valid candles
         for i in 0..MAX_CANDLE_HISTORY {
@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn test_handle_price_update_trims_history() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         for i in 0..(MAX_CANDLE_HISTORY + 10) {
             let timestamp_ms = 1_000_000 + i as u64 * 60_000;
@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn test_get_first_count_prices() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         for i in 0..5 {
             let timestamp = 1_000_000 + (i as u64 * 60_000);
@@ -121,13 +121,13 @@ mod tests {
 
     #[test]
     fn test_is_valid_history_empty_returns_false() {
-        let price_history = PriceHistory::new(Timescale::M1, true);
+        let price_history = PriceHistory::new(Timescale::M1, true, true);
         assert_eq!(price_history.is_valid_history(), false);
     }
 
     #[test]
     fn test_is_valid_history_order_and_validity() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence
         for i in 0..MAX_CANDLE_HISTORY {
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn test_valid_history_one_short() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence
         for i in 0..MAX_CANDLE_HISTORY - 1 {
@@ -156,7 +156,7 @@ mod tests {
 
     #[test]
     fn test_invalid_history_for_validity() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence with invalid candles
         for i in 0..MAX_CANDLE_HISTORY {
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn test_invalid_history_for_order() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence
         for i in 0..MAX_CANDLE_HISTORY {
@@ -207,7 +207,7 @@ mod tests {
 
     #[test]
     fn test_get_all_prices_returns_clone() {
-        let mut price_history = PriceHistory::new(Timescale::M1, true);
+        let mut price_history = PriceHistory::new(Timescale::M1, true, true);
 
         // Insert a valid continuous sequence of valid candles
         for i in 0..MAX_CANDLE_HISTORY {

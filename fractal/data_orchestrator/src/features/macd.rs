@@ -129,7 +129,8 @@ impl Feature for MACD {
     ///   propagated forward across the full price history before the output window.
     /// - The signal EMA is seeded from the oldest available MACD values and propagated
     ///   forward across all remaining MACD history before the output window.
-    /// - A warning is logged if the available warmup steps fall below 3× or 2× macd_period_b.
+    /// - Convergence warnings are logged independently for each layer: the MACD line EMAs
+    ///   are checked against 2×/3× macd_period_b; the signal EMA against 2×/3× signal_period.
     fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         let max_period = max(
             self.macd_period_a,
@@ -148,23 +149,43 @@ impl Feature for MACD {
 
         let n = prices.len();
 
-        // Convergence warnings: both EMAs need ~2-3× their period in warmup steps.
-        // The limiting factor is EMA_B (the longer period).
-        // ema_warmup_steps = candles available between the EMA seed and the signal seed window.
-        let ema_warmup_steps = n.saturating_sub(self.macd_period_b + self.signal_period + SERIES_LENGTH);
-        if ema_warmup_steps < 2 * self.macd_period_b {
+        // Convergence warnings — checked independently per layer, each against its own period.
+        //
+        // Layer 1: MACD line EMAs (limited by the longer period, EMA_B).
+        // macd_ema_warmup = steps between EMA seed and the output window.
+        let macd_ema_warmup = n.saturating_sub(self.macd_period_b + SERIES_LENGTH);
+        if macd_ema_warmup < 2 * self.macd_period_b {
             log::error!(
-                "{}: insufficient EMA warmup — only {} steps available before signal seed window, \
+                "{}: insufficient MACD EMA warmup — only {} steps available before output window, \
                  need at least {} (2× period_b) for reliable convergence. \
-                 MACD values may be significantly seed-biased.",
-                self.name, ema_warmup_steps, 2 * self.macd_period_b
+                 MACD line values may be significantly seed-biased.",
+                self.name, macd_ema_warmup, 2 * self.macd_period_b
             );
-        } else if ema_warmup_steps < 3 * self.macd_period_b {
+        } else if macd_ema_warmup < 3 * self.macd_period_b {
             log::warn!(
-                "{}: limited EMA warmup — {} steps available before signal seed window; \
+                "{}: limited MACD EMA warmup — {} steps available before output window; \
                  {} (3× period_b) recommended for full convergence. \
-                 Values may show slight seed bias.",
-                self.name, ema_warmup_steps, 3 * self.macd_period_b
+                 MACD line values may show slight seed bias.",
+                self.name, macd_ema_warmup, 3 * self.macd_period_b
+            );
+        }
+
+        // Layer 2: signal EMA (EMA of the MACD line, period = signal_period).
+        // signal_warmup = steps between the signal seed and the output window.
+        let signal_warmup = n.saturating_sub(self.macd_period_b + self.signal_period + SERIES_LENGTH);
+        if signal_warmup < 2 * self.signal_period {
+            log::error!(
+                "{}: insufficient signal EMA warmup — only {} steps available before output window, \
+                 need at least {} (2× signal_period) for reliable convergence. \
+                 Signal values may be significantly seed-biased.",
+                self.name, signal_warmup, 2 * self.signal_period
+            );
+        } else if signal_warmup < 3 * self.signal_period {
+            log::warn!(
+                "{}: limited signal EMA warmup — {} steps available before output window; \
+                 {} (3× signal_period) recommended for full convergence. \
+                 Signal values may show slight seed bias.",
+                self.name, signal_warmup, 3 * self.signal_period
             );
         }
 

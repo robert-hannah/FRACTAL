@@ -15,37 +15,97 @@ mod tests {
     }
 
     fn default_validator() -> PriceValidator {
-        PriceValidator::new(10.0, 3.0, 3)
+        PriceValidator::new(true, 10.0, 3.0, true, 3)
+    }
+
+    /// Builds 10 past prices that zigzag between 99 and 101 (newest first).
+    /// Returns between consecutive candles alternate between ~-2% and ~+2%, giving
+    /// a non-zero MAD (~0.99%) so the MAD-Z outlier check can meaningfully fire.
+    fn zigzag_past_prices() -> Vec<Price> {
+        let vals: [f32; 10] = [100.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0];
+        vals.iter().enumerate()
+            .map(|(i, &v)| {
+                let mut p = Price::new(2000 - i as u64, v, v, v, v, v, 0);
+                p.set_is_valid(true);
+                p
+            })
+            .collect()
     }
 
     #[test]
     fn test_check_for_zero_values_pass() {
         let validator = default_validator();
         let price = make_price(100.0, 123456789);
-        assert!(validator.check_for_zero_values(&price));
+        assert!(validator.check_for_invalid_values(&price));
     }
 
     #[test]
     fn test_check_for_zero_values_fail() {
         let validator = default_validator();
         let price = make_price(0.0, 1234567890);
-        assert!(!validator.check_for_zero_values(&price));
+        assert!(!validator.check_for_invalid_values(&price));
     }
 
     #[test]
-    fn test_check_for_percentage_change_within_tolerance() {
+    fn test_check_for_zero_values_rejects_negative() {
         let validator = default_validator();
-        let prev = make_price(100.0, 123);
-        let new = make_price(105.0, 124); // within 10%
-        assert!(validator.check_for_percentage_change(&new, prev));
+        let price = make_price(-100.0, 1234567890);
+        assert!(!validator.check_for_invalid_values(&price));
     }
 
     #[test]
-    fn test_check_for_percentage_change_exceeds_tolerance() {
+    fn test_check_for_zero_values_rejects_nan() {
+        let validator = default_validator();
+        let price = make_price(f32::NAN, 1234567890);
+        assert!(!validator.check_for_invalid_values(&price));
+    }
+
+    #[test]
+    fn test_check_ohlc_geometry_valid() {
+        let validator = default_validator();
+        // open=100, close=105, high=110, low=95 — all consistent
+        let price = Price::new(1234567890, 100.0, 105.0, 110.0, 95.0, 1.0, 0);
+        assert!(validator.check_ohlc_geometry(&price));
+    }
+
+    #[test]
+    fn test_check_ohlc_geometry_high_below_low() {
+        let validator = default_validator();
+        // high < low — structurally impossible candle
+        let price = Price::new(1234567890, 100.0, 100.0, 90.0, 110.0, 1.0, 0);
+        assert!(!validator.check_ohlc_geometry(&price));
+    }
+
+    #[test]
+    fn test_check_ohlc_geometry_close_above_high() {
+        let validator = default_validator();
+        // close > high — close can't be above the candle's high
+        let price = Price::new(1234567890, 100.0, 120.0, 110.0, 95.0, 1.0, 0);
+        assert!(!validator.check_ohlc_geometry(&price));
+    }
+
+    #[test]
+    fn test_check_ohlc_geometry_open_below_low() {
+        let validator = default_validator();
+        // open < low — open can't be below the candle's low
+        let price = Price::new(1234567890, 80.0, 100.0, 110.0, 95.0, 1.0, 0);
+        assert!(!validator.check_ohlc_geometry(&price));
+    }
+
+    #[test]
+    fn test_check_open_continuity_within_tolerance() {
         let validator = default_validator();
         let prev = make_price(100.0, 123);
-        let new = make_price(120.0, 124); // 20% increase
-        assert!(!validator.check_for_percentage_change(&new, prev));
+        let new = make_price(105.0, 124); // new open 5% above prev close — within 10%
+        assert!(validator.check_candle_open_close_continuity(&new, prev));
+    }
+
+    #[test]
+    fn test_check_open_continuity_exceeds_tolerance() {
+        let validator = default_validator();
+        let prev = make_price(100.0, 123);
+        let new = make_price(120.0, 124); // new open 20% above prev close — exceeds 10%
+        assert!(!validator.check_candle_open_close_continuity(&new, prev));
     }
 
     #[test]
@@ -62,22 +122,18 @@ mod tests {
     #[test]
     fn test_check_for_statistical_outliers_accepts_normal() {
         let validator = default_validator();
-        let mut past = vec![];
-        for i in 0..10 {
-            past.push(make_price(100.0 + i as f32, 1000 + i));
-        }
-        let new = make_price(102.0, 2000);
-        assert!(validator.check_for_statistical_outliers(&new, past));
+        // Zigzag gives MAD ~0.99% in return space; 0.5% return is well within threshold
+        let past = zigzag_past_prices();
+        let normal = make_price(100.5, 3000); // 0.5% return from past[0]=100.0
+        assert!(validator.check_for_statistical_outliers(&normal, past));
     }
 
     #[test]
     fn test_check_for_statistical_outliers_rejects_outlier() {
         let validator = default_validator();
-        let mut past = vec![];
-        for i in 0..10 {
-            past.push(make_price(1809.5 + i as f32, 1000 + i));
-        }
-        let outlier = make_price(1850.0, 2000);
+        // Zigzag gives MAD ~0.99% in return space; 20% return is a clear outlier
+        let past = zigzag_past_prices();
+        let outlier = make_price(120.0, 3000); // 20% return from past[0]=100.0
         assert!(!validator.check_for_statistical_outliers(&outlier, past));
     }
 
@@ -106,18 +162,15 @@ mod tests {
     #[test]
     fn test_validate_fails_outlier_check() {
         let validator = default_validator();
-        let mut past = vec![];
-        for i in 0..10 {
-            let mut price = make_price(100.0 + i as f32, 1000 + i);
-            price.set_is_valid(true);
-            past.push(price);
-        }
-        let bad = make_price(1000.0, 2000);
+        // Zigzag past (MAD ~0.99% in return space); price 108.0 is an 8% return from
+        // past[0]=100.0 — within the 10% continuity window but a clear MAD-Z outlier
+        let past = zigzag_past_prices();
+        let bad = make_price(108.0, 3000);
         assert!(!validator.validate(&bad, past));
     }
 
     #[test]
-    fn test_validate_fails_percentage_check() {
+    fn test_validate_fails_open_continuity_check() {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {

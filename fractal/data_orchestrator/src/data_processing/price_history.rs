@@ -21,16 +21,22 @@ pub struct PriceHistory {
     timescale: Timescale,
     all_price_data: VecDeque<Price>, // Additionally, good to avoid arrays here as this could lead to stack overflow
     current_candle_time: u64,
-    validate_continuous_history: bool
+    validate_continuous_history_all: bool,
+    validate_continuous_history_m1: bool,
 }
 
 impl PriceHistory {
-    pub fn new(timescale: Timescale, validate_continuous_history: bool) -> Self {
+    pub fn new(
+        timescale: Timescale,
+        validate_continuous_history_all: bool,
+        validate_continuous_history_m1: bool
+    ) -> Self {
         Self {
             timescale,
             all_price_data: VecDeque::with_capacity(MAX_CANDLE_HISTORY),
             current_candle_time: 0,
-            validate_continuous_history
+            validate_continuous_history_all,
+            validate_continuous_history_m1
         }
     }
 
@@ -94,12 +100,22 @@ impl PriceHistory {
         }
 
         // Check if full validation is enabled, if not, return true
-        // This only applied to M1 - where the timings are most choppy
-        if !self.validate_continuous_history && self.timescale == Timescale::M1 {
-            log::warn!("Continuous history validation check disabled.");
-            true
-        } else {
-            self.validate_full_history()
+        // Separate toggle applied to M1 - where the timings are most choppy
+        if self.timescale == Timescale::M1 {
+            if self.validate_continuous_history_m1 {
+                self.validate_full_history()
+            } else {
+                log::warn!("Continuous history validation check disabled for M1 timescale.");
+                true
+            }
+        }
+        else {
+            if self.validate_continuous_history_all {
+                self.validate_full_history()
+            } else {
+                log::warn!("Continuous history validation check disabled for ALL timescales.");
+                true
+            }
         }
     }
 
@@ -138,6 +154,12 @@ impl PriceHistory {
                 log::warn!("Candle carried an invalid flag");
                 return false;
             }
+        }
+
+        // The loop checks indices [0..len-2] via [i-1]; check the oldest candle explicitly
+        if !self.all_price_data[self.all_price_data.len() - 1].is_valid() {
+            log::warn!("Candle carried an invalid flag");
+            return false;
         }
 
         true
