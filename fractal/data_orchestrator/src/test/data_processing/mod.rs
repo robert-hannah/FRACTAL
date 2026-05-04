@@ -5,4 +5,5 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 mod test_data_validator;
+mod test_live_data_simulation;
 mod test_price_history;
