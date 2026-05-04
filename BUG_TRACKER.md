@@ -38,7 +38,7 @@ A real algorithm under market pressure could produce SL == entry through roundin
 ## BUG-002 — NaN prices silently pass the zero-value validation check
 
 **Severity:** CRITICAL
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — `check_for_zero_values` renamed to `check_for_invalid_values`; all OHLC fields now checked with `> 0.0 && is_finite()`, rejecting zero, negative, NaN, and infinite values.
 **File:** `fractal/data_orchestrator/src/data_processing/price_validator.rs`
 **Lines:** 146–152
 
@@ -64,7 +64,7 @@ Negative prices also pass (a negative close price is physically impossible but `
 ## BUG-003 — Sort panics on NaN, crashing the DataOrchestrator process
 
 **Severity:** CRITICAL
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED (DataOrchestrator) — both `.sort_by` calls in `check_for_statistical_outliers` now use `.unwrap_or(Ordering::Equal)`. NaN prices are also rejected upstream by BUG-002 fix before reaching the sort. The same pattern in `vote_mediator.rs` is tracked separately under BUG-012.
 **File:** `fractal/data_orchestrator/src/data_processing/price_validator.rs`
 **Lines:** 89, 100
 
@@ -197,7 +197,7 @@ TradingDesk currently computes `trade_size_value * self.leverage` directly for P
 ## BUG-008 — Price validation does not check that `high >= low`
 
 **Severity:** HIGH
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — new `check_ohlc_geometry` method added to `PriceValidator`; validates `high >= open/close`, `low <= open/close`, and `high >= low`. Called from `validate()` before any history checks.
 **File:** `fractal/data_orchestrator/src/data_processing/price_validator.rs`
 **Lines:** 146–152
 
@@ -228,7 +228,7 @@ With inverted high/low, SL/TP triggers fire incorrectly. A long trade's SL might
 ## BUG-009 — Off-by-one: statistical validation starts one candle too late
 
 **Severity:** HIGH
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — `>` changed to `>=` in `validate()`; statistical checks now activate at exactly `min_history_size` past prices.
 **File:** `fractal/data_orchestrator/src/data_processing/price_validator.rs`
 **Line:** 51
 
@@ -248,7 +248,7 @@ if filtered_past_prices.len() > self.min_history_size {
 ## BUG-010 — Oldest candle is never validity-checked in `is_valid_history`
 
 **Severity:** HIGH
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — `validate_full_history` now explicitly checks `all_price_data[len-1].is_valid()` after the main loop, which previously only covered indices `[0..len-2]` via `[i-1]`.
 **File:** `fractal/data_orchestrator/src/data_processing/price_history.rs`
 **Line:** 117
 

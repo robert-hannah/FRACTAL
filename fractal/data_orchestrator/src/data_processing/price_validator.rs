@@ -23,6 +23,7 @@ pub struct PriceValidator {
     candle_continuity_tolerance_percentage: f32,
     modified_z_score_threshold: f32,
     outlier_detection_enabled: bool,
+    candle_geometry_check_enabled: bool,
     min_history_size: usize,
 }
 
@@ -32,6 +33,7 @@ impl PriceValidator {
         candle_continuity_tolerance_percentage: f32,
         modified_z_score_threshold: f32,
         outlier_detection_enabled: bool,
+        candle_geometry_check_enabled: bool,
         min_history_size: usize,
     ) -> Self {
         PriceValidator {
@@ -39,6 +41,7 @@ impl PriceValidator {
             candle_continuity_tolerance_percentage,
             modified_z_score_threshold,
             outlier_detection_enabled,
+            candle_geometry_check_enabled,
             min_history_size,
         }
     }
@@ -52,7 +55,7 @@ impl PriceValidator {
         }
 
         // Check OHLC geometric relationship (high >= open/close >= low, high >= low)
-        if !self.check_ohlc_geometry(price) {
+        if self.candle_geometry_check_enabled && !self.check_ohlc_geometry(price) {
             log::warn!("Price validation failed: OHLC geometry violated (high/low inconsistent with open/close).");
             return false;
         }

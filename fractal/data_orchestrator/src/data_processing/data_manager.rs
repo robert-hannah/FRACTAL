@@ -60,6 +60,7 @@ impl DataManager {
                 config.component.price_data_validation.candle_continuity_tolerance_percentage,
                 config.component.price_data_validation.modified_z_score_threshold,
                 config.component.price_data_validation.outlier_detection_enabled,
+                config.component.price_data_validation.candle_geometry_check_enabled,
                 config.component.price_data_validation.min_history_size,
             ),
             validation_history_size: config.component.price_data_validation.validation_history_size,

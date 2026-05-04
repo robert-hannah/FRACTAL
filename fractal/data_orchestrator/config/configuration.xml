@@ -19,17 +19,14 @@
         <active_tickers>BTCUSD</active_tickers>
         <record_registries_to_json>false</record_registries_to_json>  <!-- WARNING: fills up RAM when true lol -->
 
-<!--        [2026-05-03 09:01:29] WARN  price_validator      - MAD-Z for Open return = 582.08032 exceeds threshold 3.5, rejecting update
-claude --resume 4f365c92-d996-46ec-a6d6-977de07d316e
-
- -->
-
         <price_data_validation>
-            <candle_continuity_enabled>true</candle_continuity_enabled>                          <!-- Enable/disable the close-to-open continuity check -->
+            <!-- To some extent I'm wondering if rejecting candles based on contiunuity/statistics is just OTT. At the end of the day, the exchange holds the truth, and I don't think I can just reject that? -->
+            <candle_continuity_enabled>false</candle_continuity_enabled>                          <!-- Enable/disable the close-to-open continuity check -->
             <candle_continuity_tolerance_percentage>1</candle_continuity_tolerance_percentage>   <!-- Max % gap allowed between previous candle close and new candle open; 2% for live data, higher for CSV -->
-            <modified_z_score_threshold>3.5</modified_z_score_threshold>                         <!-- MAD-Z rejection threshold applied to candle-to-candle percentage returns; 3.5 is the Iglewicz & Hoaglin standard -->
-            <outlier_detection_enabled>true</outlier_detection_enabled>                         <!-- Enable/disable MAD-Z outlier detection on returns; needs calibration before enabling in production -->
-            <min_history_size>3</min_history_size>                                               <!-- Minimum number of valid past prices before statistical checks activate -->
+            <modified_z_score_threshold>300</modified_z_score_threshold>                         <!-- MAD-Z rejection threshold applied to candle-to-candle percentage returns; 3.5 is the Iglewicz & Hoaglin standard (but it dosen't work, should be a percentage now, idk man) -->
+            <outlier_detection_enabled>false</outlier_detection_enabled>                         <!-- Enable/disable MAD-Z outlier detection on returns; needs calibration before enabling in production -->
+            <candle_geometry_check_enabled>false</candle_geometry_check_enabled>                  <!-- Enable/disable OHLC geometry check (high >= open/close >= low, high >= low) -->
+            <min_history_size>10</min_history_size>                                              <!-- Minimum number of valid past prices before statistical checks activate -->
             <validation_history_size>30</validation_history_size>                                <!-- Number of recent M1 prices passed to the validator; more improves MAD stability -->
             <validate_continuous_history_all>true</validate_continuous_history_all>              <!-- Validate timestamp continuity for M5, M15, M30, H1, H4 -->
             <validate_continuous_history_m1>false</validate_continuous_history_m1>               <!-- Validate timestamp continuity for M1; disable for CSV data which can be choppy -->

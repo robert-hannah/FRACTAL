@@ -15,7 +15,7 @@ mod tests {
     }
 
     fn default_validator() -> PriceValidator {
-        PriceValidator::new(true, 10.0, 3.0, true, 3)
+        PriceValidator::new(true, 10.0, 3.0, true, true,3)
     }
 
     /// Builds 10 past prices that zigzag between 99 and 101 (newest first).
