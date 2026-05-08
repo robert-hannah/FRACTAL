@@ -29,7 +29,7 @@ mod tests {
             price_history.append_price(p);
         }
 
-        let mut p1 = make_price(30_000_0000, 100.0, 101.0, 102.0, 99.0);
+        let mut p1 = make_price(30_000_000, 100.0, 101.0, 102.0, 99.0);
         price_history.append_price(p1.clone());
 
         p1.round_down_timestamp(Timescale::M1);
@@ -217,7 +217,7 @@ mod tests {
             price_history.append_price(p);
         }
 
-        let mut p1 = make_price(1000, 100.0, 101.0, 102.0, 99.0);
+        let mut p1 = make_price((1_000_000 + MAX_CANDLE_HISTORY * 60_000) as u64, 100.0, 101.0, 102.0, 99.0);
         price_history.append_price(p1.clone());
 
         let all_prices = price_history.get_all_prices().unwrap();

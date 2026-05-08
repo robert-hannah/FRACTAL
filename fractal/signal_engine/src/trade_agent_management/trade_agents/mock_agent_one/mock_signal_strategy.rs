@@ -31,7 +31,7 @@ impl MockSignalStrategy {
 
 impl TradeSignalStrategy for MockSignalStrategy {
     fn run_strategy(&self, context: &Context) -> Option<ProposedTrade> {
-        let latest_price = context.get_latest_prices().get_price_series(&Timescale::M1).get_prices()[0];
+        let latest_price = context.get_latest_prices().get_price_series(&Timescale::M1)?.get_prices()[0];
 
         // Check if validity timestamp ends in a 6, cause why not
         if context.get_latest_features().get_time_of_validity_ms() % 10 == 6 {

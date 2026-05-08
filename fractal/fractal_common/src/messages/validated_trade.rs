@@ -152,8 +152,8 @@ impl ValidatedTrade {
         }
     }
     pub fn get_time_since_trade_close_ms(&self) -> Option<u64> {
-        if let Some(time_of_execution_ms) = self.time_of_close_ms {
-            Some(get_current_epoch_time_ms() - time_of_execution_ms)
+        if let Some(time_of_close_ms) = self.time_of_close_ms {
+            Some(get_current_epoch_time_ms() - time_of_close_ms)
         } else {
             None
         }
@@ -201,6 +201,9 @@ impl ValidatedTrade {
         } else {
             self.time_of_close_ms = Some(get_current_epoch_time_ms());
         }
+    }
+    pub fn set_trade_size_with_leverage_value(&mut self, value: f32) {
+        self.trade_size_with_leverage_value = value;
     }
     pub fn set_actual_entry_price(&mut self, price: f32) {
         self.actual_entry_price = Some(price);

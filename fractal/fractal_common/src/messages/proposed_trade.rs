@@ -61,15 +61,24 @@ impl ProposedTrade {
     }
 
     pub fn set_trade_bounds(&mut self, stop_loss_value: f32, take_profit_value: f32) {
+        if self.target_entry_price <= 0.0 {
+            log::error!("ProposedTrade {}: target_entry_price is zero or negative — trade bounds rejected", self.uid);
+            return;
+        }
+
         self.stop_loss_value = stop_loss_value;
         self.take_profit_value = take_profit_value;
 
         let risk  = (self.target_entry_price - stop_loss_value).abs();
         let reward = (take_profit_value - self.target_entry_price).abs();
 
+        if risk == 0.0 {
+            log::error!("ProposedTrade {}: stop_loss equals entry price — risk is zero, percentages and RR not set", self.uid);
+            return;
+        }
+
         self.stop_loss_percentage  = risk / self.target_entry_price;        // How much of our original position we can lose
         self.take_profit_percentage = reward / self.target_entry_price;     // How much of our original position we can gain
-
         self.risk_reward_ratio = reward / risk;
     }
 }

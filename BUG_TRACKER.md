@@ -13,7 +13,7 @@ All bugs were found by static analysis of the codebase — none have yet been in
 ## BUG-001 — Division by zero in risk/reward ratio calculation
 
 **Severity:** CRITICAL
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — `set_trade_bounds` now guards `target_entry_price <= 0.0` at entry (logs error and returns early). Also guards `risk == 0.0` after computing risk (logs error and returns early before any division). Both `stop_loss_percentage`, `take_profit_percentage`, and `risk_reward_ratio` are only written when the guards pass.
 **File:** `fractal/fractal_common/src/messages/proposed_trade.rs`
 **Line:** 73
 
@@ -87,7 +87,7 @@ The same pattern exists in `vote_mediator.rs:32` — a NaN council member vote w
 ## BUG-004 — `accept_trade` can drive cash balance negative
 
 **Severity:** CRITICAL
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — guard added at the top of `accept_trade`: if `size > self.cash_balance`, logs an error and returns early before any state mutation.
 **File:** `fractal/backtest_engine/src/simulation/trading_desk.rs`
 **Line:** 80
 
@@ -114,7 +114,7 @@ MEM's context (`AccountDataContext`) is always at least one full message round-t
 ## BUG-005 — `margin_level` is set to 0.0 when there are no open positions
 
 **Severity:** CRITICAL
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — `else` branch changed from `0.0` to `f32::INFINITY`. No positions open = no margin in use = fully safe.
 **File:** `fractal/backtest_engine/src/simulation/trading_desk.rs`
 **Line:** 189
 
@@ -136,7 +136,7 @@ Any future council logic that checks `margin_level < margin_call_level` to block
 ## BUG-006 — `.unwrap()` on HashMap lookups will panic on missing timescale
 
 **Severity:** CRITICAL
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — both `get_feature_set` and `get_price_series` now return `Option<T>` using `.cloned()`. All call sites updated: mock agents use `?` to propagate `None` from `run_strategy`; `mapping_functions.rs` loops use `let Some(...) else { continue; }` to skip missing timescales gracefully.
 **Files:**
 - `fractal/fractal_common/src/messages/feature_set_registry.rs` line 60
 - `fractal/fractal_common/src/messages/price_series_registry.rs` line 62
@@ -170,7 +170,7 @@ Both methods panic if the requested timescale is not present in the map. A real 
 ## BUG-007 — `trade_size_with_leverage_value` is always hardcoded to `0.0`
 
 **Severity:** HIGH
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — added `set_trade_size_with_leverage_value` setter to `ValidatedTrade`; `TradingDesk.accept_trade` now calls it with `size * self.leverage` at fill time. MissionControl's CSV logger and PyGame visualiser will now show the correct notional exposure.
 **File:** `fractal/market_exposure_manager/src/structs/proposed_trade_handler.rs`
 **Line:** 71
 
@@ -274,7 +274,7 @@ The loop runs from `i=1` to `i=len-1` and checks `[i-1]`, covering indices 0 thr
 ## BUG-011 — Misleading variable shadow in `get_time_since_trade_close_ms`
 
 **Severity:** MEDIUM
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — shadow variable renamed from `time_of_execution_ms` to `time_of_close_ms`. No functional change.
 **File:** `fractal/fractal_common/src/messages/validated_trade.rs`
 **Line:** 155
 
@@ -308,7 +308,7 @@ if let Some(time_of_execution_ms) = self.time_of_execution_ms {
 ## BUG-012 — `VoteMediator` sort also panics on NaN council votes
 
 **Severity:** HIGH
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — non-finite votes filtered out before mean/median computation (treated as abstain). Sort uses `.unwrap_or(std::cmp::Ordering::Equal)` as a final safety net.
 **File:** `fractal/market_exposure_manager/src/structs/vote_mediator.rs`
 **Line:** 32
 
@@ -334,7 +334,7 @@ Same pattern as BUG-003. If any council member returns a `NaN` vote value (possi
 ## BUG-013 — TradeSizingCouncil gates on median but returns mean
 
 **Severity:** MEDIUM
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — gate changed to `mean_value > 0.0` to match the returned value; result capped with `.max(0.0)` to prevent a negative mean producing a negative trade size.
 **File:** `fractal/market_exposure_manager/src/trade_sizing_council/trade_sizing_council.rs`
 **Line:** 69
 
@@ -381,7 +381,7 @@ For high-frequency trading with large account sizes, `f32` will systematically m
 ## BUG-015 — No overdraft protection at the architectural level (stale context race)
 
 **Severity:** MEDIUM
-**Status:** UNINVESTIGATED
+**Status:** NOTED BUT IRRELEVANT FOR NOW
 **Components:** MarketExposureManager ↔ BacktestEngine/MarketProxy
 
 ### Description
@@ -404,7 +404,7 @@ This is distinct from BUG-004 (which is the last-resort guard). This is the upst
 ## BUG-016 — No persistence of open positions; process crash = lost state
 
 **Severity:** MEDIUM
-**Status:** UNINVESTIGATED
+**Status:** NOTED BUT IRRELEVANT FOR NOW
 **File:** `fractal/backtest_engine/src/simulation/trading_desk.rs`
 **Struct:** `TradingDesk.positions: HashMap<String, ValidatedTrade>`
 
@@ -425,7 +425,7 @@ All open positions are held in memory inside TradingDesk. If the MarketProxy (or
 ## BUG-017 — UID counter resets on restart, risking HashMap key collision
 
 **Severity:** MEDIUM
-**Status:** UNINVESTIGATED
+**Status:** NOTED BUT IRRELEVANT FOR NOW
 **File:** `fractal/fractal_common/src/utilities/uid_generator.rs`
 **Line:** 18
 

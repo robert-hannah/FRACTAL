@@ -58,8 +58,8 @@ impl PriceSeriesRegistry {
         }
     }
 
-    pub fn get_price_series(&self, timescale: &Timescale) -> PriceSeries {
-        self.data.get(&timescale).unwrap().clone()
+    pub fn get_price_series(&self, timescale: &Timescale) -> Option<PriceSeries> {
+        self.data.get(timescale).cloned()
     }
     pub fn get_time_of_validity_ms(&self) -> u64 {
         self.time_of_validity_ms

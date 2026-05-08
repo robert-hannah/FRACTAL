@@ -18,8 +18,11 @@ pub struct VoteMediator { }
 
 impl VoteMediator {
     pub fn build_consensus(votes: Vec<CouncilMemberVote>) -> CouncilConsensus {
-        // Extract all numeric values
-        let mut values: Vec<f32> = votes.iter().map(|v| v.value).collect();
+        // Extract finite values only — NaN/Inf votes from a broken council member are treated as abstain
+        let mut values: Vec<f32> = votes.iter()
+            .map(|v| v.value)
+            .filter(|v| v.is_finite())
+            .collect();
 
         // Mean
         let mean = if values.is_empty() {
@@ -29,7 +32,7 @@ impl VoteMediator {
         };
 
         // Median
-        values.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
         let median = if values.is_empty() {
             0.0
         } else {

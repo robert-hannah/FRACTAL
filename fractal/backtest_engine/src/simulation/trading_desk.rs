@@ -73,9 +73,19 @@ impl TradingDesk {
 
         let uid  = format!("{}", trade.get_uid());
         let size = trade.get_trade_size_value();
+
+        if size > self.cash_balance {
+            log::error!(
+                "TradingDesk: Rejecting trade {}: size {:.2} exceeds cash balance {:.2}",
+                uid, size, self.cash_balance
+            );
+            return;
+        }
+
         trade.set_trade_state(TradeState::Open);
         trade.set_time_of_execution_ms(Some(trade.get_time_of_candle_ms()));
         trade.set_actual_entry_price(trade.get_target_entry_price());
+        trade.set_trade_size_with_leverage_value(size * self.leverage);
 
         self.cash_balance -= size;
 
@@ -186,7 +196,7 @@ impl TradingDesk {
         let full_notional_exposure = capital_deployed * self.leverage;
         let equity                 = capital_total_value + unrealised_pnl;
         let used_margin            = full_notional_exposure * self.margin_rate;
-        let margin_level           = if used_margin > 0.0 { equity / used_margin } else { 0.0 };
+        let margin_level           = if used_margin > 0.0 { equity / used_margin } else { f32::INFINITY };
 
         AccountDataContext::new(
             capital_total_value,

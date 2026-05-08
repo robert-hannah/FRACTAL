@@ -66,8 +66,8 @@ impl TradeSizingCouncil {
         );
 
         // TODO: Consensus logic
-        if consensus.median_value > 0.0 {
-            Some(consensus.mean_value)
+        if consensus.mean_value > 0.0 {
+            Some(consensus.mean_value.max(0.0))
         } else {
             None
         }

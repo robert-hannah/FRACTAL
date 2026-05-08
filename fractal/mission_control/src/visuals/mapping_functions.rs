@@ -34,7 +34,7 @@ pub fn price_series_to_py_dict<'py>(
     let full_python_dict = PyDict::new_bound(py);
     for ts in Timescale::ALL.iter() {
         let mut candles_from_ts_vec = Vec::new();
-        let price_series = price_series_registry.get_price_series(ts);
+        let Some(price_series) = price_series_registry.get_price_series(ts) else { continue; };
         for price in price_series.get_prices().iter() {
             let candle = PyDict::new_bound(py);
             candle.set_item("timestamp_ms", price.get_timestamp_ms()).unwrap();
@@ -58,7 +58,7 @@ pub fn feature_series_to_py_dict<'py>(
     let full_python_dict = PyDict::new_bound(py);
     for ts in Timescale::ALL.iter() {
         // Get the feature set for this timescale
-        let feature_set = feature_set_registry.get_feature_set(ts);
+        let Some(feature_set) = feature_set_registry.get_feature_set(ts) else { continue; };
         let feature_map = feature_set.get_all_features();
 
         // Create an inner dictionary for this timescale
