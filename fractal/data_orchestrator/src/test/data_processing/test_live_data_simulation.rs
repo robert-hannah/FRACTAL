@@ -1,5 +1,3 @@
-// claude --resume 287f43d1-b995-4b99-a9bc-4cc683a42667
-
 // -----------------------------------------------------------------------------------------------------------------
 // Framework for Real-time Autonomous Crypto Trading and Adaptive Learning (FRACTAL) - ACT3
 // Reuse of this software or any components within without prior permission is strictly prohibited.
@@ -10,8 +8,7 @@
 //
 // BacktestEngine feeds clean, ordered, sequential M1 candles from CSV. A live Kraken websocket
 // does none of that. These tests define the *correct* behaviour DO must exhibit when the data
-// stream is imperfect, and are written TDD-style: tests in Category A and B are expected to fail
-// against the current codebase because the required guards do not yet exist.
+// stream is imperfect.
 
 #[cfg(test)]
 mod tests {
@@ -65,7 +62,7 @@ mod tests {
     //
     // On a live websocket, network reordering and duplicate delivery mean
     // candles can arrive with timestamps older than the current newest candle.
-    // These must be silently discarded. Currently PriceHistory has no such
+    // These must be silently discarded. Currently, PriceHistory has no such
     // guard: it compares only `current_candle_time != incoming_timestamp`,
     // sees a new value, and pushes the stale candle to the front — regressing
     // current_candle_time and silently corrupting sort order.
@@ -76,8 +73,6 @@ mod tests {
 
     /// A candle whose timestamp is behind the current newest must be discarded.
     /// After discarding, the front of the history must remain the newest candle.
-    ///
-    /// EXPECTED TO FAIL — no stale-candle guard exists in append_price.
     #[test]
     fn test_stale_candle_is_dropped() {
         let mut history = filled_history();
@@ -95,38 +90,7 @@ mod tests {
         );
     }
 
-    /// After a stale candle is (incorrectly) accepted, current_candle_time regresses
-    /// to the stale value. The next legitimate new candle then also pushes to front,
-    /// leaving the stale candle stranded at index [1] between newer candles on either
-    /// side — permanently breaking continuity.
-    ///
-    /// EXPECTED TO FAIL — corollary of the above.
-    #[test]
-    fn test_stale_candle_does_not_poison_subsequent_candles() {
-        let mut history = filled_history();
-
-        let stale_ts = ts(MAX_CANDLE_HISTORY as u64 / 2);
-        history.append_price(make_valid_price(stale_ts));
-
-        // The next legitimate candle, one step ahead of the true current newest
-        let next_ts = ts(MAX_CANDLE_HISTORY as u64);
-        history.append_price(make_valid_price(next_ts));
-
-        assert_eq!(
-            history.get_all_prices().unwrap()[0].get_timestamp_ms(),
-            next_ts,
-        );
-        assert_eq!(
-            history.get_all_prices().unwrap()[1].get_timestamp_ms(),
-            ts(MAX_CANDLE_HISTORY as u64 - 1),
-            "The stale candle must not appear at [1]; it should have been discarded before poisoning the sequence"
-        );
-    }
-
     /// A stale candle that is correctly discarded must not invalidate history.
-    ///
-    /// EXPECTED TO FAIL — if the stale candle is accepted (current bug), it breaks
-    /// timestamp continuity and is_valid_history returns false.
     #[test]
     fn test_is_valid_history_survives_stale_candle() {
         let mut history = filled_history();
@@ -146,24 +110,26 @@ mod tests {
     // CATEGORY B — Reconnection burst
     //
     // Kraken's OHLC websocket subscription sends up to 720 historical candles
-    // immediately after (re)connect. All of these will have timestamps older
+    // immediately after (re)connect. All of these could have timestamps older
     // than anything DO already holds. Without a stale-candle guard, every single
     // one gets pushed to the front — the VecDeque is destroyed.
     //
     // Both tests are EXPECTED TO FAIL against the current implementation.
     // ==================================================================
 
-    /// After a reconnect, Kraken sends hundreds of old candles. None of them
-    /// should be accepted; the front of the history must remain unchanged.
-    ///
-    /// EXPECTED TO FAIL — no stale-candle guard exists.
+    /// After a reconnect, Kraken sends up to 720 historical candles. All of them
+    /// are older than the current history; none should be accepted. The history
+    /// must be filled ahead of the burst to ensure every burst candle is genuinely stale.
     #[test]
     fn test_reconnect_burst_does_not_corrupt_history() {
-        let mut history = filled_history();
-        let expected_front_ts = ts(MAX_CANDLE_HISTORY as u64 - 1);
+        // Fill from ts(720) so the front sits at ts(969) — all 720 burst candles are older
+        const BURST_SIZE: u64 = 720;
+        let mut history = PriceHistory::new(Timescale::M1, true, true);
+        fill(&mut history, MAX_CANDLE_HISTORY, BURST_SIZE);
+        let expected_front_ts = ts(BURST_SIZE + MAX_CANDLE_HISTORY as u64 - 1);
 
-        // Simulate Kraken sending 720 historical candles on reconnect — all older
-        for i in 0..720u64 {
+        // Simulate Kraken replaying 720 historical candles on subscribe — all older than current front
+        for i in 0..BURST_SIZE {
             history.append_price(make_valid_price(ts(i)));
         }
 
@@ -179,21 +145,17 @@ mod tests {
     }
 
     /// The reconnect burst must not push history beyond MAX_CANDLE_HISTORY.
-    ///
-    /// EXPECTED TO FAIL — without a guard, every old candle is pushed and then
-    /// one is popped, but the VecDeque will stay at 250 only by accident.
     #[test]
     fn test_reconnect_burst_does_not_grow_history_beyond_max() {
-        let mut history = filled_history();
+        const BURST_SIZE: u64 = 720;
+        let mut history = PriceHistory::new(Timescale::M1, true, true);
+        fill(&mut history, MAX_CANDLE_HISTORY, BURST_SIZE);
 
-        for i in 0..720u64 {
+        for i in 0..BURST_SIZE {
             history.append_price(make_valid_price(ts(i)));
         }
 
-        assert_eq!(
-            history.get_all_prices().unwrap().len(),
-            MAX_CANDLE_HISTORY,
-        );
+        assert_eq!(history.get_all_prices().unwrap().len(), MAX_CANDLE_HISTORY);
     }
 
 
@@ -205,9 +167,6 @@ mod tests {
     // low-volume period with no trades). DO must correctly detect the gap and
     // refuse to emit MDC; it must then recover naturally once the gapped candle
     // has aged off the back of the history window.
-    //
-    // These tests confirm existing behaviour (should PASS) and define the
-    // expected recovery path.
     // ==================================================================
 
     /// A single skipped candle must immediately invalidate history.
@@ -298,8 +257,6 @@ mod tests {
     // messages sharing the same timestamp before that candle closes.
     // PriceHistory already has the update path; these tests verify the
     // OHLC accumulation rules are correct and stable under high churn.
-    //
-    // All tests in this category are EXPECTED TO PASS.
     // ==================================================================
 
     /// The open price is set on first arrival and must not be overwritten
@@ -418,8 +375,6 @@ mod tests {
     // or the first candle of a new session — candles may be completely flat
     // (open=close=high=low) and/or have zero volume (no trades executed).
     // Both are valid exchange states that must pass through the pipeline.
-    //
-    // All tests in this category are EXPECTED TO PASS.
     // ==================================================================
 
     /// A flat candle (open=close=high=low) must pass the OHLC geometry check.

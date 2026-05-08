@@ -55,6 +55,18 @@ impl PriceHistory {
         // Round price timestamp to the nearest timescale
         price.round_down_timestamp(self.timescale);
 
+        // Drop candles older than the current newest — handles network reordering and
+        // reconnection bursts where the exchange replays historical candles on subscribe.
+        if price.get_timestamp_ms() < self.current_candle_time {
+            log::warn!(
+                "Dropping stale candle: ts={} is behind current={} for timescale {:?}",
+                price.get_timestamp_ms(),
+                self.current_candle_time,
+                self.timescale,
+            );
+            return;
+        }
+
         if self.current_candle_time != price.get_timestamp_ms() {
             // Timestamps don't match, new candle
             self.current_candle_time = price.get_timestamp_ms();
