@@ -29,13 +29,13 @@ If `SignalEngine` is *"would any agent trade?"*, MEM is *"should we?"* and
        ProposedTradeMsg
               │
               ▼
-   ┌─────────────────────────┐
+   ┌──────────────────────────┐
    │  ProposedTradeHandler    │
    │                          │
    │  1. TradeValidationCouncil  ──── pass? ────┐
    │     (sanity / market-picture vote)         │ no → reject
    │                                            │
-   │  2. TradeSizingCouncil  ──── size > 0? ───┤  no → reject
+   │  2. TradeSizingCouncil  ──── size > 0? ────┤  no → reject
    │     (capital allocation vote)              │
    │                                            ▼
    │  3. build ValidatedTrade ── ValidatedTradeMsg

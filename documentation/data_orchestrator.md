@@ -32,24 +32,24 @@ clean, bounded, validated, multi-timescale views of the market.
          └──────┬─────────┘
                 │  is_valid flag stamped on Price
                 ▼
-        ┌─────────────────────────────┐
-        │ PriceHistory   × N timescales│   (M1, M5, M15, M30, H1, H4)
-        │  • appends new candle        │
-        │  • trims to MAX_CANDLE_HISTORY│
-        │  • exposes is_valid_history()│
-        └──────────┬──────────────────┘
+        ┌────────────────────────────────┐
+        │ PriceHistory   × N timescales  │   (M1, M5, M15, M30, H1, H4)
+        │  • appends new candle          │
+        │  • trims to MAX_CANDLE_HISTORY │
+        │  • exposes is_valid_history()  │
+        └──────────┬─────────────────────┘
                    │
         all histories valid?
                    │
                    ▼
-   ┌───────────────────────────┐    ┌─────────────────────────────┐
+   ┌────────────────────────────┐    ┌──────────────────────────────┐
    │ PriceRegistryProvider      │    │ FeatureRegistryProvider      │
    │  → PriceSeriesRegistry     │    │  runs Feature trait impls    │
-   │  (last SERIES_LENGTH=32   │    │  (SMA, EMA, MACD, RSI...)    │
+   │  (last SERIES_LENGTH=32    │    │  (SMA, EMA, MACD, RSI...)    │
    │   candles per timescale)   │    │  → FeatureSetRegistry        │
    └────────────┬───────────────┘    └────────────┬─────────────────┘
                 │                                 │
-                └────────────┬───────────────────┘
+                └────────────┬────────────────────┘
                              ▼
                     MarketDataContext
                              │

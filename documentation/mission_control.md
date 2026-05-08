@@ -31,7 +31,7 @@ trade, etc.).
         │
         ▼
    ┌────────────────┐
-   │   Context       │   accumulator: MDC + ADC + TOC + TradeHistory + RuntimeMetrics
+   │   Context      │   accumulator: MDC + ADC + TOC + TradeHistory + RuntimeMetrics
    └───┬─────────┬──┘
        │         │
        │         │   on every relevant message…

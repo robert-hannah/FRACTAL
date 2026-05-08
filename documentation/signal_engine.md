@@ -26,12 +26,12 @@ now?"* The system around it decides whether the trade is actually worth taking.
         MarketDataContextMsg
                 │
                 ▼
-        ┌──────────────┐
+        ┌───────────────┐
         │   Context     │   (immutable view: market data, can be extended)
         └──────┬────────┘
                │  &Context (immutable borrow)
                ▼
-       ┌───────────────────┐
+       ┌────────────────────┐
        │ TradeAgentManager  │
        │                    │
        │  active_agents     │
