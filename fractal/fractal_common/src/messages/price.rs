@@ -16,11 +16,11 @@ use crate::utilities::time_utilities;
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct Price {
     timestamp_ms: u64,
-    open: f32,
-    close: f32,
-    high: f32,
-    low: f32,
-    volume: f32,
+    open: f64,
+    close: f64,
+    high: f64,
+    low: f64,
+    volume: f64,
     trades: u32,
     is_valid: bool,
 }
@@ -45,11 +45,11 @@ impl Price {
         let mut rng = rand::rng();
         Self {
             timestamp_ms: time_utilities::get_current_epoch_time_ms(),
-            open: rng.random_range(1_000_f32..10_000_f32),
-            close: rng.random_range(1_000_f32..10_000_f32),
-            high: rng.random_range(1_000_f32..10_000_f32),
-            low: rng.random_range(1_000_f32..10_000_f32),
-            volume: rng.random_range(1_000_f32..10_000_f32),
+            open: rng.random_range(1_000_f64..10_000_f64),
+            close: rng.random_range(1_000_f64..10_000_f64),
+            high: rng.random_range(1_000_f64..10_000_f64),
+            low: rng.random_range(1_000_f64..10_000_f64),
+            volume: rng.random_range(1_000_f64..10_000_f64),
             trades: rng.random_range(1..100),
             is_valid: false,
         }
@@ -57,11 +57,11 @@ impl Price {
 
     pub fn new(
         timestamp_ms: u64,
-        open: f32,
-        close: f32,
-        high: f32,
-        low: f32,
-        volume: f32,
+        open: f64,
+        close: f64,
+        high: f64,
+        low: f64,
+        volume: f64,
         trades: u32,
     ) -> Self {
         Self {
@@ -76,7 +76,7 @@ impl Price {
         }
     }
 
-    pub fn get(&self, price_type: OHLC) -> f32 {
+    pub fn get(&self, price_type: OHLC) -> f64 {
         match price_type {
             OHLC::Open => self.open,
             OHLC::Close => self.close,
@@ -86,7 +86,7 @@ impl Price {
         }
     }
 
-    pub fn set(&mut self, price_type: OHLC, value: f32) {
+    pub fn set(&mut self, price_type: OHLC, value: f64) {
         match price_type {
             OHLC::Open => { self.open = value },
             OHLC::Close => { self.close = value },
@@ -149,11 +149,11 @@ impl Price {
     //     Ok(Price {
     //         timestamp: raw_time,
     //         timescale: raw_timecale,
-    //         open: raw_open as f32,
-    //         close: raw_close as f32,
-    //         high: raw_high as f32,
-    //         low: raw_low as f32,
-    //         volume: raw_volume as f32,
+    //         open: raw_open as f64,
+    //         close: raw_close as f64,
+    //         high: raw_high as f64,
+    //         low: raw_low as f64,
+    //         volume: raw_volume as f64,
     //         trades: 0,
     //         is_valid: false, // <-- Add this line
     //     })

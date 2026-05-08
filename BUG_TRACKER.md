@@ -114,7 +114,7 @@ MEM's context (`AccountDataContext`) is always at least one full message round-t
 ## BUG-005 — `margin_level` is set to 0.0 when there are no open positions
 
 **Severity:** CRITICAL
-**Status:** RESOLVED — `else` branch changed from `0.0` to `f32::INFINITY`. No positions open = no margin in use = fully safe.
+**Status:** RESOLVED — `else` branch changed from `0.0` to `f64::MAX`. `f64::INFINITY` was tried first but serde_json serialises it as `null`, which fails to deserialise as `f64` on the receiving side. `f64::MAX` is finite, round-trips correctly, and is still larger than any conceivable margin call level.
 **File:** `fractal/backtest_engine/src/simulation/trading_desk.rs`
 **Line:** 189
 
@@ -359,7 +359,7 @@ The accept/reject decision uses `median_value` but the returned trade size uses 
 ## BUG-014 — `f32` used for all monetary values
 
 **Severity:** MEDIUM
-**Status:** UNINVESTIGATED
+**Status:** RESOLVED — full f32 → f64 migration across all of FRACTAL. Decision was to migrate everything (prices, indicator arrays, monetary values) rather than only monetary fields, for consistency: no mixed-type boundaries, no `as f64` casts scattered through the code, single source of truth. Build clean, all 109 tests pass. Performance impact negligible at this scale (4 tickers × 6 timescales × candle cadence — not SIMD-bound).
 **Files:** All financial structs — primarily:
 - `fractal/backtest_engine/src/simulation/trading_desk.rs`
 - `fractal/fractal_common/src/messages/validated_trade.rs`

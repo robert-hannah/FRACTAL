@@ -26,23 +26,23 @@ use fractal_common::traits::trade::Trade;
 
 #[derive(Debug)]
 pub struct TradingDesk {
-    cash_balance: f32,          // Liquid cash: starting capital ± realised P&L, minus locked capital
-    leverage: f32,
-    margin_rate: f32,
-    margin_call_level: f32,
+    cash_balance: f64,          // Liquid cash: starting capital ± realised P&L, minus locked capital
+    leverage: f64,
+    margin_rate: f64,
+    margin_call_level: f64,
     positions: HashMap<String, ValidatedTrade>,
     pending_positions: HashMap<String, ValidatedTrade>,  // Received but not yet executed
     recently_closed: Vec<ValidatedTrade>,    // Emitted once on next publish, then cleared
     recently_abandoned: Vec<ValidatedTrade>, // Price strayed too far; emitted once then cleared
-    latest_prices: HashMap<Ticker, f32>,
+    latest_prices: HashMap<Ticker, f64>,
 }
 
 impl TradingDesk {
     pub fn new(
-        starting_capital: f32,
-        leverage: f32,
-        margin_rate: f32,
-        margin_call_level: f32
+        starting_capital: f64,
+        leverage: f64,
+        margin_rate: f64,
+        margin_call_level: f64
     ) -> Self {
         log::info!(
             "TradingDesk: Initialised | Capital: {:.2} | Leverage: {:.1}x | Margin rate: {:.1}%",
@@ -114,7 +114,7 @@ impl TradingDesk {
         self.latest_prices.insert(ticker, close);
 
         // Collect positions that hit SL or TP this candle
-        let triggered: Vec<(String, f32)> = self.positions
+        let triggered: Vec<(String, f64)> = self.positions
             .iter()
             .filter(|(_, trade)| trade.get_ticker() == ticker)
             .filter_map(|(uid, trade)| {
@@ -153,7 +153,7 @@ impl TradingDesk {
     }
 
     // SL checked before TP (conservative — worst-case fill assumed first).
-    fn resolve_trigger(trade: &ValidatedTrade, high: f32, low: f32) -> Option<f32> {
+    fn resolve_trigger(trade: &ValidatedTrade, high: f64, low: f64) -> Option<f64> {
         match trade.get_trade_direction() {
             TradeDirection::Long => {
                 if low  <= trade.get_stop_loss_value()   { Some(trade.get_stop_loss_value()) }
@@ -169,7 +169,7 @@ impl TradingDesk {
         }
     }
 
-    fn calculate_pnl(trade: &ValidatedTrade, exit_price: f32, leverage: f32) -> f32 {
+    fn calculate_pnl(trade: &ValidatedTrade, exit_price: f64, leverage: f64) -> f64 {
         let entry = trade.get_target_entry_price();
         let price_change_pct = match trade.get_trade_direction() {
             TradeDirection::Long  => (exit_price - entry) / entry,
@@ -179,7 +179,7 @@ impl TradingDesk {
         trade.get_trade_size_value() * leverage * price_change_pct
     }
 
-    fn unrealised_pnl(&self) -> f32 {
+    fn unrealised_pnl(&self) -> f64 {
         self.positions.values()
             .filter_map(|trade| {
                 self.latest_prices
@@ -190,13 +190,13 @@ impl TradingDesk {
     }
 
     fn build_account_context(&self) -> AccountDataContext {
-        let capital_deployed       = self.positions.values().map(|t| t.get_trade_size_value()).sum::<f32>();
+        let capital_deployed       = self.positions.values().map(|t| t.get_trade_size_value()).sum::<f64>();
         let unrealised_pnl         = self.unrealised_pnl();
         let capital_total_value    = self.cash_balance + capital_deployed;
         let full_notional_exposure = capital_deployed * self.leverage;
         let equity                 = capital_total_value + unrealised_pnl;
         let used_margin            = full_notional_exposure * self.margin_rate;
-        let margin_level           = if used_margin > 0.0 { equity / used_margin } else { f32::INFINITY };
+        let margin_level           = if used_margin > 0.0 { equity / used_margin } else { f64::MAX }; // No margin in use = maximally safe; INFINITY can't round-trip through serde_json
 
         AccountDataContext::new(
             capital_total_value,
@@ -217,10 +217,10 @@ impl TradingDesk {
             .filter(|t| t.get_trade_direction() == TradeDirection::Long).count() as u16;
         let short_count = self.positions.values()
             .filter(|t| t.get_trade_direction() == TradeDirection::Short).count() as u16;
-        let value_in_active: f32 = self.positions.values().map(|t| t.get_trade_size_value()).sum();
+        let value_in_active: f64 = self.positions.values().map(|t| t.get_trade_size_value()).sum();
 
         let pending_count: u16 = self.pending_positions.len() as u16;
-        let value_in_pending: f32 = self.pending_positions.values().map(|t| t.get_trade_size_value()).sum();
+        let value_in_pending: f64 = self.pending_positions.values().map(|t| t.get_trade_size_value()).sum();
 
         TradeOverviewContext::new(
             value_in_active,
@@ -233,7 +233,7 @@ impl TradingDesk {
     }
 
     #[cfg(test)]
-    pub fn cash_balance(&self) -> f32 { self.cash_balance }
+    pub fn cash_balance(&self) -> f64 { self.cash_balance }
 
     /// Scaffolding helper: stage a trade as pending (received, not yet executed).
     /// Only exists until real pending-entry logic is wired up.
@@ -299,17 +299,17 @@ mod tests {
     }
 
     /// Build a ValidatedTrade from scratch with explicit SL/TP bounds.
-    fn make_trade(direction: TradeDirection, size: f32, entry: f32, sl: f32, tp: f32) -> ValidatedTrade {
+    fn make_trade(direction: TradeDirection, size: f64, entry: f64, sl: f64, tp: f64) -> ValidatedTrade {
         let mut proposed = ProposedTrade::new(0, Ticker::BTCUSD, direction, entry, "test_agent");
         proposed.set_trade_bounds(sl, tp);
         ValidatedTrade::new(true, size, size * 10.0, &proposed, TradeState::Pending, 0.0, 0.0)
     }
 
-    fn make_price(open: f32, close: f32, high: f32, low: f32) -> Price {
+    fn make_price(open: f64, close: f64, high: f64, low: f64) -> Price {
         Price::new(0, open, close, high, low, 1_000.0, 100)
     }
 
-    fn approx_eq(a: f32, b: f32) -> bool {
+    fn approx_eq(a: f64, b: f64) -> bool {
         (a - b).abs() < 0.01
     }
 

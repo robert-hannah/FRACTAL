@@ -65,11 +65,11 @@ pub fn feature_series_to_py_dict<'py>(
         let ts_dict = PyDict::new_bound(py);
 
         for (feature_name, subfeatures) in feature_map.iter() {
-            // Each subfeatures is a HashMap<String, [f32; SERIES_LENGTH]>
+            // Each subfeatures is a HashMap<String, [f64; SERIES_LENGTH]>
             let feature_dict = PyDict::new_bound(py);
 
             for (subfeature_name, series) in subfeatures.iter() {
-                // Convert [f32; SERIES_LENGTH] into a Python list
+                // Convert [f64; SERIES_LENGTH] into a Python list
                 let py_list = PyList::new_bound(py, series.iter().copied());
                 feature_dict.set_item(subfeature_name, py_list).unwrap();
             }

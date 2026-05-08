@@ -39,7 +39,7 @@ pub struct EMA {
     period: usize,
 
     /// The calculated EMA values for each candle in the series.
-    ema: [f32; SERIES_LENGTH],
+    ema: [f64; SERIES_LENGTH],
 }
 
 impl EMA {
@@ -74,12 +74,12 @@ impl EMA {
     /// EMA = (Price × k) + (Previous_EMA × (1 − k)),
     /// where k = 2 / (period + 1)
     /// and Previous_EMA is the SMA value for the period candles as an initialiser, and then the previous EMA after that
-    pub fn calc_ema_for_candle(&self, current_price: &f32, previous_ema: &f32) -> f32 {
-        let k = 2.0 / (self.period as f32 + 1.0);
+    pub fn calc_ema_for_candle(&self, current_price: &f64, previous_ema: &f64) -> f64 {
+        let k = 2.0 / (self.period as f64 + 1.0);
         (current_price * k) + (previous_ema * (1.0 - k))
     }
 
-    pub fn calc_initial_ema_previous(&self, prices: &[f32]) -> Result<f32, String> {
+    pub fn calc_initial_ema_previous(&self, prices: &[f64]) -> Result<f64, String> {
         // Find the first EMA value using the SMA
         let sma_feature = SMA::new(self.timescale, self.period);
         match sma_feature.calc_sma_for_candle(prices) {
@@ -102,7 +102,7 @@ impl Feature for EMA {
     }
 
     /// Returns the calculated EMA series.
-    fn get_feature_map(&self) -> HashMap<String, [f32; SERIES_LENGTH]> {
+    fn get_feature_map(&self) -> HashMap<String, [f64; SERIES_LENGTH]> {
         let mut feature = HashMap::new();
         feature.insert("EMA".to_string(), self.ema.clone());
         feature
@@ -127,7 +127,7 @@ impl Feature for EMA {
     ///   (i < SERIES_LENGTH), giving the maximum possible warmup before any result is stored.
     /// - A warning is logged if the available warmup steps fall below 3× or 2× the period,
     ///   as convergence may be insufficient for the EMA to fully forget its seed value.
-    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         if prices.len() < (self.period + SERIES_LENGTH) {
             let error = format!(
                 "Not enough data to calculate {}. Required: {}, Provided: {}",

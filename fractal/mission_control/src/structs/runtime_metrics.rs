@@ -14,12 +14,12 @@ use fractal_common::messages::validated_trade::ValidatedTrade;
 
 #[derive(Debug, Clone)]
 pub struct RuntimeMetrics {
-    total_runtime_realised_pnl: f32,
-    best_trade_pnl: f32,
-    worst_trade_pnl: f32,
+    total_runtime_realised_pnl: f64,
+    best_trade_pnl: f64,
+    worst_trade_pnl: f64,
     closed_trade_count: u16,
     won_trades: u16,
-    win_rate: f32
+    win_rate: f64
 }
 
 impl RuntimeMetrics {
@@ -34,16 +34,16 @@ impl RuntimeMetrics {
         }
     }
 
-    pub fn get_total_runtime_realised_pnl(&self) -> f32 {
+    pub fn get_total_runtime_realised_pnl(&self) -> f64 {
         self.total_runtime_realised_pnl
     }
-    pub fn get_best_trade_pnl(&self) -> f32 {
+    pub fn get_best_trade_pnl(&self) -> f64 {
         self.best_trade_pnl
     }
-    pub fn get_worst_trade_pnl(&self) -> f32 {
+    pub fn get_worst_trade_pnl(&self) -> f64 {
         self.worst_trade_pnl
     }
-    pub fn get_win_rate(&self) -> f32 {
+    pub fn get_win_rate(&self) -> f64 {
         self.win_rate
     }
     pub fn get_closed_trade_count(&self) -> u16 {
@@ -64,6 +64,6 @@ impl RuntimeMetrics {
         if trade_size_value > 0.0 {
             self.won_trades += 1;
         }
-        self.win_rate = (self.won_trades as f32) / (self.closed_trade_count as f32);
+        self.win_rate = (self.won_trades as f64) / (self.closed_trade_count as f64);
     }
 }

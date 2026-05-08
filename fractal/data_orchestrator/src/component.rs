@@ -206,7 +206,7 @@ impl Component {
         self.prices_received += 1;
         let cycle_start = Instant::now();
         let market_data_context = self.data_manager.handle_price_update(price)?;
-        let price_and_feature_calc_time_ms = cycle_start.elapsed().as_secs_f32() * 1000.0;
+        let price_and_feature_calc_time_ms = cycle_start.elapsed().as_secs_f64() * 1000.0;
         self.prices_emitted += 1;
 
         log::debug!(
@@ -224,8 +224,8 @@ impl Component {
         }
 
         let mut status = StatusUpdate::new(ComponentName::DataOrchestrator);
-        status.add_value_element("prices_received".to_string(), self.prices_received as f32);
-        status.add_value_element("prices_emitted".to_string(),  self.prices_emitted as f32);
+        status.add_value_element("prices_received".to_string(), self.prices_received as f64);
+        status.add_value_element("prices_emitted".to_string(),  self.prices_emitted as f64);
         status.add_value_element("price_and_feature_calc_time_ms".to_string(),   price_and_feature_calc_time_ms);
 
         Some(vec![

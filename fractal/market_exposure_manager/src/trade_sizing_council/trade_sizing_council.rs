@@ -54,7 +54,7 @@ impl TradeSizingCouncil {
 
     /// I think the intention for this will be to return the value assigned to the trade
     /// As in the size of the trade in GBP
-    pub fn get_council_consensus(&self, context: &Context, proposed_trade: &ProposedTrade) -> Option<f32> {
+    pub fn get_council_consensus(&self, context: &Context, proposed_trade: &ProposedTrade) -> Option<f64> {
         let consensus: CouncilConsensus = self.council.request_council_consensus(
             context, proposed_trade
         );

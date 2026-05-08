@@ -46,13 +46,13 @@ pub struct MACD {
     signal_period: usize,
 
     /// The MACD line (EMA_A - EMA_B)
-    macd: [f32; SERIES_LENGTH],
+    macd: [f64; SERIES_LENGTH],
 
     /// The signal line (EMA of MACD line)
-    signal: [f32; SERIES_LENGTH],
+    signal: [f64; SERIES_LENGTH],
 
     /// The histogram (MACD - Signal)
-    histogram: [f32; SERIES_LENGTH],
+    histogram: [f64; SERIES_LENGTH],
 }
 
 impl MACD {
@@ -100,7 +100,7 @@ impl Feature for MACD {
     }
 
     /// Returns the computed MACD feature.
-    fn get_feature_map(&self) -> HashMap<String, [f32; SERIES_LENGTH]> {
+    fn get_feature_map(&self) -> HashMap<String, [f64; SERIES_LENGTH]> {
         let mut feature = HashMap::new();
         feature.insert("MACD".to_string(), self.macd.clone());
         feature.insert("SIGNAL".to_string(), self.signal.clone());
@@ -131,7 +131,7 @@ impl Feature for MACD {
     ///   forward across all remaining MACD history before the output window.
     /// - Convergence warnings are logged independently for each layer: the MACD line EMAs
     ///   are checked against 2×/3× macd_period_b; the signal EMA against 2×/3× signal_period.
-    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         let max_period = max(
             self.macd_period_a,
             max(self.macd_period_b, self.signal_period),
@@ -210,7 +210,7 @@ impl Feature for MACD {
         // Calculate the MACD line across the full available history.
         // macd_buf[0] = newest MACD value, macd_buf[seed_start - 1] = oldest.
         // Using a Vec of length n so the signal seed can index into the oldest MACD values.
-        let mut macd_buf: Vec<f32> = vec![0.0; n];
+        let mut macd_buf: Vec<f64> = vec![0.0; n];
         for i in (0..seed_start).rev() {
             previous_ema_a = ema_a.calc_ema_for_candle(&prices[i], &previous_ema_a);
             previous_ema_b = ema_b.calc_ema_for_candle(&prices[i], &previous_ema_b);

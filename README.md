@@ -149,7 +149,7 @@ Fields: `HashMap<Timescale, PriceSeries>`, `is_valid`, `timestamp_ms`
 *(one registry per ticker; sent inside `MarketDataContext`)*
 
 **`FeatureSet`**  
-Fields: `HashMap<FeatureName, HashMap<ElementName, [f32; 32]>>`  
+Fields: `HashMap<FeatureName, HashMap<ElementName, [f64; 32]>>`  
 e.g. `"MACD"` → `{"macd_line": [...], "signal_line": [...], "histogram": [...]}`
 
 **`FeatureSetRegistry`**  

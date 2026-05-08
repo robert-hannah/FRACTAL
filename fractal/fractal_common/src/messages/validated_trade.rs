@@ -29,8 +29,8 @@ pub struct ValidatedTrade {
     is_valid: bool,
 
     // Trade details
-    trade_size_value: f32,
-    trade_size_with_leverage_value: f32,
+    trade_size_value: f64,
+    trade_size_with_leverage_value: f64,
     time_of_candle_ms: u64,             // Time on the candle
     time_of_signal_ms: u64,             // Time of proposed trade signal
     time_of_validation_ms: u64,         // Time trade was marked for execution
@@ -38,20 +38,20 @@ pub struct ValidatedTrade {
     time_of_close_ms: Option<u64>,      // The time the trade was closed
     ticker: Ticker,
     trade_direction: TradeDirection,
-    target_entry_price: f32,
-    actual_entry_price: Option<f32>,
-    stop_loss_value: f32,
-    stop_loss_percentage: f32,
-    take_profit_value: f32,
-    take_profit_percentage: f32,
-    actual_exit_price: Option<f32>,
-    risk_reward_ratio: f32,
+    target_entry_price: f64,
+    actual_entry_price: Option<f64>,
+    stop_loss_value: f64,
+    stop_loss_percentage: f64,
+    take_profit_value: f64,
+    take_profit_percentage: f64,
+    actual_exit_price: Option<f64>,
+    risk_reward_ratio: f64,
     signal_agent_name: String,
 
     // Trade status
     trade_state: TradeState,
-    trade_result_value: f32,
-    trade_result_percentage: f32
+    trade_result_value: f64,
+    trade_result_percentage: f64
 }
 
 impl Debug for ValidatedTrade {
@@ -84,12 +84,12 @@ impl Debug for ValidatedTrade {
 impl ValidatedTrade {
     pub fn new(
         is_valid: bool,
-        trade_size_value: f32,
-        trade_size_with_leverage_value: f32,
+        trade_size_value: f64,
+        trade_size_with_leverage_value: f64,
         proposed_trade: &ProposedTrade,
         trade_state: TradeState,
-        trade_result_value: f32,
-        trade_result_percentage: f32
+        trade_result_value: f64,
+        trade_result_percentage: f64
     ) -> Self {
         Self {
             uid: proposed_trade.get_uid(),
@@ -121,10 +121,10 @@ impl ValidatedTrade {
     pub fn get_is_valid(&self) -> bool {
         self.is_valid
     }
-    pub fn get_trade_size_value(&self) -> f32 {
+    pub fn get_trade_size_value(&self) -> f64 {
         self.trade_size_value
     }
-    pub fn get_trade_size_with_leverage_value(&self) -> f32 {
+    pub fn get_trade_size_with_leverage_value(&self) -> f64 {
         self.trade_size_with_leverage_value
     }
     pub fn get_time_of_validation_ms(&self) -> u64 {
@@ -158,23 +158,23 @@ impl ValidatedTrade {
             None
         }
     }
-    pub fn get_price_drift(&self, current_price: f32) -> f32 {
+    pub fn get_price_drift(&self, current_price: f64) -> f64 {
         // Positive if we are over the target price, negative if we are under
         current_price - self.target_entry_price
     }
-    pub fn get_actual_entry_price(&self) -> Option<f32> {
+    pub fn get_actual_entry_price(&self) -> Option<f64> {
         self.actual_entry_price
     }
-    pub fn get_actual_exit_price(&self) -> Option<f32> {
+    pub fn get_actual_exit_price(&self) -> Option<f64> {
         self.actual_exit_price
     }
     pub fn get_trade_state(&self) -> TradeState {
         self.trade_state
     }
-    pub fn get_trade_result_value(&self) -> f32 {
+    pub fn get_trade_result_value(&self) -> f64 {
         self.trade_result_value
     }
-    pub fn get_trade_result_percentage(&self) -> f32 {
+    pub fn get_trade_result_percentage(&self) -> f64 {
         self.trade_result_percentage
     }
 
@@ -182,10 +182,10 @@ impl ValidatedTrade {
     pub fn set_trade_state(&mut self, state: TradeState) {
         self.trade_state = state;
     }
-    pub fn set_trade_result_value(&mut self, value: f32) {
+    pub fn set_trade_result_value(&mut self, value: f64) {
         self.trade_result_value = value;
     }
-    pub fn set_trade_result_percentage(&mut self, pct: f32) {
+    pub fn set_trade_result_percentage(&mut self, pct: f64) {
         self.trade_result_percentage = pct;
     }
     pub fn set_time_of_execution_ms(&mut self, time: Option<u64>) {
@@ -202,13 +202,13 @@ impl ValidatedTrade {
             self.time_of_close_ms = Some(get_current_epoch_time_ms());
         }
     }
-    pub fn set_trade_size_with_leverage_value(&mut self, value: f32) {
+    pub fn set_trade_size_with_leverage_value(&mut self, value: f64) {
         self.trade_size_with_leverage_value = value;
     }
-    pub fn set_actual_entry_price(&mut self, price: f32) {
+    pub fn set_actual_entry_price(&mut self, price: f64) {
         self.actual_entry_price = Some(price);
     }
-    pub fn set_actual_exit_price(&mut self, price: f32) {
+    pub fn set_actual_exit_price(&mut self, price: f64) {
         self.actual_exit_price = Some(price);
     }
 }
@@ -229,22 +229,22 @@ impl Trade for ValidatedTrade {
     fn get_trade_direction(&self) -> TradeDirection {
         self.trade_direction
     }
-    fn get_target_entry_price(&self) -> f32 {
+    fn get_target_entry_price(&self) -> f64 {
         self.target_entry_price
     }
-    fn get_stop_loss_value(&self) -> f32 {
+    fn get_stop_loss_value(&self) -> f64 {
         self.stop_loss_value
     }
-    fn get_stop_loss_percentage(&self) -> f32 {
+    fn get_stop_loss_percentage(&self) -> f64 {
         self.stop_loss_percentage
     }
-    fn get_take_profit_value(&self) -> f32 {
+    fn get_take_profit_value(&self) -> f64 {
         self.take_profit_value
     }
-    fn get_take_profit_percentage(&self) -> f32 {
+    fn get_take_profit_percentage(&self) -> f64 {
         self.take_profit_percentage
     }
-    fn get_risk_reward_ratio(&self) -> f32 {
+    fn get_risk_reward_ratio(&self) -> f64 {
         self.risk_reward_ratio
     }
     fn get_signal_agent_name(&self) -> &str {

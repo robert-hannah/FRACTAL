@@ -12,12 +12,12 @@
 
 
 pub struct CouncilMemberVote {
-    pub value: f32,
+    pub value: f64,
     pub pass: bool,
 }
 
 impl CouncilMemberVote {
-    pub fn new(value: f32, pass: bool) -> Self {
+    pub fn new(value: f64, pass: bool) -> Self {
         Self {
             value, pass
         }

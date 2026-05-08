@@ -53,7 +53,7 @@ pub struct RSI {
     period: usize,
 
     /// The resulting RSI values for each candle in the fixed-length series.
-    rsi: [f32; SERIES_LENGTH],
+    rsi: [f64; SERIES_LENGTH],
 }
 
 impl RSI {
@@ -93,7 +93,7 @@ impl Feature for RSI {
     /// # Returns
     ///
     /// A `HashMap` where the key is `"RSI"` and the value is the array of computed RSI values.
-    fn get_feature_map(&self) -> HashMap<String, [f32; SERIES_LENGTH]> {
+    fn get_feature_map(&self) -> HashMap<String, [f64; SERIES_LENGTH]> {
         let mut feature = HashMap::new();
         feature.insert("RSI".to_string(), self.rsi.clone());
         feature
@@ -115,7 +115,7 @@ impl Feature for RSI {
     /// # Returns
     ///
     /// `Ok(())` if the RSI values are successfully computed, or `Err(String)` if the input data is insufficient.
-    fn calculate(&mut self, prices: &[f32; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
         // Ensure there is enough data to calculate the RSI
         if prices.len() < (self.period + SERIES_LENGTH + 1) {
             let error = format!(
@@ -132,8 +132,8 @@ impl Feature for RSI {
 
         // Step 1: Seed - compute a simple average gain/loss over the oldest `period` deltas.
         // prices[0] = newest, prices[n-1] = oldest, so the oldest deltas are at the high-index end.
-        let mut avg_gain = 0.0f32;
-        let mut avg_loss = 0.0f32;
+        let mut avg_gain = 0.0f64;
+        let mut avg_loss = 0.0f64;
         for i in (n - 1 - self.period)..(n - 1) {
             let change = prices[i] - prices[i + 1]; // prices[i] is newer than prices[i + 1]
             if change > 0.0 {
@@ -142,16 +142,16 @@ impl Feature for RSI {
                 avg_loss += change.abs(); // Accumulate losses
             }
         }
-        avg_gain /= self.period as f32;
-        avg_loss /= self.period as f32;
+        avg_gain /= self.period as f64;
+        avg_loss /= self.period as f64;
 
         // Step 2: Wilder's smoothing - propagate forward from the seed toward the newest candle.
         // alpha = 1/period is Wilder's smoothing factor, equivalent to EMA with that alpha.
         // The loop counts down from high index (old) to 0 (new), matching the prices array layout.
         // RSI values are only written once i falls within the output window (i < SERIES_LENGTH),
         // giving ~200+ warmup steps before any output is produced, ensuring full convergence.
-        let alpha = 1.0 / self.period as f32;
-        let mut rsi_buf = [0.0f32; SERIES_LENGTH];
+        let alpha = 1.0 / self.period as f64;
+        let mut rsi_buf = [0.0f64; SERIES_LENGTH];
 
         for i in (0..(n - 1 - self.period)).rev() {
             let change = prices[i] - prices[i + 1]; // prices[i] is newer than prices[i + 1]

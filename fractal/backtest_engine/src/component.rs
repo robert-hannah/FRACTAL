@@ -147,9 +147,9 @@ impl Run for Component {
                     ).await;
 
                     let mut status = StatusUpdate::new(ComponentName::BacktestEngine);
-                    status.add_value_element("prices_processed".to_string(), self.prices_processed as f32);
-                    status.add_value_element("open_positions".to_string(),   open_positions as f32);
-                    status.add_value_element("closed_this_tick".to_string(), closed_this_tick as f32);
+                    status.add_value_element("prices_processed".to_string(), self.prices_processed as f64);
+                    status.add_value_element("open_positions".to_string(),   open_positions as f64);
+                    status.add_value_element("closed_this_tick".to_string(), closed_this_tick as f64);
                     add_to_tx_with_retry(
                         &comp_out_tx,
                         &ClientBrokerMessage::new(

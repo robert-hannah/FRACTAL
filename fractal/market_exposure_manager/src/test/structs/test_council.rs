@@ -28,12 +28,12 @@ use crate::structs::council_member_vote::CouncilMemberVote;
 #[derive(Debug)]
 struct MockCouncilMember {
     name: &'static str,
-    vote_value: f32,
+    vote_value: f64,
     vote_pass: bool,
 }
 
 impl MockCouncilMember {
-    fn new(name: &'static str, vote_value: f32, vote_pass: bool) -> Self {
+    fn new(name: &'static str, vote_value: f64, vote_pass: bool) -> Self {
         Self {
             name,
             vote_value,

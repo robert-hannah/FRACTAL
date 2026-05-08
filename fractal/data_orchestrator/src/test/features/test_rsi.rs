@@ -15,7 +15,7 @@ mod rsi_tests {
     #[test]
     fn test_rsi_constant_input() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let prices: [f32; MAX_CANDLE_HISTORY] = [50.0; MAX_CANDLE_HISTORY]; // All prices are the same
+        let prices: [f64; MAX_CANDLE_HISTORY] = [50.0; MAX_CANDLE_HISTORY]; // All prices are the same
         let result = rsi.calculate(&prices);
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
@@ -27,9 +27,9 @@ mod rsi_tests {
     #[test]
     fn test_rsi_uptrend() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let mut prices: [f32; MAX_CANDLE_HISTORY] = {
+        let mut prices: [f64; MAX_CANDLE_HISTORY] = {
             let mut arr = [0.0; MAX_CANDLE_HISTORY];
-            for (i, val) in (0..MAX_CANDLE_HISTORY).map(|i| i as f32).enumerate() {
+            for (i, val) in (0..MAX_CANDLE_HISTORY).map(|i| i as f64).enumerate() {
                 arr[i] = val;
             }
             arr
@@ -46,9 +46,9 @@ mod rsi_tests {
     #[test]
     fn test_rsi_downtrend() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let prices: [f32; MAX_CANDLE_HISTORY] = {
+        let prices: [f64; MAX_CANDLE_HISTORY] = {
             let mut arr = [0.0; MAX_CANDLE_HISTORY];
-            for (i, val) in (0..MAX_CANDLE_HISTORY).map(|i| i as f32).enumerate().rev() {
+            for (i, val) in (0..MAX_CANDLE_HISTORY).map(|i| i as f64).enumerate().rev() {
                 arr[i] = val;
             }
             arr
@@ -64,7 +64,7 @@ mod rsi_tests {
     #[test]
     fn test_rsi_typical_value() {
         let mut rsi = RSI::new(Timescale::M1, 14);
-        let prices: [f32; MAX_CANDLE_HISTORY] = {
+        let prices: [f64; MAX_CANDLE_HISTORY] = {
             let mut arr = [0.0; MAX_CANDLE_HISTORY];
             for i in (0..MAX_CANDLE_HISTORY).step_by(2) {
                 arr[i] += 1.0;
@@ -82,7 +82,7 @@ mod rsi_tests {
     #[test]
     fn test_rsi_feature_map() {
         let mut rsi = RSI::new(Timescale::M1, 3);
-        let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
+        let prices: [f64; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
         rsi.calculate(&prices).unwrap();
 
         let map = rsi.get_feature_map();

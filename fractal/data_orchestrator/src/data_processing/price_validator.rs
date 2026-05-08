@@ -20,8 +20,8 @@ use fractal_common::messages::price::Price;
 #[derive(Clone, Debug)]
 pub struct PriceValidator {
     candle_continuity_enabled: bool,
-    candle_continuity_tolerance_percentage: f32,
-    modified_z_score_threshold: f32,
+    candle_continuity_tolerance_percentage: f64,
+    modified_z_score_threshold: f64,
     outlier_detection_enabled: bool,
     candle_geometry_check_enabled: bool,
     min_history_size: usize,
@@ -30,8 +30,8 @@ pub struct PriceValidator {
 impl PriceValidator {
     pub fn new(
         candle_continuity_enabled: bool,
-        candle_continuity_tolerance_percentage: f32,
-        modified_z_score_threshold: f32,
+        candle_continuity_tolerance_percentage: f64,
+        modified_z_score_threshold: f64,
         outlier_detection_enabled: bool,
         candle_geometry_check_enabled: bool,
         min_history_size: usize,
@@ -119,7 +119,7 @@ impl PriceValidator {
             // Compute candle-to-candle percentage returns for the historical window.
             // past_prices[0] is the most recent; windows step newer → older.
             // Return = (newer - older) / older
-            let returns: Vec<f32> = past_prices.windows(2)
+            let returns: Vec<f64> = past_prices.windows(2)
                 .filter_map(|w| {
                     let older = w[1].get(ohlc.clone());
                     if older == 0.0 { None } else { Some((w[0].get(ohlc.clone()) - older) / older) }
@@ -149,7 +149,7 @@ impl PriceValidator {
             };
 
             // Median Absolute Deviation of historical returns
-            let deviations: Vec<f32> = returns.iter().map(|v| (*v - median).abs()).collect();
+            let deviations: Vec<f64> = returns.iter().map(|v| (*v - median).abs()).collect();
             let mad = {
                 let mut dev_sorted = deviations.clone();
                 dev_sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));

@@ -68,7 +68,7 @@ impl CsvLogger {
     /// Log a trade state-transition event. `event_type` should be the TradeState string
     /// of the new state (e.g. "OPEN", "CLOSED", "ABANDONED", "PENDING").
     pub fn log_trade_event(&mut self, trade: &ValidatedTrade, event_type: &str) {
-        let optional_f32 = |v: Option<f32>| -> String {
+        let optional_f64 = |v: Option<f64>| -> String {
             v.map(|x| format!("{x:.4}")).unwrap_or_default()
         };
         let optional_u64 = |v: Option<u64>| -> String {
@@ -89,7 +89,7 @@ impl CsvLogger {
             size        = trade.get_trade_size_value(),
             size_lev    = trade.get_trade_size_with_leverage_value(),
             target      = trade.get_target_entry_price(),
-            actual      = optional_f32(trade.get_actual_entry_price()),
+            actual      = optional_f64(trade.get_actual_entry_price()),
             sl          = trade.get_stop_loss_value(),
             sl_pct      = trade.get_stop_loss_percentage(),
             tp          = trade.get_take_profit_value(),

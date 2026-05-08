@@ -114,12 +114,12 @@ impl FeatureRegistryProvider {
         time_of_validity_ms: u64
     ) -> Option<FeatureSetRegistry> {
         // Extract close prices for each timescale
-        let mut close_prices: HashMap<Timescale, [f32; MAX_CANDLE_HISTORY]> = HashMap::new();
+        let mut close_prices: HashMap<Timescale, [f64; MAX_CANDLE_HISTORY]> = HashMap::new();
         for (ts, prices) in all_prices.iter() {
-            let close_prices_for_ts: [f32; MAX_CANDLE_HISTORY] = prices
+            let close_prices_for_ts: [f64; MAX_CANDLE_HISTORY] = prices
                 .iter()
                 .map(|p| p.get(OHLC::Close))
-                .collect::<Vec<f32>>()
+                .collect::<Vec<f64>>()
                 .try_into()
                 .unwrap();
             close_prices.insert(*ts, close_prices_for_ts);

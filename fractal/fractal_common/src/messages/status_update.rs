@@ -18,7 +18,7 @@ use crate::enums::component_name::ComponentName;
 pub struct StatusUpdate {
     from: ComponentName,
     string_map: HashMap<String, String>,
-    value_map: HashMap<String, f32>
+    value_map: HashMap<String, f64>
 }
 
 impl StatusUpdate {
@@ -38,7 +38,7 @@ impl StatusUpdate {
         &self.string_map
     }
 
-    pub fn get_value_map(&self) -> &HashMap<String, f32> {
+    pub fn get_value_map(&self) -> &HashMap<String, f64> {
         &self.value_map
     }
 
@@ -46,7 +46,7 @@ impl StatusUpdate {
         self.string_map.insert(key, value);
     }
 
-    pub fn add_value_element(&mut self, key: String, value: f32) {
+    pub fn add_value_element(&mut self, key: String, value: f64) {
         self.value_map.insert(key, value);
     }
 }

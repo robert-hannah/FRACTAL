@@ -87,9 +87,9 @@ pub struct CSVReaderParams {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct TradingDeskParams {
-    pub starting_capital: f32,
-    pub leverage: f32,
-    pub margin_rate: f32,
-    pub margin_call_level: f32,
+    pub starting_capital: f64,
+    pub leverage: f64,
+    pub margin_rate: f64,
+    pub margin_call_level: f64,
     pub active_ticker: String,      // Must match a known Ticker variant, e.g. "BTCUSD"
 }

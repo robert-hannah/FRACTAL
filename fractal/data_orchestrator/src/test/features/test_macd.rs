@@ -17,8 +17,8 @@ mod macd_tests {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
 
         // Create a simple linear increase to simulate rising price
-        let prices: [f32; MAX_CANDLE_HISTORY] = (1..=(MAX_CANDLE_HISTORY as u32))
-            .map(|x| x as f32)
+        let prices: [f64; MAX_CANDLE_HISTORY] = (1..=(MAX_CANDLE_HISTORY as u32))
+            .map(|x| x as f64)
             .collect::<Vec<_>>()
             .try_into()
             .expect("Wrong number of elements");
@@ -50,7 +50,7 @@ mod macd_tests {
     #[test]
     fn test_macd_histogram_consistency() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let prices: [f32; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
+        let prices: [f64; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
 
         let result = macd.calculate(&prices);
         assert!(result.is_ok());
@@ -70,7 +70,7 @@ mod macd_tests {
     #[test]
     fn test_macd_feature_map() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let prices: [f32; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY]; // All prices are the same
+        let prices: [f64; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY]; // All prices are the same
         macd.calculate(&prices).unwrap();
 
         let map = macd.get_feature_map();
@@ -81,7 +81,7 @@ mod macd_tests {
     #[test]
     fn test_macd_values_on_constant_input() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
-        let prices: [f32; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
+        let prices: [f64; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
 
         let result = macd.calculate(&prices);
         assert!(result.is_ok());

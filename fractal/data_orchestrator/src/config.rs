@@ -80,8 +80,8 @@ pub struct Component {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PriceDataValidation {
     pub candle_continuity_enabled: bool,
-    pub candle_continuity_tolerance_percentage: f32,
-    pub modified_z_score_threshold: f32,
+    pub candle_continuity_tolerance_percentage: f64,
+    pub modified_z_score_threshold: f64,
     pub outlier_detection_enabled: bool,
     pub candle_geometry_check_enabled: bool,
     pub min_history_size: usize,

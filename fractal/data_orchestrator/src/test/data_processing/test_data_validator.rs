@@ -10,7 +10,7 @@ mod tests {
     use fractal_common::enums::ohlc::OHLC;
     use fractal_common::messages::price::Price;
 
-    fn make_price(val: f32, timestamp: u64) -> Price {
+    fn make_price(val: f64, timestamp: u64) -> Price {
         Price::new(timestamp, val, val, val, val, val, 0)
     }
 
@@ -22,7 +22,7 @@ mod tests {
     /// Returns between consecutive candles alternate between ~-2% and ~+2%, giving
     /// a non-zero MAD (~0.99%) so the MAD-Z outlier check can meaningfully fire.
     fn zigzag_past_prices() -> Vec<Price> {
-        let vals: [f32; 10] = [100.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0];
+        let vals: [f64; 10] = [100.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0, 99.0, 101.0];
         vals.iter().enumerate()
             .map(|(i, &v)| {
                 let mut p = Price::new(2000 - i as u64, v, v, v, v, v, 0);
@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn test_check_for_zero_values_rejects_nan() {
         let validator = default_validator();
-        let price = make_price(f32::NAN, 1234567890);
+        let price = make_price(f64::NAN, 1234567890);
         assert!(!validator.check_for_invalid_values(&price));
     }
 
@@ -142,7 +142,7 @@ mod tests {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {
-            past.push(make_price(100.0 + i as f32, 1000 + i));
+            past.push(make_price(100.0 + i as f64, 1000 + i));
         }
         let new = make_price(102.0, 2000);
         assert!(validator.validate(&new, past));
@@ -153,7 +153,7 @@ mod tests {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {
-            past.push(make_price(100.0 + i as f32, 1000 + i));
+            past.push(make_price(100.0 + i as f64, 1000 + i));
         }
         let bad = make_price(0.0, 0);
         assert!(!validator.validate(&bad, past));
@@ -174,7 +174,7 @@ mod tests {
         let validator = default_validator();
         let mut past = vec![];
         for i in 0..10 {
-            let mut price = make_price(100.0 + i as f32, 1000 + i);
+            let mut price = make_price(100.0 + i as f64, 1000 + i);
             price.set_is_valid(true);
             past.push(price);
         }

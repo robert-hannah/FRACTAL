@@ -18,7 +18,7 @@ use crate::enums::timescale::Timescale;
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct FeatureSet {
     timescale: Timescale,
-    feature_map: HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>>, // FeatureName -> FeatureElements
+    feature_map: HashMap<String, HashMap<String, [f64; SERIES_LENGTH]>>, // FeatureName -> FeatureElements
 }
 
 impl Default for FeatureSet {
@@ -41,20 +41,20 @@ impl FeatureSet {
     pub fn add_feature(
         &mut self,
         feature_name: String,
-        feature_elements: HashMap<String, [f32; SERIES_LENGTH]>,
+        feature_elements: HashMap<String, [f64; SERIES_LENGTH]>,
     ) {
         self.feature_map.insert(feature_name, feature_elements);
     }
     pub fn get_feature(
         &self,
         feature_name: &str,
-    ) -> Option<&HashMap<String, [f32; SERIES_LENGTH]>> {
+    ) -> Option<&HashMap<String, [f64; SERIES_LENGTH]>> {
         self.feature_map.get(feature_name)
     }
 
     pub fn get_all_features(
         &self
-    ) -> HashMap<String, HashMap<String, [f32; SERIES_LENGTH]>> {
+    ) -> HashMap<String, HashMap<String, [f64; SERIES_LENGTH]>> {
         self.feature_map.clone()
     }
 }

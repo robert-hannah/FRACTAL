@@ -13,7 +13,7 @@ mod tests {
     use fractal_common::messages::price::Price;
 
     // Helper: create a dummy valid price with given timestamp and prices
-    fn make_price(timestamp_ms: u64, open: f32, close: f32, high: f32, low: f32) -> Price {
+    fn make_price(timestamp_ms: u64, open: f64, close: f64, high: f64, low: f64) -> Price {
         Price::new(timestamp_ms, open, close, high, low, 10., 0)
     }
 

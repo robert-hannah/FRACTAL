@@ -171,7 +171,7 @@ impl Component {
 
         let (results, cycle_time) = self.trade_agent_manager.run_cycle(context);
 
-        let trades_this_cycle = results.len() as f32;
+        let trades_this_cycle = results.len() as f64;
         for trade in &results {
             *self.trades_per_agent.entry(trade.get_signal_agent_name().to_string()).or_insert(0) += 1;
         }
@@ -187,10 +187,10 @@ impl Component {
             .collect::<Vec<ClientBrokerMessage<ContainerMessage>>>();
 
         let mut status = StatusUpdate::new(ComponentName::SignalEngine);
-        status.add_value_element("cycle_time_ms".to_string(),            cycle_time.as_secs_f32() * 1000.0);
+        status.add_value_element("cycle_time_ms".to_string(),            cycle_time.as_secs_f64() * 1000.0);
         status.add_value_element("trades_proposed_this_cycle".to_string(), trades_this_cycle);
         for (agent, count) in &self.trades_per_agent {
-            status.add_value_element(format!("{agent}_total_proposed"), *count as f32);
+            status.add_value_element(format!("{agent}_total_proposed"), *count as f64);
         }
 
         messages.push(ClientBrokerMessage::new(

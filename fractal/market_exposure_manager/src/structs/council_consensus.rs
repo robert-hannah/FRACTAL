@@ -11,17 +11,18 @@
 // Local
 
 
+#[allow(dead_code)]
 pub struct CouncilConsensus {
-    pub mean_value: f32,
-    pub median_value: f32,
+    pub mean_value: f64,
+    pub median_value: f64,
     pub votes_for: usize,
     pub votes_against: usize
 }
 
 impl CouncilConsensus {
     pub fn new(
-        mean_value: f32, 
-        median_value: f32, 
+        mean_value: f64, 
+        median_value: f64, 
         votes_for: usize, 
         votes_against:usize
     ) -> Self {

@@ -18,10 +18,10 @@ mod sma_tests {
         let mut sma = SMA::new(Timescale::M1, period);
 
         // Price series: 3-period SMA of [3, 2, 1] = 2.0
-        let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
-        let price_vec: Vec<f32> = (1..=(period + SERIES_LENGTH) as u32)
+        let mut prices = [0.0f64; MAX_CANDLE_HISTORY];
+        let price_vec: Vec<f64> = (1..=(period + SERIES_LENGTH) as u32)
             .rev()
-            .map(|x| x as f32)
+            .map(|x| x as f64)
             .collect();
         for (i, v) in price_vec.iter().enumerate() {
             prices[i] = *v;
@@ -30,7 +30,7 @@ mod sma_tests {
 
         assert!(result.is_ok());
         for i in 0..SERIES_LENGTH {
-            let expected = (prices[i] + prices[i + 1] + prices[i + 2]) / period as f32;
+            let expected = (prices[i] + prices[i + 1] + prices[i + 2]) / period as f64;
             assert_eq!(sma.get_feature_map()["SMA"][i], expected);
         }
     }
@@ -38,7 +38,7 @@ mod sma_tests {
     #[test]
     fn test_sma_calc_sma_for_candle_valid() {
         let sma = SMA::new(Timescale::M1, 3);
-        let mut arr = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut arr = [0.0f64; MAX_CANDLE_HISTORY];
         arr[0] = 3.0;
         arr[1] = 2.0;
         arr[2] = 1.0;
@@ -49,7 +49,7 @@ mod sma_tests {
     #[test]
     fn test_sma_calc_sma_for_candle_too_short() {
         let sma = SMA::new(Timescale::M1, 4);
-        let mut arr = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut arr = [0.0f64; MAX_CANDLE_HISTORY];
         arr[0] = 3.0;
         arr[1] = 2.0;
         arr[2] = 1.0;
@@ -60,7 +60,7 @@ mod sma_tests {
     #[test]
     fn test_sma_feature_map() {
         let mut sma = SMA::new(Timescale::M1, 3);
-        let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut prices = [0.0f64; MAX_CANDLE_HISTORY];
         for i in 0..(3 + SERIES_LENGTH) {
             prices[i] = 1.0;
         }

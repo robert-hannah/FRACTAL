@@ -194,10 +194,10 @@ impl Component {
         }
 
         let mut status = StatusUpdate::new(ComponentName::MarketExposureManager);
-        status.add_value_element("cycle_time_ms".to_string(),    cycle_time.as_secs_f32() * 1000.0);
-        status.add_value_element("trade_validated".to_string(),  trade_validated as u8 as f32);
-        status.add_value_element("total_validated".to_string(),  self.total_validated as f32);
-        status.add_value_element("total_rejected".to_string(),   self.total_rejected as f32);
+        status.add_value_element("cycle_time_ms".to_string(),    cycle_time.as_secs_f64() * 1000.0);
+        status.add_value_element("trade_validated".to_string(),  trade_validated as u8 as f64);
+        status.add_value_element("total_validated".to_string(),  self.total_validated as f64);
+        status.add_value_element("total_rejected".to_string(),   self.total_rejected as f64);
 
         messages.push(ClientBrokerMessage::new(
             vec!["MissionControl"], ContainerMessage::StatusUpdateMsg(status)

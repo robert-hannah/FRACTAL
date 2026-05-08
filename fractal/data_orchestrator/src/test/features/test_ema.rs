@@ -18,9 +18,9 @@ mod ema_tests {
         let mut ema = EMA::new(Timescale::M1, period);
 
         // Increasing sequence for predictable output
-        let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut prices = [0.0f64; MAX_CANDLE_HISTORY];
         for (i, v) in (1..=(MAX_CANDLE_HISTORY as u32)).enumerate() {
-            prices[i] = v as f32;
+            prices[i] = v as f64;
         }
         let result = ema.calculate(&prices);
         assert!(result.is_ok());
@@ -56,7 +56,7 @@ mod ema_tests {
     fn test_ema_initial_ema_via_sma_success() {
         let period = 5;
         let ema = EMA::new(Timescale::M1, period);
-        let mut arr = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut arr = [0.0f64; MAX_CANDLE_HISTORY];
         arr[0] = 1.0;
         arr[1] = 2.0;
         arr[2] = 3.0;
@@ -70,7 +70,7 @@ mod ema_tests {
     fn test_ema_initial_ema_via_sma_failure() {
         let period = 5;
         let ema = EMA::new(Timescale::M1, period);
-        let mut arr = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut arr = [0.0f64; MAX_CANDLE_HISTORY];
         arr[0] = 1.0;
         arr[1] = 2.0;
         arr[2] = 3.0; // Only 3 elements set
@@ -81,7 +81,7 @@ mod ema_tests {
     #[test]
     fn test_ema_feature_map() {
         let mut ema = EMA::new(Timescale::M1, 3);
-        let mut prices = [0.0f32; MAX_CANDLE_HISTORY];
+        let mut prices = [0.0f64; MAX_CANDLE_HISTORY];
         for i in 0..(SERIES_LENGTH + 3) {
             prices[i] = 1.0;
         }

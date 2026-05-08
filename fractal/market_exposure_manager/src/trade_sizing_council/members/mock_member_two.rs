@@ -33,7 +33,7 @@ impl CouncilMember for MockMemberTwo {
 
     fn request_vote(&self, _context: &Context, _proposed_trade: &ProposedTrade) -> CouncilMemberVote {
         CouncilMemberVote::new(
-            60f32, true
+            60f64, true
         )
     }
 }

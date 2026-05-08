@@ -64,15 +64,15 @@ impl ProposedTradeHandler {
         }
     }
     
-    fn build_validated_trade(proposed_trade: &ProposedTrade, sizing_consensus: f32) -> ValidatedTrade {
+    fn build_validated_trade(proposed_trade: &ProposedTrade, sizing_consensus: f64) -> ValidatedTrade {
         ValidatedTrade::new(
             true,
             sizing_consensus,
-            0f32,
+            0f64,
             proposed_trade,
             TradeState::Pending,
-            0f32,
-            0f32
+            0f64,
+            0f64
         )
     }
 }

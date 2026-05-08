@@ -27,7 +27,7 @@ mod tests {
     // Timestamps: ts(0)=60_000, ts(1)=120_000, ts(n) = (n+1)*60_000
     fn ts(n: u64) -> u64 { M1_STEP_MS + n * M1_STEP_MS }
 
-    fn make_price(timestamp_ms: u64, open: f32, close: f32, high: f32, low: f32, volume: f32) -> Price {
+    fn make_price(timestamp_ms: u64, open: f64, close: f64, high: f64, low: f64, volume: f64) -> Price {
         Price::new(timestamp_ms, open, close, high, low, volume, 0)
     }
 
@@ -282,7 +282,7 @@ mod tests {
         let mut history = PriceHistory::new(Timescale::M1, false, false);
         let t = ts(1);
 
-        let highs = [102.0_f32, 115.0, 108.0, 120.0, 111.0];
+        let highs = [102.0_f64, 115.0, 108.0, 120.0, 111.0];
         for &high in &highs {
             history.append_price(make_price(t, 100.0, 101.0, high, 95.0, 1.0));
         }
@@ -300,7 +300,7 @@ mod tests {
         let mut history = PriceHistory::new(Timescale::M1, false, false);
         let t = ts(1);
 
-        let lows = [99.0_f32, 85.0, 92.0, 80.0, 95.0];
+        let lows = [99.0_f64, 85.0, 92.0, 80.0, 95.0];
         for &low in &lows {
             history.append_price(make_price(t, 100.0, 101.0, 105.0, low, 1.0));
         }

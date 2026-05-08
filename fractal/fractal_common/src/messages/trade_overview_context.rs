@@ -17,9 +17,9 @@ use crate::utilities::time_utilities::get_current_epoch_time_ms;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct TradeOverviewContext {
     timestamp_ms: u64,
-    value_in_active_trades: f32,
+    value_in_active_trades: f64,
     active_trade_count: u16,
-    value_in_pending_trades: f32,
+    value_in_pending_trades: f64,
     pending_trade_count: u16,
     long_trades_active_or_pending_count: u16,
     short_trades_active_or_pending_count: u16,
@@ -28,9 +28,9 @@ pub struct TradeOverviewContext {
 
 impl TradeOverviewContext {
     pub fn new(
-        value_in_active_trades: f32,
+        value_in_active_trades: f64,
         active_trade_count: u16,
-        value_in_pending_trades: f32,
+        value_in_pending_trades: f64,
         pending_trade_count: u16,
         long_trades_active_or_pending_count: u16,
         short_trades_active_or_pending_count: u16
@@ -51,13 +51,13 @@ impl TradeOverviewContext {
     pub fn get_timestamp_ms(&self) -> u64 {
         self.timestamp_ms
     }
-    pub fn get_value_in_active_trades(&self) -> f32 {
+    pub fn get_value_in_active_trades(&self) -> f64 {
         self.value_in_active_trades
     }
     pub fn get_active_trade_count(&self) -> u16 {
         self.active_trade_count
     }
-    pub fn get_value_in_pending_trades(&self) -> f32 {
+    pub fn get_value_in_pending_trades(&self) -> f64 {
         self.value_in_pending_trades
     }
     pub fn get_pending_trade_count(&self) -> u16 {

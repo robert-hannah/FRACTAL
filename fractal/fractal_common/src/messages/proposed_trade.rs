@@ -27,12 +27,12 @@ pub struct ProposedTrade {
     time_of_signal_ms: u64,         // Time of proposed trade signal
     ticker: Ticker,
     trade_direction: TradeDirection,
-    target_entry_price: f32,
-    stop_loss_value: f32,
-    stop_loss_percentage: f32,
-    take_profit_value: f32,
-    take_profit_percentage: f32,
-    risk_reward_ratio: f32,
+    target_entry_price: f64,
+    stop_loss_value: f64,
+    stop_loss_percentage: f64,
+    take_profit_value: f64,
+    take_profit_percentage: f64,
+    risk_reward_ratio: f64,
     signal_agent_name: String
 }
 
@@ -41,7 +41,7 @@ impl ProposedTrade {
         time_of_candle_ms: u64,
         ticker: Ticker,
         trade_direction: TradeDirection,
-        target_entry_price: f32,
+        target_entry_price: f64,
         signal_agent_name: &str
     ) -> Self {
         Self {
@@ -51,16 +51,16 @@ impl ProposedTrade {
             ticker,
             trade_direction,
             target_entry_price,
-            stop_loss_value: 0f32,
-            stop_loss_percentage: 0f32,
-            take_profit_value: 0f32,
-            take_profit_percentage: 0f32,
-            risk_reward_ratio: 0f32,
+            stop_loss_value: 0f64,
+            stop_loss_percentage: 0f64,
+            take_profit_value: 0f64,
+            take_profit_percentage: 0f64,
+            risk_reward_ratio: 0f64,
             signal_agent_name: signal_agent_name.to_string()
         }
     }
 
-    pub fn set_trade_bounds(&mut self, stop_loss_value: f32, take_profit_value: f32) {
+    pub fn set_trade_bounds(&mut self, stop_loss_value: f64, take_profit_value: f64) {
         if self.target_entry_price <= 0.0 {
             log::error!("ProposedTrade {}: target_entry_price is zero or negative — trade bounds rejected", self.uid);
             return;
@@ -104,27 +104,27 @@ impl Trade for ProposedTrade {
         self.trade_direction
     }
 
-    fn get_target_entry_price(&self) -> f32 {
+    fn get_target_entry_price(&self) -> f64 {
         self.target_entry_price
     }
 
-    fn get_stop_loss_value(&self) -> f32 {
+    fn get_stop_loss_value(&self) -> f64 {
         self.stop_loss_value
     }
 
-    fn get_stop_loss_percentage(&self) -> f32 {
+    fn get_stop_loss_percentage(&self) -> f64 {
         self.stop_loss_percentage
     }
 
-    fn get_take_profit_value(&self) -> f32 {
+    fn get_take_profit_value(&self) -> f64 {
         self.take_profit_value
     }
 
-    fn get_take_profit_percentage(&self) -> f32 {
+    fn get_take_profit_percentage(&self) -> f64 {
         self.take_profit_percentage
     }
 
-    fn get_risk_reward_ratio(&self) -> f32 {
+    fn get_risk_reward_ratio(&self) -> f64 {
         self.risk_reward_ratio
     }
 

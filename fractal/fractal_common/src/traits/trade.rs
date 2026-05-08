@@ -31,11 +31,11 @@ pub trait Trade:
     fn get_time_of_signal_ms(&self) -> u64;
     fn get_ticker(&self) -> Ticker;
     fn get_trade_direction(&self) -> TradeDirection;
-    fn get_target_entry_price(&self) -> f32;
-    fn get_stop_loss_value(&self) -> f32;
-    fn get_stop_loss_percentage(&self) -> f32;
-    fn get_take_profit_value(&self) -> f32;
-    fn get_take_profit_percentage(&self) -> f32;
-    fn get_risk_reward_ratio(&self) -> f32;
+    fn get_target_entry_price(&self) -> f64;
+    fn get_stop_loss_value(&self) -> f64;
+    fn get_stop_loss_percentage(&self) -> f64;
+    fn get_take_profit_value(&self) -> f64;
+    fn get_take_profit_percentage(&self) -> f64;
+    fn get_risk_reward_ratio(&self) -> f64;
     fn get_signal_agent_name(&self) -> &str;
 }

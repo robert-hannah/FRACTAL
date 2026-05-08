@@ -51,7 +51,7 @@ impl PriceSeries {
         }
     }
 
-    pub fn get_price_type(&self, price_type: OHLC) -> [f32; SERIES_LENGTH] {
+    pub fn get_price_type(&self, price_type: OHLC) -> [f64; SERIES_LENGTH] {
         let mut prices = [0.0; SERIES_LENGTH];
         for i in 0..SERIES_LENGTH {
             prices[i] = self.prices[i].get(price_type);
