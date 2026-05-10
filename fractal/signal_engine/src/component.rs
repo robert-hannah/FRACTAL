@@ -106,11 +106,11 @@ impl Component {
             config: config.clone(),
             context: None,
             trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone()),
-            trades_per_agent: HashMap::new(),
+            trades_per_agent: HashMap::new()
         }
     }
 
-    async fn process_incoming_message(
+    pub async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {

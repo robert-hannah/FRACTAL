@@ -1,0 +1,16 @@
+[package]
+name = "backtest_pipeline"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+backtest_engine         = { path = "../fractal/backtest_engine" }
+data_orchestrator       = { path = "../fractal/data_orchestrator" }
+signal_engine           = { path = "../fractal/signal_engine" }
+market_exposure_manager = { path = "../fractal/market_exposure_manager" }
+fractal_common          = { path = "../fractal/fractal_common" }
+
+hyperion-framework  = "0.5.0"
+serde               = { version = "1.0", features = ["derive"] }
+serde-xml-rs        = "0.8.2"
+tokio               = { version = "1.47.1", features = ["full"] }

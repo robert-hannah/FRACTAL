@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <container>
+        <name>MarketExposureManager</name>
+        <version>0.5</version>
+        <version_title>DARK HORIZON</version_title>
+        <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>receiver</mode>
+            <timeout_ms>30000</timeout_ms>
+        </heartbeat>
+    </container>
+    
+    <logging>
+        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+    </logging>
+
+    <component>
+        <max_context_timestamp_spread_ms>5000</max_context_timestamp_spread_ms>
+
+        <councils>
+            <trade_sizing_council>
+                <members>
+                    <member>MockMemberOne</member>
+                    <member>MockMemberTwo</member>
+                </members>
+            </trade_sizing_council>
+            
+            <trade_validation_council>
+                <members>
+                    <member>MockMemberOne</member>
+                    <member>MockMemberTwo</member>
+                </members>
+            </trade_validation_council>
+        </councils>
+    </component>
+</configuration>

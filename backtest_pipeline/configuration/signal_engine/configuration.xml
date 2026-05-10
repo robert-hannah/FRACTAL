@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <container>
+        <name>SignalEngine</name>
+        <version>0.5</version>
+        <version_title>DARK HORIZON</version_title>
+        <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>receiver</mode>
+            <timeout_ms>30000</timeout_ms>
+        </heartbeat>
+    </container>
+    
+    <logging>
+        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+    </logging>
+    
+    <component>
+        <active_agents>
+            <agent>MockAgentOne</agent>
+            <agent>MockAgentTwo</agent>
+        </active_agents>
+    </component>
+</configuration>

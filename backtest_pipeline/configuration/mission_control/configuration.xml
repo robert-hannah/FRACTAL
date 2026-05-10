@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <container>
+        <name>MissionControl</name>
+        <version>0.5</version>
+        <version_title>DARK HORIZON</version_title>
+        <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>sender</mode>
+            <interval_ms>15000</interval_ms>
+            <response_timeout_ms>3000</response_timeout_ms>
+            <targets>
+                <target>DataOrchestrator</target>
+                <target>SignalEngine</target>
+                <target>MarketExposureManager</target>
+                <target>BacktestEngine</target>
+            </targets>
+        </heartbeat>
+    </container>
+    <logging>
+        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+    </logging>
+
+    <component>
+        <run_visualiser>true</run_visualiser>
+
+        <context>
+            <max_context_trades>6</max_context_trades>
+        </context>
+
+        <csv_logging>
+            <enabled>true</enabled>
+            <log_directory>zzz_logs</log_directory>
+        </csv_logging>
+    </component>
+</configuration>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <container>
+        <name>BacktestEngine</name>
+        <version>0.5</version>
+        <version_title>DARK HORIZON</version_title>
+        <software_collection>FRACTAL</software_collection>
+        <heartbeat>
+            <mode>receiver</mode>
+            <timeout_ms>30000</timeout_ms>
+        </heartbeat>
+    </container>
+    <logging>
+        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+    </logging>
+
+    <component>
+        <csv_reader_params>
+            <file_path>backtest_engine/src/example_data/BTCUSD_1.csv</file_path>
+            <delimiter>,</delimiter>
+            <fast_forward>true</fast_forward>
+            <fast_forward_minute_count>59150</fast_forward_minute_count>
+            <delay_ms>1000</delay_ms>
+        </csv_reader_params>
+        <trading_desk_params>
+            <starting_capital>10000</starting_capital>
+            <leverage>5.0</leverage>
+            <margin_rate>0.02</margin_rate>
+            <margin_call_level>0.5</margin_call_level>
+            <active_ticker>BTCUSD</active_ticker>
+        </trading_desk_params>
+    </component>
+</configuration>

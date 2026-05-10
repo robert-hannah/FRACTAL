@@ -112,7 +112,7 @@ impl Run for Component {
                         &from_location, &to_location
                     ).await;
 
-                    // Update the desk and publish resulting contexts
+                    // Update the desk and gather resulting contexts
                     let (account_ctx, trade_overview_ctx, executed_trades_update) =
                         self.trading_desk.process_price_update(&price, self.active_ticker);
 
@@ -201,7 +201,7 @@ impl Component {
         }
     }
 
-    async fn process_incoming_message(
+    pub async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
@@ -233,6 +233,42 @@ impl Component {
                     get_current_epoch_time_ms()
                 );
                 self.trading_desk.accept_trade(validated_trade);
+            }
+
+            // For backtest_pipeline
+            ContainerMessage::RawPriceMsg(price) => {
+                self.prices_processed += 1;
+
+                // Update the desk and gather resulting contexts
+                let (account_ctx, trade_overview_ctx, executed_trades_update) =
+                    self.trading_desk.process_price_update(&price, self.active_ticker);
+
+                let open_positions   = executed_trades_update.get_live_trades().len();
+                let closed_this_tick = executed_trades_update.get_recently_closed_trades().len();
+
+                let mut status = StatusUpdate::new(ComponentName::BacktestEngine);
+                status.add_value_element("prices_processed".to_string(), self.prices_processed as f64);
+                status.add_value_element("open_positions".to_string(),   open_positions as f64);
+                status.add_value_element("closed_this_tick".to_string(), closed_this_tick as f64);
+
+                return Some(vec![
+                    ClientBrokerMessage::new(
+                        vec![],
+                        ContainerMessage::StatusUpdateMsg(status)
+                    ),
+                    ClientBrokerMessage::new(
+                        vec![],
+                        ContainerMessage::AccountDataContextMsg(account_ctx)
+                    ),
+                    ClientBrokerMessage::new(
+                        vec![],
+                        ContainerMessage::TradeOverviewContextMsg(trade_overview_ctx)
+                    ),
+                    ClientBrokerMessage::new(
+                        vec![],
+                        ContainerMessage::RawPriceMsg(price)
+                    )
+                ]);
             }
 
             _ => {

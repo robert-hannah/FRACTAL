@@ -134,7 +134,7 @@ impl Component {
         }
     }
 
-    async fn process_incoming_message(
+    pub async fn process_incoming_message(
         &mut self,
         message: ContainerMessage,
     ) -> Option<Vec<ClientBrokerMessage<ContainerMessage>>> {
