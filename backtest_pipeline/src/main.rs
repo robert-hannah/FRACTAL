@@ -4,11 +4,16 @@
 // -----------------------------------------------------------------------------------------------------------------
 
 // Standard
-use std::sync::Arc;
+use std::sync::Arc as StdArc;
 use std::sync::atomic::AtomicUsize;
+use std::fs::File;
+use std::collections::HashMap;
 
 // Package
+use fractal_common::messages::container_message::ContainerMessage;
+use fractal_common::messages::price::Price;
 use hyperion_framework::containerisation::traits::Initialisable;
+use hyperion_framework::messages::client_broker_message::ClientBrokerMessage;
 use tokio::sync::Notify;
 
 // Components
@@ -20,6 +25,8 @@ use signal_engine::component::Component as SignalEngineComponent;
 use signal_engine::config::Config as SignalEngineConfig;
 use market_exposure_manager::component::Component as MarketExposureManagerComponent;
 use market_exposure_manager::config::Config as MarketExposureManagerConfig;
+use mission_control::component::Component as MissionControlComponent;
+use mission_control::config::Config as MissionControlConfig;
 
 
 fn load_config<T: serde::de::DeserializeOwned>(path: &str) -> T {
@@ -29,42 +36,161 @@ fn load_config<T: serde::de::DeserializeOwned>(path: &str) -> T {
         .unwrap_or_else(|e| panic!("Failed to parse config at {path}: {e}"))
 }
 
+fn load_prices(path: &str) -> Vec<Price> {
+    let file = File::open(path).unwrap_or_else(|e| panic!("Failed to open price data at {path}: {e}"));
+    let mut rdr = csv::ReaderBuilder::new().has_headers(true).from_reader(file);
+
+    let headers = rdr.headers().expect("Failed to read CSV headers").clone();
+    let col: HashMap<String, usize> = headers.iter().enumerate().map(|(i, h)| (h.to_string(), i)).collect();
+
+    macro_rules! field {
+        ($rec:expr, $key:expr) => {
+            $rec.get(*col.get($key).unwrap_or_else(|| panic!("Missing CSV column: {}", $key)))
+                .and_then(|v| v.parse().ok())
+                .unwrap_or_default()
+        };
+    }
+
+    rdr.records()
+        .filter_map(|r| r.ok())
+        .map(|rec| Price::new(
+            { let ts: u64 = field!(rec, "timestamp_ms"); ts * 1000 },  // CSV timestamps are in seconds; Price expects ms
+            field!(rec, "open"),
+            field!(rec, "close"),
+            field!(rec, "high"),
+            field!(rec, "low"),
+            field!(rec, "volume"),
+            field!(rec, "trades"),
+        ))
+        .collect()
+}
+
+fn fetch_and_clear_component_buffer_messages(
+    name: &str,
+    buffers: &mut HashMap<String, Vec<ContainerMessage>>
+) -> Vec<ContainerMessage> {
+    buffers.remove(name).unwrap_or_default()
+}
+
+fn process_output_messages(
+    new_messages: Vec<ClientBrokerMessage<ContainerMessage>>,
+    buffers: &mut HashMap<String, Vec<ContainerMessage>>
+) {
+    for msg in new_messages {
+        for target_client in msg.target_clients.iter() {
+            buffers.entry(target_client.to_string()).or_default().push(msg.message.clone());
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() {
-    let container_state = Arc::new(AtomicUsize::new(0));
-    let notify = Arc::new(Notify::new());
+    let container_state = StdArc::new(AtomicUsize::new(0));
+    let notify = StdArc::new(Notify::new());
 
-    let _backtest_engine = BacktestEngineComponent::initialise(
+    let mut backtest_engine = BacktestEngineComponent::initialise(
         container_state.clone(),
         notify.clone(),
-        Arc::new(load_config::<BacktestEngineConfig>(
+        StdArc::new(load_config::<BacktestEngineConfig>(
             "configuration/backtest_engine/configuration.xml",
         )),
     );
 
-    let _data_orchestrator = DataOrchestratorComponent::initialise(
+    let mut data_orchestrator = DataOrchestratorComponent::initialise(
         container_state.clone(),
         notify.clone(),
-        Arc::new(load_config::<DataOrchestratorConfig>(
+        StdArc::new(load_config::<DataOrchestratorConfig>(
             "configuration/data_orchestrator/configuration.xml",
         )),
     );
 
-    let _signal_engine = SignalEngineComponent::initialise(
+    let mut signal_engine = SignalEngineComponent::initialise(
         container_state.clone(),
         notify.clone(),
-        Arc::new(load_config::<SignalEngineConfig>(
+        StdArc::new(load_config::<SignalEngineConfig>(
             "configuration/signal_engine/configuration.xml",
         )),
     );
 
-    let _market_exposure_manager = MarketExposureManagerComponent::initialise(
+    let mut market_exposure_manager = MarketExposureManagerComponent::initialise(
         container_state.clone(),
         notify.clone(),
-        Arc::new(load_config::<MarketExposureManagerConfig>(
+        StdArc::new(load_config::<MarketExposureManagerConfig>(
             "configuration/market_exposure_manager/configuration.xml",
         )),
     );
 
-    println!("All components initialised successfully");
+    let mut mission_control = MissionControlComponent::initialise(
+        container_state.clone(),
+        notify.clone(),
+        StdArc::new(load_config::<MissionControlConfig>(
+            "configuration/mission_control/configuration.xml",
+        )),
+    );
+
+    let prices = load_prices("data/BTCUSD_1.csv");
+    println!("Loaded {} prices — starting backtest", prices.len());
+
+    let mut message_buffers: HashMap<String, Vec<ContainerMessage>> = HashMap::new();
+    let mut signal_count: usize = 0;
+    let mut trade_count: usize = 0;
+
+    for price in prices {
+        // 1. Send a price tick to BacktestEngine — updates the trading desk, emits RawPriceMsg
+        // for DataOrchestrator and account/overview/status update context for MEM and MC
+        process_output_messages(
+            backtest_engine.process_incoming_message(ContainerMessage::RawPriceMsg(price)).await.unwrap_or_default(),
+            &mut message_buffers
+        );
+
+        // 2. Forward BacktestEngine's output to DataOrchestrator
+        for msg in fetch_and_clear_component_buffer_messages("DataOrchestrator", &mut message_buffers) {
+            process_output_messages(
+                data_orchestrator.process_incoming_message(msg).await.unwrap_or_default(),
+                &mut message_buffers
+            );
+        }
+
+        // 3. Forward DataOrchestrator's output to SignalEngine
+        for msg in fetch_and_clear_component_buffer_messages("SignalEngine", &mut message_buffers) {
+            process_output_messages(
+                signal_engine.process_incoming_message(msg).await.unwrap_or_default(),
+                &mut message_buffers
+            );
+        }
+
+        // 4. Forward BacktestEngine, DataOrchestrattor and SingalEngine's outputs to MarketExposureManager
+        // This should be sending contexts first and raw trades last - the order the messages were made
+        for msg in fetch_and_clear_component_buffer_messages("MarketExposureManager", &mut message_buffers) {
+            if let ContainerMessage::RawPriceMsg(ref _trade) = msg {
+                signal_count += 1;
+            }
+            process_output_messages(
+                market_exposure_manager.process_incoming_message(msg).await.unwrap_or_default(),
+                &mut message_buffers
+            );
+        }
+
+        // 5. BacktestEngine receives any validated trades before it processes the price tick, as it would in the real system
+        for msg in fetch_and_clear_component_buffer_messages("BacktestEngine", &mut message_buffers) {
+            if let ContainerMessage::ValidatedTradeMsg(ref _trade) = msg {
+                trade_count += 1;
+            }
+            process_output_messages(
+                backtest_engine.process_incoming_message(msg).await.unwrap_or_default(),
+                &mut message_buffers
+            );
+        }
+
+        // 6. Wrap up by sending statuses and contexts to MissionControl
+        for msg in fetch_and_clear_component_buffer_messages("MissionControl", &mut message_buffers) {
+            process_output_messages(
+                mission_control.process_incoming_message(msg).await.unwrap_or_default(),
+                &mut message_buffers
+            );
+        }
+    }
+
+    println!("Backtest complete — {} signals, {} validated trades", signal_count, trade_count);
+    println!("Total trades: {}", trade_count);
 }

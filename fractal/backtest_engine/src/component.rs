@@ -253,19 +253,19 @@ impl Component {
 
                 return Some(vec![
                     ClientBrokerMessage::new(
-                        vec![],
+                        vec!["MarketExposureManager", "MissionControl"],
                         ContainerMessage::StatusUpdateMsg(status)
                     ),
                     ClientBrokerMessage::new(
-                        vec![],
+                        vec!["MarketExposureManager", "MissionControl"],
                         ContainerMessage::AccountDataContextMsg(account_ctx)
                     ),
                     ClientBrokerMessage::new(
-                        vec![],
+                        vec!["MissionControl"],
                         ContainerMessage::TradeOverviewContextMsg(trade_overview_ctx)
                     ),
                     ClientBrokerMessage::new(
-                        vec![],
+                        vec!["DataOrchestrator"],
                         ContainerMessage::RawPriceMsg(price)
                     )
                 ]);

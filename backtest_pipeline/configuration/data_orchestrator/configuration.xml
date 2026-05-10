@@ -12,7 +12,7 @@
     </container>
 
     <logging>
-        <level>Trace</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+        <level>Off</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
     
     <component>
@@ -28,7 +28,7 @@
             <candle_geometry_check_enabled>false</candle_geometry_check_enabled>                  <!-- Enable/disable OHLC geometry check (high >= open/close >= low, high >= low) -->
             <min_history_size>10</min_history_size>                                              <!-- Minimum number of valid past prices before statistical checks activate -->
             <validation_history_size>30</validation_history_size>                                <!-- Number of recent M1 prices passed to the validator; more improves MAD stability -->
-            <validate_continuous_history_all>true</validate_continuous_history_all>              <!-- Validate timestamp continuity for M5, M15, M30, H1, H4 -->
+            <validate_continuous_history_all>false</validate_continuous_history_all>             <!-- Validate timestamp continuity for M5, M15, M30, H1, H4 -->
             <validate_continuous_history_m1>false</validate_continuous_history_m1>               <!-- Validate timestamp continuity for M1; disable for CSV data which can be choppy -->
         </price_data_validation>
 

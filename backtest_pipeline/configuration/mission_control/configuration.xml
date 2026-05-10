@@ -22,7 +22,7 @@
     </logging>
 
     <component>
-        <run_visualiser>true</run_visualiser>
+        <run_visualiser>false</run_visualiser>
 
         <context>
             <max_context_trades>6</max_context_trades>
