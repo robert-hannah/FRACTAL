@@ -18,7 +18,7 @@
         </heartbeat>
     </container>
     <logging>
-        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+        <level>Off</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
 
     <component>
@@ -29,7 +29,7 @@
         </context>
 
         <csv_logging>
-            <enabled>true</enabled>
+            <enabled>false</enabled>
             <log_directory>zzz_logs</log_directory>
         </csv_logging>
     </component>

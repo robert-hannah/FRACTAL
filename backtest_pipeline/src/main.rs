@@ -8,6 +8,8 @@ use std::sync::Arc as StdArc;
 use std::sync::atomic::AtomicUsize;
 use std::fs::File;
 use std::collections::HashMap;
+use std::io::Write;
+use std::time::Instant;
 
 // Package
 use fractal_common::messages::container_message::ContainerMessage;
@@ -54,7 +56,7 @@ fn load_prices(path: &str) -> Vec<Price> {
     rdr.records()
         .filter_map(|r| r.ok())
         .map(|rec| Price::new(
-            { let ts: u64 = field!(rec, "timestamp_ms"); ts * 1000 },  // CSV timestamps are in seconds; Price expects ms
+            { let ts: u64 = field!(rec, "timestamp"); ts * 1000 },  // CSV timestamps are in seconds; Price expects ms
             field!(rec, "open"),
             field!(rec, "close"),
             field!(rec, "high"),
@@ -128,14 +130,20 @@ async fn main() {
         )),
     );
 
-    let prices = load_prices("data/BTCUSD_1.csv");
-    println!("Loaded {} prices — starting backtest", prices.len());
+    let load_start = Instant::now();
+    let prices = load_prices("data/BTCUSD_1_FULL.csv");
+    let load_elapsed = load_start.elapsed();
+    println!("Loaded {} prices in {:.2}s — starting backtest", prices.len(), load_elapsed.as_secs_f64());
+
+    let total = prices.len();
+    let report_every = (total / 20).max(1); // print at most ~20 progress updates
 
     let mut message_buffers: HashMap<String, Vec<ContainerMessage>> = HashMap::new();
     let mut signal_count: usize = 0;
     let mut trade_count: usize = 0;
 
-    for price in prices {
+    let backtest_start = Instant::now();
+    for (tick, price) in prices.into_iter().enumerate() {
         // 1. Send a price tick to BacktestEngine — updates the trading desk, emits RawPriceMsg
         // for DataOrchestrator and account/overview/status update context for MEM and MC
         process_output_messages(
@@ -189,8 +197,24 @@ async fn main() {
                 &mut message_buffers
             );
         }
-    }
 
+        if tick % report_every == 0 || tick + 1 == total {
+            let pct = (tick + 1) as f64 / total as f64 * 100.0;
+            let elapsed = backtest_start.elapsed().as_secs_f64();
+            let eta = if tick > 0 { elapsed / (tick + 1) as f64 * (total - tick - 1) as f64 } else { 0.0 };
+            let filled = (pct / 100.0 * 30.0) as usize;
+            print!("\r{:5.1}%  [{}{}]  elapsed {:.1}s  eta {:.1}s",
+                pct, "#".repeat(filled), "-".repeat(30 - filled), elapsed, eta);
+            let _ = std::io::stdout().flush();
+        }
+    }
+    println!();
+
+    let backtest_elapsed = backtest_start.elapsed();
     println!("Backtest complete — {} signals, {} validated trades", signal_count, trade_count);
-    println!("Total trades: {}", trade_count);
+    println!("Backtest: {:.2}s  |  Load: {:.2}s  |  Total: {:.2}s",
+        backtest_elapsed.as_secs_f64(),
+        load_elapsed.as_secs_f64(),
+        (load_elapsed + backtest_elapsed).as_secs_f64(),
+    );
 }

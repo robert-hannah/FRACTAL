@@ -11,7 +11,7 @@
         </heartbeat>
     </container>
     <logging>
-        <level>Debug</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
+        <level>Off</level>  <!-- Off, Trace, Debug, Info, Warn, Error -->
     </logging>
 
     <component>

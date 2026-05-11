@@ -35,3 +35,7 @@ backtest_pipeline/Cargo.lock
 **/*.csv
 **/*.json
 **/*.onnx
+
+# Logs
+fractal/zzz_logs/
+backtest_pipeline/zzz_logs/
