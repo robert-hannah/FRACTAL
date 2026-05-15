@@ -3,6 +3,13 @@ name = "backtest_pipeline"
 version = "0.1.0"
 edition = "2024"
 
+[profile.release]
+debug = true
+
+[profile.flamegraph]
+inherits = "release"
+debug = true
+
 [dependencies]
 backtest_engine         = { path = "../fractal/backtest_engine" }
 data_orchestrator       = { path = "../fractal/data_orchestrator" }

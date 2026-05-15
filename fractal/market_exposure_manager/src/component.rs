@@ -39,7 +39,7 @@ pub struct Component {
     context: Context,
     proposed_trade_handler: ProposedTradeHandler,
     total_validated: u64,
-    total_rejected: u64,
+    total_rejected: u64
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -62,7 +62,7 @@ impl Run for Component {
     async fn run(
         mut self,
         mut comp_in_rx: Receiver<Self::Message>,
-        comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>,
+        comp_out_tx: Sender<ClientBrokerMessage<Self::Message>>
     ) {
         log::info!("{} has started successfully", self.config.container.name);
         loop {
@@ -105,7 +105,7 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: Context::new(config.component.max_context_timestamp_spread_ms),
-            proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone()),
+            proposed_trade_handler: ProposedTradeHandler::new(config.component.councils.clone(), config.component.parallelise_council_members.clone()),
             total_validated: 0,
             total_rejected: 0,
         }

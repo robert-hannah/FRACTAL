@@ -39,7 +39,7 @@ pub struct Component {
     config: StdArc<Config>,
     context: Option<Context>,
     trade_agent_manager: TradeAgentManager,
-    trades_per_agent: HashMap<String, u64>,
+    trades_per_agent: HashMap<String, u64>
 }
 
 // Hyperion Network Containerisation - Initialise Component
@@ -48,7 +48,7 @@ impl Initialisable for Component {
     fn initialise(
         container_state: StdArc<AtomicUsize>,
         container_state_notify: StdArc<Notify>,
-        config: StdArc<Self::ConfigType>,
+        config: StdArc<Self::ConfigType>
     ) -> Self {
         // Will panic if there's a problem, which we want seeing we do this on startup
         Component::new(container_state, container_state_notify, config)
@@ -105,7 +105,7 @@ impl Component {
             component_state: ComponentState::Active,
             config: config.clone(),
             context: None,
-            trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone()),
+            trade_agent_manager: TradeAgentManager::new(config.component.active_agents.agents.clone(), config.component.parallelise_agents.clone()),
             trades_per_agent: HashMap::new()
         }
     }

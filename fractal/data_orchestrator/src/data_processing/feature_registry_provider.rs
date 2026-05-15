@@ -110,7 +110,7 @@ impl FeatureRegistryProvider {
     /// Generate feature set registries from price history
     pub fn generate_feature_set_registry(
         &mut self,
-        all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
+        all_prices: &HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
         time_of_validity_ms: u64
     ) -> Option<FeatureSetRegistry> {
         // Extract close prices for each timescale

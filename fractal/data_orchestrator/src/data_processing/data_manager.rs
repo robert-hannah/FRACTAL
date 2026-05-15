@@ -138,12 +138,12 @@ impl DataManager {
                 let mdc = MarketDataContext::new(
                     time_of_validity_ms,
                     self.price_registry_provider.generate_price_series_registry(
-                        all_prices.clone(), time_of_validity_ms
+                        &all_prices, time_of_validity_ms
                     )?,
                     self.feature_registry_provider.generate_feature_set_registry(
-                        all_prices.clone(), time_of_validity_ms
+                        &all_prices, time_of_validity_ms
                     )?
-                );
+                );  
 
                 Some(mdc)
             } else {

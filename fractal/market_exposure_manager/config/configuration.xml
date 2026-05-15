@@ -18,6 +18,7 @@
     <component>
         <max_context_timestamp_spread_ms>5000</max_context_timestamp_spread_ms>
 
+        <parallelise_council_members>false</parallelise_council_members>
         <councils>
             <trade_sizing_council>
                 <members>

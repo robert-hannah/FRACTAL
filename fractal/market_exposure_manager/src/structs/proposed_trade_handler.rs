@@ -29,13 +29,15 @@ pub struct ProposedTradeHandler {
 }
 
 impl ProposedTradeHandler {
-    pub fn new(councils_config: Councils) -> Self {
+    pub fn new(councils_config: Councils, parallelise_council_members: bool) -> Self {
         Self {
             trade_sizing_council: TradeSizingCouncil::new(
-                councils_config.trade_sizing_council.members.members
+                councils_config.trade_sizing_council.members.members,
+                parallelise_council_members
             ),
             trade_validation_council: TradeValidationCouncil::new(
-                councils_config.trade_validation_council.members.members
+                councils_config.trade_validation_council.members.members,
+                parallelise_council_members
             )
         }
     }

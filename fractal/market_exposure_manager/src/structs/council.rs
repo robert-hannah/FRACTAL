@@ -21,11 +21,12 @@ use crate::structs::vote_mediator::VoteMediator;
 
 #[derive(Debug)]
 pub struct Council {
-    members: Vec<Arc<dyn CouncilMember>>
+    members: Vec<Arc<dyn CouncilMember>>,
+    parallelise_council_members: bool
 }
 
 impl Council {
-    pub fn new(name: &str, members: Vec<Arc<dyn CouncilMember>>) -> Self {
+    pub fn new(name: &str, members: Vec<Arc<dyn CouncilMember>>, parallelise_council_members: bool) -> Self {
         log::debug!("{} of {} members is ready!\n{}",
             name,
             members.len(),
@@ -37,7 +38,8 @@ impl Council {
             );
 
         Self {
-            members
+            members,
+            parallelise_council_members
         }
     }
     
@@ -54,11 +56,19 @@ impl Council {
         context: &Context,
         proposed_trade: &ProposedTrade
     ) -> Vec<CouncilMemberVote> {
-        self.members
-            .par_iter()
-            .map(|member|
-                member.request_vote(context, proposed_trade)
-            )
-            .collect::<Vec<CouncilMemberVote>>()
+        if self.parallelise_council_members {
+            self.members
+                .par_iter()
+                .map(|member|
+                    member.request_vote(context, proposed_trade)
+                )
+                .collect::<Vec<CouncilMemberVote>>()
+        } else {
+            self.members
+                .iter()
+                .map(|member|
+                    member.request_vote(context, proposed_trade)
+                ).collect::<Vec<CouncilMemberVote>>()
+        }
     }
 }

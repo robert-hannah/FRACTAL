@@ -31,7 +31,7 @@ pub struct TradeValidationCouncil {
 }
 
 impl TradeValidationCouncil {
-    pub fn new(active_council_members: Vec<String>) -> Self {
+    pub fn new(active_council_members: Vec<String>, parallelise_council_members: bool) -> Self {
         let available_members: Vec<Arc<dyn CouncilMember>> = vec![
             Arc::new(MockMemberOne::new()),
             Arc::new(MockMemberTwo::new())
@@ -47,7 +47,8 @@ impl TradeValidationCouncil {
 
         Self {
             council: Council::new(
-                "TradeValidationCouncil", active_members
+                "TradeValidationCouncil", active_members,
+                parallelise_council_members
             )
         }
     }

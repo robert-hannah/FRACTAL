@@ -71,6 +71,7 @@ impl HeartbeatConfigProvider for Config {
 #[derive(Debug, Deserialize)]
 pub struct Component {
     pub max_context_timestamp_spread_ms: u64,
+    pub parallelise_council_members: bool,
     pub councils: Councils
 }
 

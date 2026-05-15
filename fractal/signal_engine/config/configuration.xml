@@ -16,6 +16,8 @@
     </logging>
     
     <component>
+        <parallelise_agents>false</parallelise_agents>
+
         <active_agents>
             <agent>MockAgentOne</agent>
             <agent>MockAgentTwo</agent>

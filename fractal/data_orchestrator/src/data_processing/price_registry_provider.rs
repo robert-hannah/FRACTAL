@@ -33,7 +33,7 @@ impl PriceRegistryProvider {
     /// Generate price series registries from price history
     pub fn generate_price_series_registry(
         &self,
-        all_prices: HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
+        all_prices: &HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
         time_of_validity_ms: u64
     ) -> Option<PriceSeriesRegistry> {
         let mut price_series: HashMap<Timescale, PriceSeries> = HashMap::new();

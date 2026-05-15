@@ -94,7 +94,7 @@ fn test_council_new() {
     let members: Vec<Arc<dyn CouncilMember>> = vec![member1, member2];
 
     // Simply instantiating to ensure no panic and correct construction
-    let _council = Council::new("TestCouncil", members);
+    let _council = Council::new("TestCouncil", members, false);
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn test_council_consensus_mixed_votes() {
     let member3 = Arc::new(MockCouncilMember::new("Member3", 30.0, true));
 
     let members: Vec<Arc<dyn CouncilMember>> = vec![member1, member2, member3];
-    let council = Council::new("ConsensusCouncil", members);
+    let council = Council::new("ConsensusCouncil", members, false);
 
     let context = create_dummy_context();
     let trade = create_dummy_trade();
@@ -130,7 +130,7 @@ fn test_council_consensus_all_fail() {
     let member2 = Arc::new(MockCouncilMember::new("Member2", 0.0, false));
 
     let members: Vec<Arc<dyn CouncilMember>> = vec![member1, member2];
-    let council = Council::new("FailCouncil", members);
+    let council = Council::new("FailCouncil", members, false);
 
     let context = create_dummy_context();
     let trade = create_dummy_trade();

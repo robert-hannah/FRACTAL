@@ -72,6 +72,7 @@ impl HeartbeatConfigProvider for Config {
 // Component configuration
 #[derive(Debug, Deserialize)]
 pub struct Component {
+    pub parallelise_agents: bool,
     #[serde(rename = "active_agents")]
     pub active_agents: ActiveAgents,
 }
