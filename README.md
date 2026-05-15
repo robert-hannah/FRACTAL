@@ -2,15 +2,136 @@
 
 **Framework for Real-time Autonomous Crypto Trading and Adaptive Learning**
 
-Currently, there are no live algorithms or smart trading logic in place — this is the framework/infrastructure.
-No live exchange connections are wired up yet; backtesting uses historical CSV data.
+FRACTAL is a modular, distributed trading framework written in Rust. It is designed to be a
+research and experimentation platform today, and a production-capable foundation tomorrow:
+the scaffolding, message contracts, and component lifecycle are intentionally built so that
+real trading algorithms can be plugged in later and run against a live exchange with minimal
+rewiring.
+
+> ⚠️ **FRACTAL does not ship with any real trading algorithms.** Every `TradeAgent` and
+> `CouncilMember` in this repository is a placeholder (`MockAgentOne`, `MockMemberOne`,
+> etc.) that exists purely to exercise the pipeline. The point of this codebase is the
+> *framework* — strategies are deliberately out-of-scope and must be supplied by the user.
 
 ---
 
-## Repository Layout
+## What is FRACTAL?
+
+At a high level, FRACTAL is a pipeline of independent processes that together form a
+complete trading system:
+
+1. **Ingest** market data (live from an exchange, or historical from CSV for backtesting).
+2. **Process** raw prices into validated candle history and technical features (SMA, EMA,
+   MACD, RSI, …) across multiple timescales.
+3. **Generate** trade proposals by running any number of pluggable `TradeAgent` strategies
+   in parallel against the current market context.
+4. **Vet** each proposal through two voting councils — one decides *whether* to take the
+   trade, the other decides *how big* the position should be.
+5. **Execute** validated trades on the exchange (currently stubbed) and feed account /
+   exposure state back into the pipeline.
+6. **Observe** everything from a central `MissionControl` process that aggregates metrics
+   and drives a live visualiser.
+
+Each stage is its own OS process, communicating over TCP via structured messages. This gives
+clean separation of concerns, lets components be restarted independently, and makes it easy
+to swap real implementations in for the mock ones without touching the rest of the system.
+
+### Why does it exist?
+
+- **A testbed for algorithm design.** The framework handles all the plumbing — data
+  validation, feature computation, message routing, parallel execution, position sizing
+  arbitration, account-state tracking — so that experimentation can focus on the
+  `TradeAgent` and `CouncilMember` traits.
+- **A foundation that scales toward production.** The component boundaries, async
+  networking, and message contracts are designed so that the same agents which run inside
+  the backtest can later run live against a real exchange (e.g. Kraken) with only the
+  `MarketProxy` swapped out.
+- **A real exercise in distributed Rust.** Built on top of the
+  [hyperion-framework](https://crates.io/crates/hyperion-framework) (a sibling project by
+  the same author) for component lifecycle and TCP messaging, and on Tokio + Rayon for
+  per-component async and parallelism.
+
+### Current state *(as of 2026-03-28)*
+
+- Full framework scaffolding is complete and all components build & communicate.
+- `BacktestEngine` reads historical CSV data and drives the pipeline end-to-end.
+- `MissionControl` runs a primitive PyGame visualiser.
+- No real trading algorithms are implemented — all agents and council members are mocks.
+- No live exchange connection — `MarketProxy` is a stub awaiting integration.
+
+---
+
+## How it works (high level)
 
 ```
-/home/rob/Desktop/Projects/FRACTAL/ACT3/
+BacktestEngine (or MarketProxy in production)
+    │  RawPriceMsg / RawPriceBatchMsg
+    ▼
+DataOrchestrator           (validate, build history, compute features)
+    │  MarketDataContextMsg
+    ▼
+  ┌─────────────────────────────────┐
+  ▼                                 ▼
+SignalEngine                  MissionControl   (also receives every other message type)
+    │  ProposedTradeMsg
+    ▼
+MarketExposureManager        (validation council + sizing council)
+    │  ValidatedTradeMsg
+    ▼
+MarketProxy                  (executes on exchange — future work)
+    │  AccountDataContextMsg + TradeOverviewContextMsg
+    ▼
+MissionControl / MarketExposureManager   (context updates)
+```
+
+Each arrow is a typed message in the `ContainerMessage` enum, serialised across a TCP
+connection managed by hyperion-framework.
+
+### Where the "modularity" lives
+
+Two traits define every extension point a strategy author needs:
+
+- **`TradeAgent`** — `run_agent(&MarketDataContext) -> Option<ProposedTrade>`. Implement
+  this and drop your agent into the `SignalEngine`'s registry; it will be executed in
+  parallel with every other registered agent on each tick.
+- **`CouncilMember`** — `request_vote(&context, &proposed_trade) -> CouncilMemberVote`.
+  Implement this on either the validation or sizing council to influence whether and how
+  trades get taken. Votes are aggregated by a `VoteMediator` into a `CouncilConsensus`.
+
+Real strategies, real risk models, and real sizing logic all live behind these two traits.
+Adding them does not require touching any other component.
+
+---
+
+## Related projects
+
+FRACTAL is the central application, but it sits alongside two companion projects:
+
+### hyperion-framework
+**Repo:** `/home/rob/Desktop/Projects/hyperion-framework` ·
+[crates.io](https://crates.io/crates/hyperion-framework) ·
+[docs](https://docs.rs/hyperion-framework)
+
+A lightweight component-based TCP framework, also written by the author of FRACTAL.
+It provides the underlying machinery that every FRACTAL component is built on:
+`HyperionContainer` lifecycle, async TCP messaging, per-component CLI control,
+configuration & network-topology parsing, structured logging, and heartbeat monitoring.
+FRACTAL is essentially a domain-specific application of hyperion.
+
+### fractal_visual_tools
+**Repo:** `/home/rob/Desktop/Projects/FRACTAL/fractal_visual_tools`
+
+A Python/PyGame toolkit used by `MissionControl` (via PyO3) to render the live system
+view — price charts, runtime metrics, component status, trade overview, etc. Kept in a
+separate project so the visualiser can evolve independently of the Rust core and the
+Python venv stays out of the trading code's build path.
+
+---
+
+## Repository layout
+
+```
+ACT3/
   fractal/                            <- Rust workspace root
     Cargo.toml                        <- Workspace manifest (edition 2024)
     backtest_engine/
@@ -20,10 +141,13 @@ No live exchange connections are wired up yet; backtesting uses historical CSV d
     market_proxy/
     mission_control/
     signal_engine/
-  build_run_all_linux_backtest.sh     <- Builds all crates, launches each in a terminal window (backtest mode)
+  backtest_pipeline/                  <- Historical CSV data + tooling for backtests
+  documentation/
+  bug_trackers/
+  build_run_all_linux_backtest.sh     <- Build all crates, open each in its own terminal
   build_run_all_linux_production.sh
   build_run_all_mac_os.sh
-  FRACTAL Introduction.md             <- This file
+  README.md
 ```
 
 ---
@@ -31,20 +155,19 @@ No live exchange connections are wired up yet; backtesting uses historical CSV d
 ## Components
 
 ### MarketProxy
-**Crate:** `market_proxy`  
-**Role:** Exchange interface. Executes validated trades, receives live price data and account data.
-Currently minimal — placeholder for future exchange (e.g. Kraken) integration.  
+**Crate:** `market_proxy`
+**Role:** Exchange interface. Executes validated trades, receives live price data and
+account data. Currently minimal — placeholder for future exchange (e.g. Kraken) integration.
 **Key files:** `src/main.rs`, `src/component.rs`, `src/config.rs`
 
----
-
 ### DataOrchestrator
-**Crate:** `data_orchestrator`  
-**Role:** Data processing pipeline. Receives raw prices, validates them, maintains price history
-(up to 250 candles per timescale), computes technical indicators (SMA, EMA, MACD, RSI),
-and publishes `MarketDataContextMsg` downstream.  
-**Key files:** `src/component.rs`, `src/data_processing/`, `src/features/`  
-**Config:** `config/configuration.xml` (active tickers, timescales, feature parameters, validation thresholds)
+**Crate:** `data_orchestrator`
+**Role:** Data processing pipeline. Receives raw prices, validates them, maintains price
+history (up to 250 candles per timescale), computes technical indicators (SMA, EMA, MACD,
+RSI), and publishes `MarketDataContextMsg` downstream.
+**Key files:** `src/component.rs`, `src/data_processing/`, `src/features/`
+**Config:** `config/configuration.xml` (active tickers, timescales, feature parameters,
+validation thresholds)
 
 | Setting | Value |
 |---|---|
@@ -53,40 +176,35 @@ and publishes `MarketDataContextMsg` downstream.
 | Max candle history | 250 candles per timescale |
 | Series sent downstream | 32 candles (`SERIES_LENGTH` constant) |
 
----
-
 ### SignalEngine *(called SignalGenerator in design docs)*
-**Crate:** `signal_engine`  
-**Role:** Runs `TradeAgent`s in parallel (Rayon `par_iter`) against `MarketDataContext` to produce `ProposedTrade`s
-with entry price, stop loss, take profit, and risk/reward ratio.  
-**Key files:** `src/component.rs`, `src/trade_agent_management/`, `src/structs/`  
-**Trade agents:** `MockAgentOne`, `MockAgentTwo` (placeholder agents, real strategies to be added)  
-**Trait:** `TradeAgent { run_agent(&context) -> Option<ProposedTrade> }`  
+**Crate:** `signal_engine`
+**Role:** Runs `TradeAgent`s in parallel (Rayon `par_iter`) against `MarketDataContext` to
+produce `ProposedTrade`s with entry price, stop loss, take profit, and risk/reward ratio.
+**Key files:** `src/component.rs`, `src/trade_agent_management/`, `src/structs/`
+**Trade agents:** `MockAgentOne`, `MockAgentTwo` *(placeholders — real strategies must be added by the user)*
+**Trait:** `TradeAgent { run_agent(&context) -> Option<ProposedTrade> }`
 **Output:** `ProposedTradeMsg`
 
----
-
 ### MarketExposureManager
-**Crate:** `market_exposure_manager`  
+**Crate:** `market_exposure_manager`
 **Role:** Takes a `ProposedTrade` and runs it through two councils:
 1. `TradeValidationCouncil` — votes approve/reject on the trade
 2. `TradeSizingCouncil` — votes on position size / capital allocation
 
 Uses a Council pattern: each council has members that each cast a `CouncilMemberVote`;
-`VoteMediator` aggregates into `CouncilConsensus` (`votes_for` vs `votes_against`).  
-**Key files:** `src/component.rs`, `src/trade_validation_council/`, `src/trade_sizing_council/`  
-**Council members:** `MockMemberOne`, `MockMemberTwo` (placeholder, real logic to be added)  
-**Trait:** `CouncilMember { request_vote(&context, &proposed_trade) -> CouncilMemberVote }`  
-**Context holds:** `MarketDataContext` + `AccountDataContext` + `TradeOverviewContext`  
+`VoteMediator` aggregates into `CouncilConsensus` (`votes_for` vs `votes_against`).
+**Key files:** `src/component.rs`, `src/trade_validation_council/`, `src/trade_sizing_council/`
+**Council members:** `MockMemberOne`, `MockMemberTwo` *(placeholders — real logic must be added by the user)*
+**Trait:** `CouncilMember { request_vote(&context, &proposed_trade) -> CouncilMemberVote }`
+**Context holds:** `MarketDataContext` + `AccountDataContext` + `TradeOverviewContext`
 **Output:** `ValidatedTradeMsg`
 
----
-
 ### MissionControl
-**Crate:** `mission_control`  
-**Role:** System overseer — receives all message types, tracks runtime metrics, runs the PyGame visualiser.  
-**Key files:** `src/component.rs`, `src/structs/runtime_metrics.rs`, `src/visuals/real_time_visualiser.rs`  
-**Visualiser:** Python/PyGame via PyO3 (can be toggled on/off with `run_visualiser` flag in config)
+**Crate:** `mission_control`
+**Role:** System overseer — receives all message types, tracks runtime metrics, and drives
+the PyGame visualiser from `fractal_visual_tools`.
+**Key files:** `src/component.rs`, `src/structs/runtime_metrics.rs`, `src/visuals/real_time_visualiser.rs`
+**Visualiser:** Python/PyGame via PyO3 (toggle with `run_visualiser` flag in config)
 
 **Runtime metrics tracked:**
 - `total_runtime_realised_pnl`
@@ -94,19 +212,20 @@ Uses a Council pattern: each council has members that each cast a `CouncilMember
 - `closed_trade_count`
 - `won_trades` / `win_rate`
 
----
-
 ### BacktestEngine
-**Crate:** `backtest_engine`  
-**Role:** Replaces `MarketProxy` in backtest mode. Reads historical price CSVs and feeds synthetic
-`RawPriceMsg`, `AccountDataContextMsg`, and `TradeOverviewContextMsg` into the pipeline.  
+**Crate:** `backtest_engine`
+**Role:** Replaces `MarketProxy` in backtest mode. Reads historical price CSVs and feeds
+synthetic `RawPriceMsg`, `AccountDataContextMsg`, and `TradeOverviewContextMsg` into the
+pipeline.
 **Key files:** `src/component.rs`, `src/interfaces/csv_reader.rs`
 
 ---
 
-## Shared Library: fractal_common
+## Shared library: `fractal_common`
 
-**Crate:** `fractal_common` (v0.2.0) — all components depend on this.
+`fractal_common` (v0.2.0) is depended on by every component and defines the wire-level
+contracts. If you are writing a new agent or council member, this is where the types you
+need to know about live.
 
 ### Enums
 
@@ -135,55 +254,55 @@ TradeOverviewContextMsg(TradeOverviewContext)
 StatusUpdateMsg(StatusUpdate)
 ```
 
-### Key Structs
+### Key structs
 
-**`Price`**  
-Fields: `timestamp_ms`, `open`, `close`, `high`, `low`, `volume`, `trades`, `is_valid`  
+**`Price`**
+Fields: `timestamp_ms`, `open`, `close`, `high`, `low`, `volume`, `trades`, `is_valid`
 Methods: `get(OHLC)`, `set(OHLC)`, `round_down_timestamp()`
 
-**`PriceSeries`** *(array of exactly `SERIES_LENGTH=32` Price objects, stack-allocated)*  
+**`PriceSeries`** *(array of exactly `SERIES_LENGTH=32` Price objects, stack-allocated)*
 Fields: `prices: [Price; 32]`, `timescale`, `newest_timestamp_ms`, `oldest_timestamp_ms`
 
-**`PriceSeriesRegistry`**  
-Fields: `HashMap<Timescale, PriceSeries>`, `is_valid`, `timestamp_ms`  
+**`PriceSeriesRegistry`**
+Fields: `HashMap<Timescale, PriceSeries>`, `is_valid`, `timestamp_ms`
 *(one registry per ticker; sent inside `MarketDataContext`)*
 
-**`FeatureSet`**  
-Fields: `HashMap<FeatureName, HashMap<ElementName, [f64; 32]>>`  
+**`FeatureSet`**
+Fields: `HashMap<FeatureName, HashMap<ElementName, [f64; 32]>>`
 e.g. `"MACD"` → `{"macd_line": [...], "signal_line": [...], "histogram": [...]}`
 
-**`FeatureSetRegistry`**  
+**`FeatureSetRegistry`**
 Fields: `HashMap<Timescale, FeatureSet>`
 
-**`MarketDataContext`**  
-Fields: `timestamp_ms`, `price_series_registry: PriceSeriesRegistry`, `feature_set_registry: FeatureSetRegistry`  
+**`MarketDataContext`**
+Fields: `timestamp_ms`, `price_series_registry: PriceSeriesRegistry`, `feature_set_registry: FeatureSetRegistry`
 Broadcast to: SignalEngine, MarketExposureManager, MissionControl
 
-**`ProposedTrade`**  
+**`ProposedTrade`**
 Fields: `uid (UID)`, `time_of_candle_ms`, `time_of_signal_ms`, `ticker`, `trade_direction`,
 `target_entry_price`, `stop_loss_value`, `stop_loss_percentage`,
 `take_profit_value`, `take_profit_percentage`, `risk_reward_ratio`, `signal_agent_name`
 
-**`ValidatedTrade`** *(extends ProposedTrade)*  
+**`ValidatedTrade`** *(extends ProposedTrade)*
 Adds: `is_valid`, `trade_size_value`, `trade_size_with_leverage_value`,
 `time_of_validation_ms`, `trade_state`, `trade_result_value`, `trade_result_percentage`
 
-**`AccountDataContext`**  
+**`AccountDataContext`**
 Fields: `total_account_value`, `account_value_available`, `capital_deployed`, `current_leverage`,
 `full_notional_exposure`, `equity`, `margin_rate`, `unrealised_pnl`, `used_margin`,
 `margin_level`, `margin_call_level`
 
-**`TradeOverviewContext`**  
+**`TradeOverviewContext`**
 Fields: `value_in_active_trades`, `active_trade_count`,
 `value_in_pending_trades`, `pending_trade_count`,
 `long_trades_active_or_pending_count`, `short_trades_active_or_pending_count`
 
-**`UID`** *(trade unique identifier)*  
+**`UID`** *(trade unique identifier)*
 Format: `"BTCUSD-L-0001"` (ticker - direction initial - counter)
 
 ### Traits
 
-**`Trade`** *(common interface for `ProposedTrade` and `ValidatedTrade`)*  
+**`Trade`** *(common interface for `ProposedTrade` and `ValidatedTrade`)*
 `get_uid()`, `get_ticker()`, `get_trade_direction()`, `get_target_entry_price()`,
 `get_stop_loss_value()`, `get_take_profit_value()`, `get_risk_reward_ratio()`,
 `get_signal_agent_name()`, `get_time_of_candle_ms()`
@@ -197,41 +316,11 @@ Format: `"BTCUSD-L-0001"` (ticker - direction initial - counter)
 
 ---
 
-## Message Flow (Data Pipeline)
-
-```
-BacktestEngine (or MarketProxy in production)
-    |
-    | RawPriceMsg / RawPriceBatchMsg
-    v
-DataOrchestrator  (validates, builds history, computes features)
-    |
-    | MarketDataContextMsg
-    v
-  +-----------------------+
-  |                       |
-  v                       v
-SignalEngine         MissionControl  (also receives all other message types)
-  |
-  | ProposedTradeMsg
-  v
-MarketExposureManager
-  |
-  | ValidatedTradeMsg
-  v
-MarketProxy  (executes trade on exchange - future)
-  |
-  | AccountDataContextMsg + TradeOverviewContextMsg
-  v
-MissionControl / MarketExposureManager  (for context updates)
-```
-
----
-
 ## Networking
 
-**Transport:** Hyperion framework (custom async TCP messaging layer) + Tokio MPSC channels internally.  
-Each component runs as a separate OS process.  
+**Transport:** [hyperion-framework](https://crates.io/crates/hyperion-framework) (custom
+async TCP messaging layer) + Tokio MPSC channels internally.
+Each component runs as a separate OS process.
 Network addresses defined in each component's `config/network_topology.xml`.
 
 | Component | Address |
@@ -244,23 +333,7 @@ Network addresses defined in each component's `config/network_topology.xml`.
 
 ---
 
-## Build & Run
-
-All components built with: `cargo build --release -p <crate_name>`  
-Backtest launch script compiles all packages and opens each in a separate terminal window.  
-**Requires:** cargo, Python (for PyO3/visualiser), wmctrl (Linux window management).
-
-**Component directive states:**
-
-| Directive | Behaviour |
-|---|---|
-| `SetToActive` | Component processes incoming messages |
-| `SetToDormant` | Component ignores messages |
-| `WriteToFile` | Component writes current state to disk |
-
----
-
-## Concurrency Model
+## Concurrency model
 
 | Layer | Mechanism |
 |---|---|
@@ -272,12 +345,18 @@ Backtest launch script compiles all packages and opens each in a separate termin
 
 ---
 
-## Current State *(as of 2026-03-28)*
+## Build & run
 
-- Full framework scaffolding complete
-- All 5 components + BacktestEngine build and communicate
-- MissionControl PyGame visualiser working (primitive)
-- No real trading algorithms implemented (all agents/council members are Mocks)
-- No live exchange connection (MarketProxy is a stub)
-- BacktestEngine reads CSV historical data for testing
-- RuntimeMetrics tracking in MissionControl in progress
+All components built with: `cargo build --release -p <crate_name>`
+The backtest launch script compiles all packages and opens each component in a separate
+terminal window.
+
+**Requires:** cargo, Python (for PyO3 / visualiser), wmctrl (Linux window management).
+
+**Component directive states:**
+
+| Directive | Behaviour |
+|---|---|
+| `SetToActive` | Component processes incoming messages |
+| `SetToDormant` | Component ignores messages |
+| `WriteToFile` | Component writes current state to disk |
