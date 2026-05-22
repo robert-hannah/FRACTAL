@@ -23,7 +23,7 @@
 
 
 # --- SET PYTHON INTERPRETER FOR PyO3 ---
-export PYO3_PYTHON="/home/rob/Desktop/Projects/FRACTAL/ACT3/fractal/sub/fractal_visual_tools/venv/bin/python"
+export PYO3_PYTHON="/home/rob/Desktop/Projects/FRACTAL/ACT3/fractal/sub/fractal_visual_tools/venv/bin/python3.12"
 
 if [ ! -f "$PYO3_PYTHON" ]; then
   echo "Python interpreter not found at $PYO3_PYTHON"

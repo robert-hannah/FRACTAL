@@ -40,7 +40,7 @@ impl RealTimeVisualiser {
             .expect("Failed to canonicalize visualiser path");
 
         // println!("Resolved visualiser path: {}", package_dir.display());
-        let venv_site_packages = package_dir.clone().join("venv/lib/python3.11/site-packages");
+        let venv_site_packages = package_dir.clone().join("venv/lib/python3.12/site-packages");
         let visualiser_parent = package_dir.clone();
 
         let current_pythonpath = env::var("PYTHONPATH").unwrap_or_default();
