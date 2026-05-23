@@ -29,8 +29,19 @@
         </context>
 
         <csv_logging>
-            <enabled>true</enabled>
-            <log_directory>zzz_logs</log_directory>
+            <trades>
+                <enabled>true</enabled>
+                <file_path>zzz_logs/trades.csv</file_path>
+                <condensed>false</condensed>  <!-- true: only completed trades, reduced columns -->
+            </trades>
+            <account>
+                <enabled>true</enabled>
+                <file_path>zzz_logs/account.csv</file_path>
+            </account>
+            <status>
+                <enabled>true</enabled>
+                <file_path>zzz_logs/status.csv</file_path>
+            </status>
         </csv_logging>
     </component>
 </configuration>

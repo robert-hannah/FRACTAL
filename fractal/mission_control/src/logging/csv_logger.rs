@@ -9,11 +9,14 @@ use std::fs::{File, OpenOptions};
 use std::io::{BufWriter, Write};
 
 // Package
-use chrono::Local;
+use fractal_common::enums::trade_state::TradeState;
 use fractal_common::messages::account_data_context::AccountDataContext;
 use fractal_common::messages::status_update::StatusUpdate;
 use fractal_common::messages::validated_trade::ValidatedTrade;
 use fractal_common::traits::trade::Trade;
+
+// Local
+use crate::config::CsvLogging;
 
 // ---- Headers ------------------------------------------------------------------------------------
 
@@ -22,6 +25,10 @@ const TRADE_HEADER: &str =
      target_entry_price,actual_entry_price,stop_loss,stop_loss_pct,take_profit,take_profit_pct,\
      rr_ratio,result_value,result_pct,signal_agent,\
      time_of_candle_ms,time_of_execution_ms,time_of_close_ms";
+
+// Condensed trades schema — written in place of TRADE_HEADER when condensed mode is on.
+const CONDENSED_TRADE_HEADER: &str =
+    "uid,direction,size_value,result_value,result_pct,duration_minutes,time_of_close_s";
 
 const ACCOUNT_HEADER: &str =
     "timestamp_ms,capital_total,capital_available,capital_deployed,\
@@ -32,9 +39,10 @@ const STATUS_HEADER: &str = "timestamp_ms,component_name,key,value";
 // ---- CsvLogger ----------------------------------------------------------------------------------
 
 pub struct CsvLogger {
-    trade_writer:   BufWriter<File>,
-    account_writer: BufWriter<File>,
-    status_writer:  BufWriter<File>,
+    trade_writer:   Option<BufWriter<File>>,
+    account_writer: Option<BufWriter<File>>,
+    status_writer:  Option<BufWriter<File>>,
+    trades_condensed: bool,
 }
 
 impl std::fmt::Debug for CsvLogger {
@@ -44,30 +52,61 @@ impl std::fmt::Debug for CsvLogger {
 }
 
 impl CsvLogger {
-    /// Create a timestamped run folder inside `base_dir` and open CSV files within it.
-    /// Each call produces a unique directory: `{base_dir}/FRACTALRun_{YYYY-MM-DD_HH-MM-SS}/`.
-    pub fn new(base_dir: &str) -> Result<Self, std::io::Error> {
-        let timestamp = Local::now().format("%Y-%m-%d_%H-%M-%S");
-        let run_dir   = format!("{base_dir}/FRACTALRun_{timestamp}");
-
-        std::fs::create_dir_all(&run_dir)?;
-
-        let trade_file   = Self::open_csv(&run_dir, "trades.csv",  TRADE_HEADER)?;
-        let account_file = Self::open_csv(&run_dir, "account.csv", ACCOUNT_HEADER)?;
-        let status_file  = Self::open_csv(&run_dir, "status.csv",  STATUS_HEADER)?;
-
-        log::info!("CsvLogger: logging this run to {run_dir}/");
+    /// Open a writer for each CSV log type that is enabled in `config`. Disabled types
+    /// produce no writer. Each enabled type is written to its configured file path.
+    pub fn new(config: &CsvLogging) -> Result<Self, std::io::Error> {
+        // Condensed mode swaps the trades file for a slimmer schema (see CONDENSED_TRADE_HEADER).
+        let trades_condensed = config.trades.condensed;
+        let trade_header = if trades_condensed { CONDENSED_TRADE_HEADER } else { TRADE_HEADER };
 
         Ok(Self {
-            trade_writer:   BufWriter::new(trade_file),
-            account_writer: BufWriter::new(account_file),
-            status_writer:  BufWriter::new(status_file),
+            trade_writer: Self::open_target(
+                config.trades.enabled,  &config.trades.file_path,  trade_header,
+            )?,
+            account_writer: Self::open_target(
+                config.account.enabled, &config.account.file_path, ACCOUNT_HEADER,
+            )?,
+            status_writer: Self::open_target(
+                config.status.enabled,  &config.status.file_path,  STATUS_HEADER,
+            )?,
+            trades_condensed,
         })
+    }
+
+    /// Open a writer for a single CSV log type at its configured `file_path`, or `None`
+    /// if that type is disabled. Missing parent directories are created.
+    fn open_target(
+        enabled: bool,
+        file_path: &str,
+        header: &str,
+    ) -> Result<Option<BufWriter<File>>, std::io::Error> {
+        if !enabled {
+            return Ok(None);
+        }
+
+        let file = Self::open_csv(file_path, header)?;
+        log::info!("CsvLogger: logging to {file_path}");
+
+        Ok(Some(BufWriter::new(file)))
     }
 
     /// Log a trade state-transition event. `event_type` should be the TradeState string
     /// of the new state (e.g. "OPEN", "CLOSED", "ABANDONED", "PENDING").
+    ///
+    /// In condensed mode only completed trades (closed / abandoned) are recorded, using
+    /// the reduced column set in CONDENSED_TRADE_HEADER.
     pub fn log_trade_event(&mut self, trade: &ValidatedTrade, event_type: &str) {
+        if self.trades_condensed {
+            self.log_trade_event_condensed(trade);
+        } else {
+            self.log_trade_event_full(trade, event_type);
+        }
+    }
+
+    /// Full trades row — every column in TRADE_HEADER, written for any trade event.
+    fn log_trade_event_full(&mut self, trade: &ValidatedTrade, event_type: &str) {
+        let Some(writer) = self.trade_writer.as_mut() else { return };
+
         let optional_f64 = |v: Option<f64>| -> String {
             v.map(|x| format!("{x:.4}")).unwrap_or_default()
         };
@@ -76,7 +115,7 @@ impl CsvLogger {
         };
 
         let result = writeln!(
-            self.trade_writer,
+            writer,
             "{uid},{event_type},{ticker:?},{direction:?},{state},{size:.4},{size_lev:.4},\
              {target:.4},{actual},{sl:.4},{sl_pct:.4},{tp:.4},{tp_pct:.4},\
              {rr:.4},{result_val:.4},{result_pct:.4},{agent},\
@@ -103,14 +142,51 @@ impl CsvLogger {
             close_ms    = optional_u64(trade.get_time_of_close_ms()),
         );
 
-        self.handle_write_result(result, "trade event");
-        let _ = self.trade_writer.flush();
+        Self::handle_write_result(result, "trade event");
+        let _ = writer.flush();
+    }
+
+    /// Condensed trades row — identity, direction, size, result and how long the trade
+    /// was open for in decimalised minutes. Only completed trades are recorded; open and
+    /// pending trades are skipped.
+    fn log_trade_event_condensed(&mut self, trade: &ValidatedTrade) {
+        if !matches!(trade.get_trade_state(), TradeState::Closed | TradeState::Abandoned) {
+            return;
+        }
+        let Some(writer) = self.trade_writer.as_mut() else { return };
+
+        // Decimalised minutes between fill and close; zero if the trade never filled.
+        let duration_minutes = match (trade.get_time_of_execution_ms(), trade.get_time_of_close_ms()) {
+            (Some(exec_ms), Some(close_ms)) if close_ms >= exec_ms => {
+                (close_ms - exec_ms) as f64 / 60_000.0
+            }
+            _ => 0.0,
+        };
+
+        let time_of_close_s = trade.get_time_of_close_ms().unwrap_or_default() / 1_000;
+
+        let result = writeln!(
+            writer,
+            "{uid},{direction:?},{size:.4},{result_val:.4},{result_pct:.4},{duration:.4},{time_of_close_s:.?}",
+            uid        = trade.get_uid(),
+            direction  = trade.get_trade_direction(),
+            size       = trade.get_trade_size_value(),
+            result_val = trade.get_trade_result_value(),
+            result_pct = trade.get_trade_result_percentage(),
+            duration   = duration_minutes,
+            time_of_close_s = time_of_close_s
+        );
+
+        Self::handle_write_result(result, "condensed trade event");
+        let _ = writer.flush();
     }
 
     /// Log a snapshot of account state.
     pub fn log_account_update(&mut self, account: &AccountDataContext) {
+        let Some(writer) = self.account_writer.as_mut() else { return };
+
         let result = writeln!(
-            self.account_writer,
+            writer,
             "{ts},{total:.4},{available:.4},{deployed:.4},{lev:.4},{exposure:.4},{equity:.4},{upnl:.4},{margin:.4},{margin_level:.4}",
             ts           = account.get_timestamp_ms(),
             total        = account.get_capital_total_value(),
@@ -124,16 +200,18 @@ impl CsvLogger {
             margin_level = account.get_margin_level(),
         );
 
-        self.handle_write_result(result, "account update");
-        let _ = self.account_writer.flush();
+        Self::handle_write_result(result, "account update");
+        let _ = writer.flush();
     }
 
     /// Log a status update. Each key-value pair in both maps becomes its own row.
     pub fn log_status_update(&mut self, timestamp_ms: u64, update: &StatusUpdate) {
+        let Some(writer) = self.status_writer.as_mut() else { return };
+
         let component = update.get_from().to_string();
         for (key, value) in update.get_string_map() {
-            let result = writeln!(self.status_writer, "{timestamp_ms},{component},{key},{value}");
-            self.handle_write_result(result, "status update (string)");
+            let result = writeln!(writer, "{timestamp_ms},{component},{key},{value}");
+            Self::handle_write_result(result, "status update (string)");
         }
         for (key, value) in update.get_value_map() {
             let formatted = if value.fract() == 0.0 {
@@ -141,21 +219,28 @@ impl CsvLogger {
             } else {
                 format!("{value:.4}")
             };
-            let result = writeln!(self.status_writer, "{timestamp_ms},{component},{key},{formatted}");
-            self.handle_write_result(result, "status update (value)");
+            let result = writeln!(writer, "{timestamp_ms},{component},{key},{formatted}");
+            Self::handle_write_result(result, "status update (value)");
         }
-        let _ = self.status_writer.flush();
+        let _ = writer.flush();
     }
 
     // ---- Helpers --------------------------------------------------------------------------------
 
-    /// Open a CSV at `log_dir/filename` in append mode, writing a header row if the file is new.
-    fn open_csv(log_dir: &str, filename: &str, header: &str) -> Result<File, std::io::Error> {
-        let path = format!("{log_dir}/{filename}");
+    /// Open a CSV at `path` in append mode, creating any missing parent directories and
+    /// writing a header row if the file is new.
+    fn open_csv(path: &str, header: &str) -> Result<File, std::io::Error> {
+        // Create the parent directory if the path has one that doesn't exist yet.
+        if let Some(parent) = std::path::Path::new(path).parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent)?;
+            }
+        }
+
         let file = OpenOptions::new()
             .create(true)
             .append(true)
-            .open(&path)?;
+            .open(path)?;
 
         // Write header only when creating a new file so successive runs accumulate into one file.
         if file.metadata()?.len() == 0 {
@@ -167,7 +252,7 @@ impl CsvLogger {
         Ok(file)
     }
 
-    fn handle_write_result(&self, result: std::io::Result<()>, context: &str) {
+    fn handle_write_result(result: std::io::Result<()>, context: &str) {
         if let Err(e) = result {
             log::warn!("CsvLogger: failed to write {context}: {e:?}");
         }

@@ -85,17 +85,93 @@ fn process_output_messages(
     }
 }
 
+// ---- CLI -----------------------------------------------------------------------------------------
+
+/// Optional command-line overrides applied on top of the XML config files.
+struct CliArgs {
+    /// Overrides the trades CSV log file path in MissionControl's config.
+    trades_path: Option<String>,
+    /// Overrides the account CSV log file path in MissionControl's config.
+    account_path: Option<String>,
+    /// Overrides the status CSV log file path in MissionControl's config.
+    status_path: Option<String>,
+    /// Overrides the trading desk random seed in BacktestEngine's config.
+    seed: Option<u64>,
+}
+
+const CLI_USAGE: &str = "\
+Usage: backtest_pipeline [OPTIONS]
+
+Options:
+  --output-trades-path <FILE>   Override the trades CSV log file path (MissionControl)
+  --output-account-path <FILE>  Override the account CSV log file path (MissionControl)
+  --output-status-path <FILE>   Override the status CSV log file path (MissionControl)
+  --seed <U64>                  Override the trading desk random seed (BacktestEngine)
+  -h, --help                    Print this help and exit";
+
+/// Parse the CSV log path overrides and `--seed`. Exits the process on a malformed argument.
+fn parse_cli_args() -> CliArgs {
+    let mut trades_path  = None;
+    let mut account_path = None;
+    let mut status_path  = None;
+    let mut seed         = None;
+    let mut args = std::env::args().skip(1);
+
+    let fail = |msg: String| -> ! {
+        eprintln!("Error: {msg}\n\n{CLI_USAGE}");
+        std::process::exit(1);
+    };
+
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--output-trades-path" => {
+                trades_path = Some(args.next().unwrap_or_else(||
+                    fail("--output-trades-path requires a file path argument".into())));
+            }
+            "--output-account-path" => {
+                account_path = Some(args.next().unwrap_or_else(||
+                    fail("--output-account-path requires a file path argument".into())));
+            }
+            "--output-status-path" => {
+                status_path = Some(args.next().unwrap_or_else(||
+                    fail("--output-status-path requires a file path argument".into())));
+            }
+            "--seed" => {
+                let raw = args.next().unwrap_or_else(|| fail("--seed requires a numeric argument".into()));
+                seed = Some(raw.parse().unwrap_or_else(|_| {
+                    fail(format!("--seed value '{raw}' is not a valid unsigned integer"))
+                }));
+            }
+            "-h" | "--help" => {
+                println!("{CLI_USAGE}");
+                std::process::exit(0);
+            }
+            other => fail(format!("unknown argument '{other}'")),
+        }
+    }
+
+    CliArgs { trades_path, account_path, status_path, seed }
+}
+
 #[tokio::main]
 async fn main() {
+    let cli = parse_cli_args();
+
     let container_state = StdArc::new(AtomicUsize::new(0));
     let notify = StdArc::new(Notify::new());
 
+    // BacktestEngine — apply the --seed override before initialising
+    let mut backtest_engine_config = load_config::<BacktestEngineConfig>(
+        "configuration/backtest_engine/configuration.xml",
+    );
+    if let Some(seed) = cli.seed {
+        println!("CLI override: trading desk random seed -> {seed}");
+        backtest_engine_config.component.trading_desk_params.random_seed = seed;
+    }
     let mut backtest_engine = BacktestEngineComponent::initialise(
         container_state.clone(),
         notify.clone(),
-        StdArc::new(load_config::<BacktestEngineConfig>(
-            "configuration/backtest_engine/configuration.xml",
-        )),
+        StdArc::new(backtest_engine_config),
     );
 
     let mut data_orchestrator = DataOrchestratorComponent::initialise(
@@ -122,12 +198,29 @@ async fn main() {
         )),
     );
 
+    // MissionControl — apply the per-log CSV path overrides before initialising
+    let mut mission_control_config = load_config::<MissionControlConfig>(
+        "configuration/mission_control/configuration.xml",
+    );
+    {
+        let csv_logging = &mut mission_control_config.component.csv_logging;
+        if let Some(path) = &cli.trades_path {
+            println!("CLI override: trades CSV log path -> {path}");
+            csv_logging.trades.file_path = path.clone();
+        }
+        if let Some(path) = &cli.account_path {
+            println!("CLI override: account CSV log path -> {path}");
+            csv_logging.account.file_path = path.clone();
+        }
+        if let Some(path) = &cli.status_path {
+            println!("CLI override: status CSV log path -> {path}");
+            csv_logging.status.file_path = path.clone();
+        }
+    }
     let mut mission_control = MissionControlComponent::initialise(
         container_state.clone(),
         notify.clone(),
-        StdArc::new(load_config::<MissionControlConfig>(
-            "configuration/mission_control/configuration.xml",
-        )),
+        StdArc::new(mission_control_config),
     );
 
     let load_start = Instant::now();
@@ -170,7 +263,7 @@ async fn main() {
         // 4. Forward BacktestEngine, DataOrchestrattor and SingalEngine's outputs to MarketExposureManager
         // This should be sending contexts first and raw trades last - the order the messages were made
         for msg in fetch_and_clear_component_buffer_messages("MarketExposureManager", &mut message_buffers) {
-            if let ContainerMessage::RawPriceMsg(ref _trade) = msg {
+            if let ContainerMessage::ProposedTradeMsg(ref _trade) = msg {
                 signal_count += 1;
             }
             process_output_messages(

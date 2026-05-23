@@ -28,6 +28,7 @@
             <margin_rate>0.02</margin_rate>
             <margin_call_level>0.5</margin_call_level>
             <active_ticker>BTCUSD</active_ticker>
+            <random_seed>42</random_seed>
         </trading_desk_params>
     </component>
 </configuration>

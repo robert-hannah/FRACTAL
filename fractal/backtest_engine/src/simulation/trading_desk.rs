@@ -30,6 +30,8 @@ pub struct TradingDesk {
     leverage: f64,
     margin_rate: f64,
     margin_call_level: f64,
+    #[allow(dead_code)]         // Stored for reproducible-run RNG seeding; not consumed yet
+    random_seed: u64,
     positions: HashMap<String, ValidatedTrade>,
     pending_positions: HashMap<String, ValidatedTrade>,  // Received but not yet executed
     recently_closed: Vec<ValidatedTrade>,    // Emitted once on next publish, then cleared
@@ -42,17 +44,19 @@ impl TradingDesk {
         starting_capital: f64,
         leverage: f64,
         margin_rate: f64,
-        margin_call_level: f64
+        margin_call_level: f64,
+        random_seed: u64
     ) -> Self {
         log::info!(
-            "TradingDesk: Initialised | Capital: {:.2} | Leverage: {:.1}x | Margin rate: {:.1}%",
-            starting_capital, leverage, margin_rate * 100.0
+            "TradingDesk: Initialised | Capital: {:.2} | Leverage: {:.1}x | Margin rate: {:.1}% | Seed: {}",
+            starting_capital, leverage, margin_rate * 100.0, random_seed
         );
         Self {
             cash_balance: starting_capital,
             leverage,
             margin_rate,
             margin_call_level,
+            random_seed,
             positions: HashMap::new(),
             pending_positions: HashMap::new(),
             recently_closed: Vec::new(),
@@ -294,8 +298,8 @@ mod tests {
     };
 
     fn make_desk() -> TradingDesk {
-        // £1 000 starting capital, 10x leverage, 1% margin rate, 1.5 margin call level
-        TradingDesk::new(1_000.0, 10.0, 0.01, 1.5)
+        // £1 000 starting capital, 10x leverage, 1% margin rate, 1.5 margin call level, seed 42
+        TradingDesk::new(1_000.0, 10.0, 0.01, 1.5, 42)
     }
 
     /// Build a ValidatedTrade from scratch with explicit SL/TP bounds.

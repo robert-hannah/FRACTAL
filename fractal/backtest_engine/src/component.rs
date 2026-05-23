@@ -189,6 +189,7 @@ impl Component {
             desk_params.leverage,
             desk_params.margin_rate,
             desk_params.margin_call_level,
+            desk_params.random_seed,
         );
         Self {
             container_state,
@@ -263,6 +264,11 @@ impl Component {
                     ClientBrokerMessage::new(
                         vec!["MissionControl"],
                         ContainerMessage::TradeOverviewContextMsg(trade_overview_ctx)
+                    ),
+                    // MissionControl needs the trade update to log trade events — mirrors the live run() loop.
+                    ClientBrokerMessage::new(
+                        vec!["MissionControl"],
+                        ContainerMessage::ExecutedTradesUpdateMsg(executed_trades_update)
                     ),
                     ClientBrokerMessage::new(
                         vec!["DataOrchestrator"],

@@ -92,4 +92,5 @@ pub struct TradingDeskParams {
     pub margin_rate: f64,
     pub margin_call_level: f64,
     pub active_ticker: String,      // Must match a known Ticker variant, e.g. "BTCUSD"
+    pub random_seed: u64,           // Seed for the trading desk's RNG — fixed for reproducible runs
 }

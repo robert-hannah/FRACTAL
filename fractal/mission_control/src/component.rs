@@ -110,8 +110,8 @@ impl Component {
         };
 
         // Initialise CSV logger if enabled in config
-        let csv_logger = if config.component.csv_logging.enabled {
-            match CsvLogger::new(&config.component.csv_logging.log_directory) {
+        let csv_logger = if config.component.csv_logging.any_enabled() {
+            match CsvLogger::new(&config.component.csv_logging) {
                 Ok(logger) => Some(logger),
                 Err(e) => {
                     log::warn!("CsvLogger: failed to initialise — CSV logging disabled: {e:?}");

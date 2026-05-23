@@ -83,6 +83,30 @@ pub struct Context {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CsvLogging {
+    pub trades: TradesCsvLogTarget,
+    pub account: CsvLogTarget,
+    pub status: CsvLogTarget,
+}
+
+impl CsvLogging {
+    /// True if at least one CSV log type is enabled.
+    pub fn any_enabled(&self) -> bool {
+        self.trades.enabled || self.account.enabled || self.status.enabled
+    }
+}
+
+/// Toggle and output file path (including filename) for a single CSV log type.
+#[derive(Debug, Clone, Deserialize)]
+pub struct CsvLogTarget {
     pub enabled: bool,
-    pub log_directory: String,
+    pub file_path: String,
+}
+
+/// The trades CSV log target. Adds `condensed`: when true, the trades file records only
+/// completed trades (closed / abandoned) with a reduced column set, to save disk space.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TradesCsvLogTarget {
+    pub enabled: bool,
+    pub file_path: String,
+    pub condensed: bool,
 }
