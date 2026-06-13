@@ -23,7 +23,7 @@ mod macd_tests {
             .try_into()
             .expect("Wrong number of elements");
 
-        let result = macd.calculate(&prices);
+        let result = macd.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
 
         let feature_map = macd.get_feature_map();
@@ -52,7 +52,7 @@ mod macd_tests {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices: [f64; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
 
-        let result = macd.calculate(&prices);
+        let result = macd.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
 
         let map = macd.get_feature_map();
@@ -71,7 +71,7 @@ mod macd_tests {
     fn test_macd_feature_map() {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices: [f64; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY]; // All prices are the same
-        macd.calculate(&prices).unwrap();
+        macd.calculate(&crate::test::features::closes_to_prices(&prices)).unwrap();
 
         let map = macd.get_feature_map();
         assert!(map.contains_key("MACD"));
@@ -83,7 +83,7 @@ mod macd_tests {
         let mut macd = MACD::new(Timescale::M1, 12, 26, 9);
         let prices: [f64; MAX_CANDLE_HISTORY] = [100.0; MAX_CANDLE_HISTORY]; // All prices are the same
 
-        let result = macd.calculate(&prices);
+        let result = macd.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
 
         let map = macd.get_feature_map();

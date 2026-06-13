@@ -16,7 +16,7 @@ mod rsi_tests {
     fn test_rsi_constant_input() {
         let mut rsi = RSI::new(Timescale::M1, 14);
         let prices: [f64; MAX_CANDLE_HISTORY] = [50.0; MAX_CANDLE_HISTORY]; // All prices are the same
-        let result = rsi.calculate(&prices);
+        let result = rsi.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
         for &val in values.iter() {
@@ -35,7 +35,7 @@ mod rsi_tests {
             arr
         };
         prices.reverse(); // newest first
-        let result = rsi.calculate(&prices);
+        let result = rsi.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
         for &val in values.iter() {
@@ -53,7 +53,7 @@ mod rsi_tests {
             }
             arr
         };
-        let result = rsi.calculate(&prices);
+        let result = rsi.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
         for &val in values.iter() {
@@ -71,7 +71,7 @@ mod rsi_tests {
             }
             arr
         };
-        let result = rsi.calculate(&prices);
+        let result = rsi.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
         let values = rsi.get_feature_map()["RSI"];
         for &val in values.iter() {
@@ -83,7 +83,7 @@ mod rsi_tests {
     fn test_rsi_feature_map() {
         let mut rsi = RSI::new(Timescale::M1, 3);
         let prices: [f64; MAX_CANDLE_HISTORY] = [1.0; MAX_CANDLE_HISTORY];
-        rsi.calculate(&prices).unwrap();
+        rsi.calculate(&crate::test::features::closes_to_prices(&prices)).unwrap();
 
         let map = rsi.get_feature_map();
         assert!(map.contains_key("RSI"));

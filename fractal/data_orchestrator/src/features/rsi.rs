@@ -8,7 +8,9 @@
 use std::collections::HashMap;
 
 // Package
+use fractal_common::enums::ohlc::OHLC;
 use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::price::Price;
 
 // Local
 use crate::component::MAX_CANDLE_HISTORY;
@@ -115,7 +117,10 @@ impl Feature for RSI {
     /// # Returns
     ///
     /// `Ok(())` if the RSI values are successfully computed, or `Err(String)` if the input data is insufficient.
-    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[Price; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+        // RSI operates on close prices only; shadow the OHLC input with a close-price array.
+        let prices: [f64; MAX_CANDLE_HISTORY] = std::array::from_fn(|i| prices[i].get(OHLC::Close));
+
         // Ensure there is enough data to calculate the RSI
         if prices.len() < (self.period + SERIES_LENGTH + 1) {
             let error = format!(

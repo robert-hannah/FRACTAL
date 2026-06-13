@@ -13,6 +13,7 @@ pub enum FeatureType {
     EMA = 1,
     MACD = 2,
     RSI = 3,
+    ATR = 4,
 }
 
 impl FeatureType {
@@ -22,6 +23,7 @@ impl FeatureType {
             "EMA" => Some(FeatureType::EMA),
             "MACD" => Some(FeatureType::MACD),
             "RSI" => Some(FeatureType::RSI),
+            "ATR" => Some(FeatureType::ATR),
             _ => None,
         }
     }
@@ -32,6 +34,7 @@ impl FeatureType {
             FeatureType::EMA => "EMA".to_string(),
             FeatureType::MACD => "MACD".to_string(),
             FeatureType::RSI => "RSI".to_string(),
+            FeatureType::ATR => "ATR".to_string(),
         }
     }
 }

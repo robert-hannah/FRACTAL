@@ -68,6 +68,9 @@
                     <feature name="SMA">
                         <feature_parameter name="period">28</feature_parameter>
                     </feature>
+                    <feature name="ATR">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
                 </timescale>
                 <timescale name="M5">
                     <feature name="MACD">
@@ -102,6 +105,9 @@
                     </feature>
                     <feature name="SMA">
                         <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="ATR">
+                        <feature_parameter name="period">14</feature_parameter>
                     </feature>
                 </timescale>
                 <timescale name="M15">
@@ -138,6 +144,9 @@
                     <feature name="SMA">
                         <feature_parameter name="period">28</feature_parameter>
                     </feature>
+                    <feature name="ATR">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
                 </timescale>
                 <timescale name="M30">
                     <feature name="MACD">
@@ -173,6 +182,9 @@
                     <feature name="SMA">
                         <feature_parameter name="period">28</feature_parameter>
                     </feature>
+                    <feature name="ATR">
+                        <feature_parameter name="period">14</feature_parameter>
+                    </feature>
                 </timescale>
                 <timescale name="H1">
                     <feature name="MACD">
@@ -207,6 +219,9 @@
                     </feature>
                     <feature name="SMA">
                         <feature_parameter name="period">28</feature_parameter>
+                    </feature>
+                    <feature name="ATR">
+                        <feature_parameter name="period">14</feature_parameter>
                     </feature>
                 </timescale>
                 <timescale name="H4">
@@ -248,6 +263,9 @@
                     </feature>
                     <feature name="SMA">
                         <feature_parameter name="period">50</feature_parameter>
+                    </feature>
+                    <feature name="ATR">
+                        <feature_parameter name="period">14</feature_parameter>
                     </feature>
                 </timescale>
             </security>

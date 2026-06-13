@@ -9,7 +9,6 @@ use std::collections::HashMap;
 
 // Package
 use fractal_common::enums::feature_type::FeatureType;
-use fractal_common::enums::ohlc::OHLC;
 use fractal_common::enums::ticker::Ticker;
 use fractal_common::enums::timescale::Timescale;
 use fractal_common::messages::feature_set::FeatureSet;
@@ -20,6 +19,7 @@ use fractal_common::messages::price::Price;
 // use crate::component::SERIES_LENGTH;
 use crate::component::MAX_CANDLE_HISTORY;
 use crate::config::Security;
+use crate::features::atr::ATR;
 use crate::features::ema::EMA;
 use crate::features::feature::Feature;
 use crate::features::macd::MACD;
@@ -89,6 +89,12 @@ impl FeatureRegistryProvider {
                     .get("period")
                     .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)),
             )),
+            FeatureType::ATR => Box::new(ATR::new(
+                ts,
+                *feature_param_map
+                    .get("period")
+                    .unwrap_or_else(|| panic!("Missing 'period' for feature '{}'", feature_name)),
+            )),
             FeatureType::MACD => Box::new(MACD::new(
                 ts,
                 *feature_param_map.get("fast_period").unwrap_or_else(|| {
@@ -113,24 +119,14 @@ impl FeatureRegistryProvider {
         all_prices: &HashMap<Timescale, [Price; MAX_CANDLE_HISTORY]>,
         time_of_validity_ms: u64
     ) -> Option<FeatureSetRegistry> {
-        // Extract close prices for each timescale
-        let mut close_prices: HashMap<Timescale, [f64; MAX_CANDLE_HISTORY]> = HashMap::new();
-        for (ts, prices) in all_prices.iter() {
-            let close_prices_for_ts: [f64; MAX_CANDLE_HISTORY] = prices
-                .iter()
-                .map(|p| p.get(OHLC::Close))
-                .collect::<Vec<f64>>()
-                .try_into()
-                .unwrap();
-            close_prices.insert(*ts, close_prices_for_ts);
-        }
-
         // Create map of FeatureSets
         let mut feature_sets: HashMap<Timescale, FeatureSet> = HashMap::new();
 
-        // Calculate each feature and punt into a map of FeatureSets
+        // Calculate each feature and punt into a map of FeatureSets.
+        // Each feature receives the full OHLC candle history for its timescale and extracts
+        // whatever fields it needs (close for SMA/EMA/RSI/MACD, high/low/close for ATR).
         for feature in self.features.iter_mut() {
-            let prices_for_feature = close_prices.get(&feature.get_timescale()).unwrap();
+            let prices_for_feature = all_prices.get(&feature.get_timescale()).unwrap();
             match feature.calculate(prices_for_feature) {
                 Ok(_) => {
                     if feature_sets.get(&feature.get_timescale()).is_none() {

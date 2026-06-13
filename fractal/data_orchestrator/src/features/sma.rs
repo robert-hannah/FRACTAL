@@ -8,7 +8,9 @@
 use std::collections::HashMap;
 
 // Package
+use fractal_common::enums::ohlc::OHLC;
 use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::price::Price;
 
 // Local
 use crate::component::MAX_CANDLE_HISTORY;
@@ -114,7 +116,10 @@ impl Feature for SMA {
     ///
     /// * `Ok(())` - If the SMA series was successfully computed.
     /// * `Err(String)` - If the input does not contain enough data.
-    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[Price; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+        // SMA operates on close prices only; shadow the OHLC input with a close-price array.
+        let prices: [f64; MAX_CANDLE_HISTORY] = std::array::from_fn(|i| prices[i].get(OHLC::Close));
+
         if prices.len() < (self.period + SERIES_LENGTH) {
             let error = format!(
                 "Not enough data to calculate {}. Required: {}, Provided: {}",

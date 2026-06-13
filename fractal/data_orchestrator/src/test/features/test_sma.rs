@@ -26,7 +26,7 @@ mod sma_tests {
         for (i, v) in price_vec.iter().enumerate() {
             prices[i] = *v;
         }
-        let result = sma.calculate(&prices);
+        let result = sma.calculate(&crate::test::features::closes_to_prices(&prices));
 
         assert!(result.is_ok());
         for i in 0..SERIES_LENGTH {
@@ -64,7 +64,7 @@ mod sma_tests {
         for i in 0..(3 + SERIES_LENGTH) {
             prices[i] = 1.0;
         }
-        let _ = sma.calculate(&prices);
+        let _ = sma.calculate(&crate::test::features::closes_to_prices(&prices));
         
         let map = sma.get_feature_map();
         assert!(map.contains_key("SMA"));

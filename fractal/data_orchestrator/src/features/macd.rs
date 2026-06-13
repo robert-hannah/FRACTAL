@@ -9,7 +9,9 @@ use std::cmp::max;
 use std::collections::HashMap;
 
 // Package
+use fractal_common::enums::ohlc::OHLC;
 use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::price::Price;
 
 // Local
 use crate::component::MAX_CANDLE_HISTORY;
@@ -131,7 +133,10 @@ impl Feature for MACD {
     ///   forward across all remaining MACD history before the output window.
     /// - Convergence warnings are logged independently for each layer: the MACD line EMAs
     ///   are checked against 2×/3× macd_period_b; the signal EMA against 2×/3× signal_period.
-    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[Price; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+        // MACD operates on close prices only; shadow the OHLC input with a close-price array.
+        let prices: [f64; MAX_CANDLE_HISTORY] = std::array::from_fn(|i| prices[i].get(OHLC::Close));
+
         let max_period = max(
             self.macd_period_a,
             max(self.macd_period_b, self.signal_period),

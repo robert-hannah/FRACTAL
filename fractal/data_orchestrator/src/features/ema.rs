@@ -8,7 +8,9 @@
 use std::collections::HashMap;
 
 // Package
+use fractal_common::enums::ohlc::OHLC;
 use fractal_common::enums::timescale::Timescale;
+use fractal_common::messages::price::Price;
 
 // Local
 use crate::component::MAX_CANDLE_HISTORY;
@@ -127,7 +129,10 @@ impl Feature for EMA {
     ///   (i < SERIES_LENGTH), giving the maximum possible warmup before any result is stored.
     /// - A warning is logged if the available warmup steps fall below 3× or 2× the period,
     ///   as convergence may be insufficient for the EMA to fully forget its seed value.
-    fn calculate(&mut self, prices: &[f64; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+    fn calculate(&mut self, prices: &[Price; MAX_CANDLE_HISTORY]) -> Result<(), String> {
+        // EMA operates on close prices only; shadow the OHLC input with a close-price array.
+        let prices: [f64; MAX_CANDLE_HISTORY] = std::array::from_fn(|i| prices[i].get(OHLC::Close));
+
         if prices.len() < (self.period + SERIES_LENGTH) {
             let error = format!(
                 "Not enough data to calculate {}. Required: {}, Provided: {}",

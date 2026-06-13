@@ -22,7 +22,7 @@ mod ema_tests {
         for (i, v) in (1..=(MAX_CANDLE_HISTORY as u32)).enumerate() {
             prices[i] = v as f64;
         }
-        let result = ema.calculate(&prices);
+        let result = ema.calculate(&crate::test::features::closes_to_prices(&prices));
         assert!(result.is_ok());
 
         let series = ema.get_feature_map();
@@ -85,7 +85,7 @@ mod ema_tests {
         for i in 0..(SERIES_LENGTH + 3) {
             prices[i] = 1.0;
         }
-        ema.calculate(&prices).unwrap();
+        ema.calculate(&crate::test::features::closes_to_prices(&prices)).unwrap();
 
         let map = ema.get_feature_map();
         assert!(map.contains_key("EMA"));
