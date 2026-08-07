@@ -23,10 +23,13 @@
 
 
 # --- SET PYTHON INTERPRETER FOR PyO3 ---
-export PYO3_PYTHON="/home/rob/Desktop/Projects/FRACTAL/ACT3/fractal/sub/fractal_visual_tools/venv/bin/python3.12"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PYO3_PYTHON="${SCRIPT_DIR}/sub/fractal_visual_tools/venv/bin/python3.12"
 
 if [ ! -f "$PYO3_PYTHON" ]; then
   echo "Python interpreter not found at $PYO3_PYTHON"
+  echo "Create it with: sub/fractal_visual_tools/GenerateVenv.sh"
+  echo "(if sub/ is empty, run: git submodule update --init --recursive)"
   exit 1
 fi
 
