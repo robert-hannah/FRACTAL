@@ -51,7 +51,7 @@ to swap real implementations in for the mock ones without touching the rest of t
   the same author) for component lifecycle and TCP messaging, and on Tokio + Rayon for
   per-component async and parallelism.
 
-### Current state *(as of 2026-03-28)*
+### Current state *(as of 2026-08-07)*
 
 - Full framework scaffolding is complete and all components build & communicate.
 - `BacktestEngine` reads historical CSV data and drives the pipeline end-to-end.
@@ -108,7 +108,7 @@ Adding them does not require touching any other component.
 FRACTAL is the central application, but it sits alongside two companion projects:
 
 ### hyperion-framework
-**Repo:** `/home/rob/Desktop/Projects/hyperion-framework` ·
+**Repo:** [github.com/robert-hannah/hyperion-framework](https://github.com/robert-hannah/hyperion-framework) ·
 [crates.io](https://crates.io/crates/hyperion-framework) ·
 [docs](https://docs.rs/hyperion-framework)
 
@@ -119,7 +119,7 @@ configuration & network-topology parsing, structured logging, and heartbeat moni
 FRACTAL is essentially a domain-specific application of hyperion.
 
 ### fractal_visual_tools
-**Repo:** `/home/rob/Desktop/Projects/FRACTAL/fractal_visual_tools`
+**Repo:** [github.com/robert-hannah/fractal_visual_tools](https://github.com/robert-hannah/fractal_visual_tools)
 
 A Python/PyGame toolkit used by `MissionControl` (via PyO3) to render the live system
 view — price charts, runtime metrics, component status, trade overview, etc. Kept in a
@@ -143,8 +143,7 @@ ACT3/
     signal_engine/
     sub/                              <- Git submodules (hyperion-framework, visual tools)
     build_run_all_linux_backtest.sh   <- Build all crates, open each in its own terminal
-    build_run_all_linux_production.sh
-    build_run_all_mac_os.sh
+    build_run_all_linux_backtest_primative.sh
   backtest_pipeline/                  <- Historical CSV data + tooling for backtests
   documentation/
   LICENSE                             <- Apache License, Version 2.0
