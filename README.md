@@ -141,12 +141,14 @@ ACT3/
     market_proxy/
     mission_control/
     signal_engine/
+    sub/                              <- Git submodules (hyperion-framework, visual tools)
+    build_run_all_linux_backtest.sh   <- Build all crates, open each in its own terminal
+    build_run_all_linux_production.sh
+    build_run_all_mac_os.sh
   backtest_pipeline/                  <- Historical CSV data + tooling for backtests
   documentation/
-  bug_trackers/
-  build_run_all_linux_backtest.sh     <- Build all crates, open each in its own terminal
-  build_run_all_linux_production.sh
-  build_run_all_mac_os.sh
+  LICENSE                             <- Apache License, Version 2.0
+  NOTICE
   README.md
 ```
 
@@ -360,3 +362,36 @@ terminal window.
 | `SetToActive` | Component processes incoming messages |
 | `SetToDormant` | Component ignores messages |
 | `WriteToFile` | Component writes current state to disk |
+
+---
+
+## License
+
+FRACTAL is licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE)
+for the full text and [`NOTICE`](NOTICE) for attribution requirements.
+
+```
+Copyright 2026 Robert Hannah
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+Contributions submitted for inclusion in this work are licensed under the same terms,
+per section 5 of the License.
+
+### Disclaimer
+
+FRACTAL is research and experimentation software. It is **not financial advice**, and it
+carries no warranty of fitness for live trading. Automated trading can lose money rapidly.
+Using this software to trade real capital is done entirely at your own risk — see sections
+7 and 8 of the License.
