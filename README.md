@@ -131,7 +131,7 @@ Python venv stays out of the trading code's build path.
 ## Repository layout
 
 ```
-ACT3/
+FRACTAL/
   fractal/                            <- Rust workspace root
     Cargo.toml                        <- Workspace manifest (edition 2024)
     backtest_engine/
