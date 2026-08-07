@@ -49,21 +49,9 @@ echo "✅ All packages built successfully. Launching executables..."
 # ============================================================
 #  LAUNCH PHASE
 # ============================================================
-
-# Window positioning (optional, gnome-terminal doesn't guarantee exact pixel position)
-start_x=0
-start_y=0
-offset_x=1300    # horizontal spacing
-offset_y=672
-width=1350
-height=713
-
 for i in "${!packages[@]}"; do
   package="${packages[$i]}"
   name="${display_names[$i]}"
-
-  pos_x=$((start_x + (offset_x * (i / 2))))
-  pos_y=$((start_y + (offset_y * (i % 2))))
 
   window_title="FRACTAL - $name"
 
